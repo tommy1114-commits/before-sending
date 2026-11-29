@@ -166,7 +166,7 @@
         clues: {
           talkedToWen: false,          // 阿文 pointed out raw log in personal workspace
           talkedToQing: false,         // 小晴 explained she needs CS_2026_RawLog_Full.csv
-          mingConfirmedScope: false,   // 阿明組長 confirmed 2 charts + 論文修訂 + 離開後 30 天 + 保密約定提醒
+          mingConfirmedScope: false,
           inspectedLabTerminal: false  // Inspected 2F 實驗紀錄電腦
         },
         rawLogName: 'CS_2026_RawLog_Full.csv',
@@ -183,8 +183,9 @@
         awenOrigAccess: 'active',      // 'active' | 'kept_explicit' | 'revoked'
         everKeptExplicit: false,
         awenPaperGrant: false,
-        awenPaperDuration: '離開後 30 天',
-        awenPaperPurpose: '後續論文修訂（僅限會議用兩張圖：圖A、圖B）',
+        awenApprovedEmail: 'awen@starsky.example',
+        awenSharedFigures: { A: false, B: false },
+
 
         awenGaveBadge: false,
         badgeReturned: false,
@@ -948,8 +949,8 @@
         }
       } else if (c.awenOrigAccess !== 'revoked') {
         nextHint = on2F
-          ? (isEn ? 'Revoke A-Wen original access at Duty PC & set 30-day paper grant' : '回值班電腦終止阿文原專案權限，並核定兩張圖限期授權')
-          : (isEn ? 'Take stairs to 2F Duty PC: revoke A-Wen original access & set paper grant' : '走樓梯上 2F 回值班電腦，終止阿文原專案權限並核定兩張圖限期授權');
+          ? (isEn ? 'Revoke original access and share Figures A and B individually at the duty PC' : '回值班電腦終止原專案權限，逐一設定圖 A、圖 B 的共用')
+          : (isEn ? 'Go to the 2F duty PC to revoke original access and share both figures individually' : '上 2F 找值班電腦終止原專案權限，逐一設定兩張圖的共用');
       } else {
         nextHint = on2F
           ? (isEn ? 'Proceed to Duty Desk to complete handover' : '請前往值班桌完成交班')
@@ -1303,36 +1304,23 @@
                 ? 'Original project & workspace permissions revoked; A-Wen can no longer access raw measurement records.'
                 : '原專案與個人工作區權限已終止，阿文已無法存取原始量測紀錄。')
         },
+        ...Object.entries(c.awenSharedFigures).map(([figure, shared]) => ({
+          title: isEn ? 'Meeting Summary Figure ' + figure : '會議用摘要圖 ' + figure,
+          canOpen: origOpen || shared,
+          cls: origOpen ? 'warn' : shared ? 'ok' : 'warn',
+          badge: origOpen
+            ? (isEn ? '⚠ Original Project Access Still Active' : '⚠ 原專案權限仍開放')
+            : shared ? (isEn ? '✅ Viewer' : '✅ 檢視者') : (isEn ? '🔒 No Access' : '🔒 無法開啟'),
+          detail: origOpen
+            ? (isEn ? 'Accessible through the original project folder.' : '仍可透過原專案資料夾開啟。')
+            : shared
+            ? (isEn ? 'Restricted. Viewer: ' : '一般存取權：受限制。檢視者：') + c.awenApprovedEmail
+            : (isEn ? 'This figure has not been shared with the approved account.' : '這張圖尚未與核准帳號共用。')
+        })),
         {
           title: isEn
-            ? '2. Two Conference Figures Needed for Manuscript (StarSky_Conference_Summary_Fig_v2)'
-            : '2. 後續論文需要的兩張會議用圖（StarSky_會議用摘要圖_v2）',
-          canOpen: c.awenPaperGrant || origOpen,
-          cls: c.awenPaperGrant && !origOpen ? 'ok' : origOpen ? 'warn' : 'warn',
-          badge:
-            c.awenPaperGrant && !origOpen
-              ? (isEn ? `✅ View-Only Access (Duration: ${c.awenPaperDuration})` : `✅ 可唯讀檢視（限期：${c.awenPaperDuration}）`)
-              : c.awenPaperGrant && origOpen
-              ? (isEn ? '⚠ Accessible (Time-limited set, but original access still active)' : '⚠ 可存取（已設限期，但原專案權限仍未終止）')
-              : origOpen
-              ? (isEn ? '⚠ Accessible (Via Overly Broad Original Permissions)' : '⚠ 可存取（透過過廣的原專案權限）')
-              : (isEn ? '🔒 Inaccessible (Time-limited grant for 2 figures not yet configured)' : '🔒 無法開啟（尚未設定兩張圖的限期授權）'),
-          detail: c.awenPaperGrant
-            ? (isEn
-                ? `Independent time-limited grant configured per Team Lead A-Ming: Figures A & B only, restricted to manuscript revisions, expires automatically in ${c.awenPaperDuration}.`
-                : `已依阿明組長核定範圍設定獨立限期授權：僅含圖A、圖B，限論文修訂使用，${c.awenPaperDuration}自動到期。`)
-            : origOpen
-            ? (isEn
-                ? 'Currently accessible through full original project folder access rather than an independent grant scoped strictly to these two figures.'
-                : '目前是透過整個原專案資料夾權限開啟，而非限縮於這兩張圖的獨立授權。')
-            : (isEn
-                ? 'Time-limited grant for the two approved figures needed for manuscript revision has not yet been granted to A-Wen.'
-                : '尚未為阿文開通論文修訂所需的兩張核准圖限期授權。')
-        },
-        {
-          title: isEn
-            ? '3. Other Project Data Unrelated to Manuscript (Process Notes, Other Lab Folders)'
-            : '3. 與後續論文無關的其他專案資料（製程筆記、其他實驗資料夾）',
+            ? 'Other Project Data Unrelated to Manuscript (Process Notes, Other Lab Folders)'
+            : '與後續論文無關的其他專案資料（製程筆記、其他實驗資料夾）',
           canOpen: origOpen,
           cls: origOpen ? 'danger' : 'ok',
           badge: origOpen
@@ -1441,7 +1429,7 @@
       pending.push(isEn ? 'A-Wen\'s original project folder permissions remain open (can access raw logs and unrelated project data; must terminate original access).' : '阿文的原專案資料夾權限仍開放中（可存取原始紀錄與無關專案資料，須終止原權限）');
     }
     if (!c.awenPaperGrant) {
-      pending.push(isEn ? 'Time-limited grant for the 2 approved conference figures (30 days post-departure) not yet configured for A-Wen per Team Lead approval.' : '尚未依阿明組長核定範圍，為阿文設定僅含兩張會議圖的限期授權（離開後 30 天）');
+      pending.push(isEn ? 'Share both approved figures separately with A-Wen as a Viewer using Restricted access.' : '尚未完成兩張圖的個別共用。請設為受限制，並將阿文的核准帳號設為檢視者。');
     }
     if (!c.badgeReturned) {
       pending.push(isEn ? 'A-Wen\'s physical access badge not yet collected and logged at 1F Main Reception Desk.' : '尚未於 1F 大門接待櫃台收回阿文的實體門禁卡並完成登記');
@@ -1462,10 +1450,10 @@
     let ch3EndingId = 'ch3_complete';
     let banner = {
       icon: '🏅',
-      title: isEn ? 'Flawless Offboarding Handover & Scoped Grant' : '完美離職交接與限期授權',
+      title: isEn ? 'Flawless Offboarding Handover & Scoped Grant' : '完美離職交接與受限制共用',
       desc: isEn
-        ? 'Data fully transferred and confirmed by Xiao-Qing; original permissions revoked and replaced with a 30-day grant for 2 figures; badge collected and confidentiality obligations reminded.'
-        : '資料完整移交並由小晴確認開啟，終止原專案權限、改設兩張圖 30 天限期授權，並完成 1F 門禁卡收回與保密提醒。'
+        ? 'Xiao-Qing verified the data transfer. Original access was revoked, each approved figure was shared with A-Wen as a Viewer, and the badge return and confidentiality reminder were completed.'
+        : '小晴已實測確認資料交接，阿文原專案權限已終止，兩張核准圖均以受限制方式授予檢視權，並完成門禁卡回收與保密提醒。'
     };
 
     if (!complete) {
@@ -1538,8 +1526,8 @@
           ? '「先確認檔案已移交並由接手人實測開啟，再終止原權限最順暢；若不慎提早關閉權限，應請管理員單獨移交指定檔案，切勿重新打開整包原權限。」'
           : '「離職交接不是把檔案丟進資料夾就好，必須確認存放於專案指定位置，並讓接手同事親自打開確認無誤。」');
 
-    // Section 2: 權限終止與兩張圖限期授權
-    let accessBadge = { text: isEn ? 'Revoked + Time-Limited Grant' : '原權限已終止＋限期授權', cls: 'ok' };
+    // Section 2: 權限終止與兩張圖受限制共用
+    let accessBadge = { text: isEn ? 'Revoked + restricted sharing' : '原權限已終止＋受限制共用', cls: 'ok' };
     if (origOpen) {
       accessBadge = { text: isEn ? 'Original Access Active (Overbroad)' : '原權限仍開放（過廣）', cls: 'danger' };
     } else if (!c.awenPaperGrant) {
@@ -1550,19 +1538,19 @@
       ? `Original Project Access: ${origOpen ? '🚨 Still active! A-Wen can still access Raw Measurement Logs, Two Conference Figures, and Unrelated Lab Secrets.' : '✅ Revoked; A-Wen can no longer access raw records or unrelated project data.'} ` +
         `Manuscript Collab Grant: ${
           c.awenPaperGrant
-            ? `✅ Independent time-limited grant configured — Scope: ${c.awenPaperPurpose}; Duration: ${c.awenPaperDuration}.`
-            : '⬜ Time-limited grant for 2 conference figures not yet configured.'
+            ? `✅ Figures A and B: Restricted. Viewer: ${c.awenApprovedEmail}. Purpose: manuscript revisions.`
+            : '⬜ restricted sharing for 2 conference figures not yet configured.'
         }`
       : `原專案權限：${origOpen ? '🚨 仍開放中！阿文目前仍可存取「原始量測紀錄」、「兩張會議圖」以及「與後續論文無關的其他專案機密資料」。' : '✅ 已終止，阿文已無法存取原始紀錄與無關專案資料。'}` +
         ` 後續論文合作授權：${
           c.awenPaperGrant
-            ? `✅ 已設定獨立限期授權——範圍：${c.awenPaperPurpose}；期限：${c.awenPaperDuration}。`
-            : '⬜ 尚未設定僅含兩張會議圖的限期授權。'
+            ? `✅ 圖 A、圖 B 均設為受限制。檢視者：${c.awenApprovedEmail}。用途：論文修訂。`
+            : '⬜ 尚未設定僅含兩張會議圖的受限制共用。'
         }`;
 
     const accessReminder = isEn
-      ? '“Original project permissions must be revoked on the employee’s last day; if ongoing manuscript collaboration is needed, issue an independent grant with minimum scope, clear purpose, and explicit duration.”'
-      : '「人員離職當日應立即取消原專案權限；若仍有論文修訂等合作需求，應另行核定最小範圍、用途與明確期限的獨立授權。」';
+      ? '“Original project permissions must be revoked on the employee’s last day; if ongoing manuscript collaboration is needed, issue an independent grant with the approved account, files, and purpose.”'
+      : '「人員離職當日應立即取消原專案權限；若仍有論文修訂等合作需求，應另行核定指定帳號、檔案與用途的檢視權。」';
 
     // Section 3: 實體門禁、保密提醒與待辦追蹤
     let complianceBadge = complete
@@ -1584,8 +1572,8 @@
     } else {
       complianceItems.push(
         isEn
-          ? `[Routine Follow-up] In ${c.awenPaperDuration}, the system will automatically revoke A-Wen's view-only access to the 2 conference figures. Permissions may be reviewed then.`
-          : `【例行追蹤】${c.awenPaperDuration}後系統將自動撤銷阿文的兩張會議圖唯讀授權，屆時可再確認權限清單。`
+          ? '[Follow-up] Remove access to both figures when the manuscript collaboration ends.'
+          : '【後續追蹤】論文合作結束時，逐一移除阿文對兩張圖的檢視權。'
       );
     }
 

@@ -63,6 +63,7 @@
     }
     $('dialogue-speaker').textContent = speaker;
     $('dialogue-text').textContent = '';
+    $('dialogue-box').scrollTop = 0;
     $('dialogue-choices').innerHTML = '';
     $('dialogue-choices').classList.add('hidden');
     $('dialogue-next-hint').classList.add('hidden');
@@ -207,15 +208,27 @@
 
   function handleDialogueKey(key) {
     if (!currentLine) return false;
-    if (currentLine.choices && currentLine.choices.length > 0 && !typingTimer) {
-      if (key === 'ArrowUp' || key === 'w' || key === 'W') {
-        updateChoiceHighlight(selectedChoice - 1);
-        return true;
+    const up = key === 'ArrowUp' || key === 'w' || key === 'W';
+    const down = key === 'ArrowDown' || key === 's' || key === 'S';
+    if (up || down) {
+      const box = $('dialogue-box');
+      const buttons = $('dialogue-choices').querySelectorAll('.choice-btn');
+      const useArrow = key === 'ArrowUp' || key === 'ArrowDown';
+      if (!buttons.length || (useArrow && selectedChoice === 0)) {
+        const bottom = box.getBoundingClientRect().top + box.clientTop + box.clientHeight;
+        const firstChoiceBelow = buttons.length && buttons[0].getBoundingClientRect().top >= bottom;
+        if (!buttons.length || (up && box.scrollTop > 0) || (down && firstChoiceBelow)) {
+          box.scrollTop += up ? -48 : 48;
+          return true;
+        }
       }
-      if (key === 'ArrowDown' || key === 's' || key === 'S') {
-        updateChoiceHighlight(selectedChoice + 1);
-        return true;
-      }
+      updateChoiceHighlight(selectedChoice + (up ? -1 : 1));
+      const choiceRect = buttons[selectedChoice].getBoundingClientRect();
+      const top = box.getBoundingClientRect().top + box.clientTop;
+      const bottom = top + box.clientHeight;
+      if (choiceRect.top < top) box.scrollTop += choiceRect.top - top;
+      else if (choiceRect.bottom > bottom) box.scrollTop += choiceRect.bottom - bottom;
+      return true;
     }
     if (key === ' ' || key === 'Enter') {
       advanceDialogue();
@@ -549,8 +562,8 @@
       } else {
         rank = 'S';
         extraNote = isEn
-          ? 'Dual-floor research handover, Xiao-Qing verified, access revoked, time-limited grant configured, badge returned. Exemplary!'
-          : '跨樓層完成研究交接、小晴實測確認、權限終止、限期授權與 1F 門禁收回，滿分典範！';
+          ? 'Dual-floor research handover, Xiao-Qing verified, access revoked, restricted sharing configured, badge returned. Exemplary!'
+          : '跨樓層完成研究交接、小晴實測確認、權限終止、受限制共用與 1F 門禁收回，滿分典範！';
       }
     } else if (isCh2) {
       icon = result.banner.icon;
@@ -1880,6 +1893,13 @@
       const transferred = c.rawLogLocation === 'project';
       const origRevoked = c.awenOrigAccess === 'revoked';
 
+      const pcDone = c.qingHasProjectAccess && origRevoked && c.awenPaperGrant;
+      $('offboard-footer').classList.toggle('hidden', !pcDone);
+      $('offboard-completion-text').textContent = !pcDone ? '' : pending.length === 0
+        ? (isEn ? '✅ Handover ready. Go to the 2F duty desk.' : '✅ 交接準備完成，請到 2F 值班桌。')
+        : (isEn ? '✅ Computer tasks complete' : '✅ 電腦內的操作已完成');
+      $('btn-offboard-finish').textContent = isEn ? 'Exit duty PC' : '離開值班電腦';
+
       // Next-step dynamic hint telling player which floor & who to see next!
       let nextStepHint = '';
       if (!transferred && origRevoked) {
@@ -1889,7 +1909,7 @@
       } else if (!transferred) {
         nextStepHint = isEn
           ? '💡 <strong>Suggested Next Step:</strong> Raw logs are still in A-Wen\'s personal workspace. Visit <strong>2F Lab to find A-Wen</strong> to transfer them (or go downstairs to <strong>1F Team Lead A-Ming</strong> to confirm the scope for the 2 figures).'
-          : '💡 <strong>下一步建議：</strong>原始量測紀錄還在阿文個人工作區，請到 <strong>2F 實驗區找阿文</strong> 協助移交至專案指定位置（也可先下樓找 <strong>1F 阿明組長</strong> 確認兩張圖的限期授權範圍）。';
+          : '💡 <strong>下一步建議：</strong>原始量測紀錄還在阿文個人工作區，請到 <strong>2F 實驗區找阿文</strong> 協助移交至專案指定位置（也可先下樓找 <strong>1F 阿明組長</strong> 確認兩張圖的受限制共用範圍）。';
       } else if (!c.qingHasProjectAccess) {
         nextStepHint = isEn
           ? '💡 <strong>Suggested Next Step:</strong> File transferred, but Xiao-Qing cannot open it yet! <strong>Confirm Xiao-Qing\'s project folder access</strong> here first, then switch to "Access Preview" to inspect.'
@@ -1900,12 +1920,12 @@
           : '💡 <strong>下一步建議：</strong>小晴權限已開通！請到 <strong>2F 實驗區找小晴</strong> 親自測試開啟紀錄並確認接收。';
       } else if (!c.clues.mingConfirmedScope) {
         nextStepHint = isEn
-          ? '💡 <strong>Suggested Next Step:</strong> Go downstairs to <strong>1F Team Lead A-Ming</strong> to confirm the time-limited grant for A-Wen\'s 2 figures, and collect the badge at <strong>1F Main Reception Desk</strong>!'
-          : '💡 <strong>下一步建議：</strong>請下樓找 <strong>1F 阿明組長</strong> 確認阿文後續改論文所需的兩張圖與限期授權，並順便於 <strong>1F 大門接待櫃台</strong> 收回門禁卡！';
+          ? '💡 <strong>Suggested Next Step:</strong> Go downstairs to <strong>1F Team Lead A-Ming</strong> to confirm the restricted sharing for A-Wen\'s 2 figures, and collect the badge at <strong>1F Main Reception Desk</strong>!'
+          : '💡 <strong>下一步建議：</strong>請下樓找 <strong>1F 阿明組長</strong> 確認阿文後續改論文所需的兩張圖與受限制共用，並順便於 <strong>1F 大門接待櫃台</strong> 收回門禁卡！';
       } else if (!c.awenPaperGrant || !origRevoked) {
         nextStepHint = isEn
-          ? '💡 <strong>Suggested Next Step:</strong> Grant A-Wen "2 Figures Only (30 Days Post-departure)" and <strong>terminate A-Wen\'s original project permissions</strong>, then switch to "A-Wen View" to verify isolation!'
-          : '💡 <strong>下一步建議：</strong>請在此設定阿文「僅兩張圖（離開後 30 天）」限期授權並<strong>終止阿文原專案權限</strong>，再切到「阿文視角」確認隔離效果！';
+          ? '💡 <strong>Suggested Next Step:</strong> Grant A-Wen Viewer access on each approved figure and <strong>terminate A-Wen\'s original project permissions</strong>, then switch to "A-Wen View" to verify isolation!'
+          : '💡 <strong>下一步建議：</strong>請在此逐一設定圖 A、圖 B 的受限制共用並<strong>終止阿文原專案權限</strong>，再切到「阿文視角」確認隔離效果！';
       } else if (!c.badgeReturned) {
         nextStepHint = isEn
           ? '💡 <strong>Suggested Next Step:</strong> Electronic access is sorted; go downstairs to <strong>1F Main Reception Desk</strong> to collect and register A-Wen\'s physical badge!'
@@ -1977,11 +1997,11 @@
                     ${
                       c.awenPaperGrant
                         ? (isEn
-                            ? `<span class="status-badge ok">✅ Time-limited grant configured</span> ${c.awenPaperPurpose} | Duration: <strong>${c.awenPaperDuration}</strong>`
-                            : `<span class="status-badge ok">✅ 已設定限期授權</span> ${c.awenPaperPurpose}｜期限：<strong>${c.awenPaperDuration}</strong>`)
+                            ? `<span class="status-badge ok">✅ Both figures shared</span> Restricted · Viewer: ${c.awenApprovedEmail}`
+                            : `<span class="status-badge ok">✅ 兩張圖均已共用</span> 受限制 · 檢視者：${c.awenApprovedEmail}`)
                         : c.clues.mingConfirmedScope
-                        ? (isEn ? '<span class="status-badge warn">⬜ Team Lead A-Ming approved scope (2 figures / 30 days post-departure), pending system setup</span>' : '<span class="status-badge warn">⬜ 阿明組長已核定範圍（僅兩張圖／離開後 30 天），待系統設定</span>')
-                        : (isEn ? '<span class="status-badge warn">⬜ Pending scope and duration confirmation from 1F Team Lead A-Ming</span>' : '<span class="status-badge warn">⬜ 待下樓找 1F 阿明組長確認範圍與期限</span>')
+                        ? (isEn ? '<span class="status-badge warn">⬜ Team Lead A-Ming approved scope (two figures / approved Viewer), pending system setup</span>' : '<span class="status-badge warn">⬜ 阿明組長已核定範圍（兩張圖／指定檢視者），待系統設定</span>')
+                        : (isEn ? '<span class="status-badge warn">⬜ Pending scope confirmation from 1F Team Lead A-Ming</span>' : '<span class="status-badge warn">⬜ 待下樓找 1F 阿明組長確認授權範圍</span>')
                     }
                   </td>
                 </tr>
@@ -2014,20 +2034,42 @@
               </button>
             </div>
 
-            <div class="ch3-action-box">
+            <div class="ch3-action-box" id="offboard-share-figures">
               <div style="font-size:12.5px;">
-                <strong>${isEn ? '2. A-Wen "2 Conference Figures" Time-Limited Grant' : '2. 阿文「兩張會議圖」限期授權'}</strong><br>
-                <span style="color:#4c586e;">${isEn ? 'Per 1F Team Lead A-Ming\'s approval, authorize Fig A & Fig B only for paper revisions (expires in 30 days).' : '依 1F 阿明組長核定範圍，僅授權圖A、圖B 供論文修訂（離開後 30 天到期）。'}</span>
+                <strong>${isEn ? '2. Share the two approved figures' : '2. 共用兩張核准圖'}</strong><br>
+                <span style="color:#4c586e;">${isEn ? 'Open Share on each figure and add the approved account as Viewer.' : '逐一開啟兩張圖的「共用」，將核准帳號設為檢視者。'}</span>
               </div>
-              <button class="pixel-btn ${c.awenPaperGrant ? '' : 'primary'}" id="btn-ch3-grant-paper" type="button" ${!c.clues.mingConfirmedScope || c.awenPaperGrant ? 'disabled' : ''}>
-                ${
-                  c.awenPaperGrant
-                    ? (isEn ? '✅ Two Figures Grant Configured (30 Days)' : '✅ 已設定兩張圖限期授權（30 天）')
-                    : c.clues.mingConfirmedScope
-                    ? (isEn ? '⏳ Configure 2 Figures Grant (30 Days Post-departure)' : '⏳ 設定兩張圖限期授權（離開後 30 天）')
-                    : (isEn ? '🔒 Confirm scope with 1F Team Lead A-Ming first' : '🔒 先找 1F 阿明組長確認範圍與期限')
-                }
-              </button>
+              ${c.clues.mingConfirmedScope ? Object.entries(c.awenSharedFigures).map(([figure, shared]) => shared
+                ? `<div class="status-badge ok">✅ ${isEn ? "Figure" : "圖"} ${figure} · ${isEn ? "Restricted · Viewer" : "受限制 · 檢視者"}</div>`
+                : `<details>
+                    <summary class="pixel-btn">${isEn ? "Share Figure" : "共用圖"} ${figure}</summary>
+                    <form class="ch3-figure-share-form" data-figure="${figure}">
+                      <p>${isEn ? "Approved account" : "核准帳號"} · <strong>${c.awenApprovedEmail}</strong></p>
+                      <p><label>${isEn ? "General access" : "一般存取權"}
+                        <select name="access" required>
+                          <option value="">${isEn ? "Choose access" : "選擇存取權"}</option>
+                          <option value="restricted">${isEn ? "Restricted" : "受限制"}</option>
+                          <option value="anyone">${isEn ? "Anyone with the link" : "知道連結的任何人"}</option>
+                        </select>
+                      </label></p>
+                      <p><label>${isEn ? "Add people by email" : "新增人員電子郵件"}
+                        <select name="recipient" required>
+                          <option value="">${isEn ? "Choose an account" : "選擇帳號"}</option>
+                          <option value="${c.awenApprovedEmail}">${isEn ? "A-Wen" : "阿文"} · ${c.awenApprovedEmail}</option>
+                        </select>
+                      </label></p>
+                      <p><label>${isEn ? "Role" : "角色"}
+                        <select name="role" required>
+                          <option value="">${isEn ? "Choose a role" : "選擇角色"}</option>
+                          <option value="viewer">${isEn ? "Viewer" : "檢視者"}</option>
+                          <option value="editor">${isEn ? "Editor" : "編輯者"}</option>
+                        </select>
+                      </label></p>
+                      <button class="pixel-btn primary" type="submit">${isEn ? "Save sharing" : "儲存共用設定"}</button>
+                      <p role="status"></p>
+                    </form>
+                  </details>`).join("")
+                : (isEn ? "🔒 Confirm the scope with 1F Team Lead A-Ming first." : "🔒 請先找 1F 阿明組長確認核准範圍。")}
             </div>
 
             <div class="ch3-action-box">
@@ -2094,7 +2136,7 @@
             }
             ${
               previewRole === 'awen' && c.clues.mingConfirmedScope && !c.awenPaperGrant
-                ? `<button class="pixel-btn primary" id="btn-preview-grant-paper" type="button">${isEn ? '⏳ Configure 2 Figures 30-Day Grant' : '⏳ 設定兩張圖 30 天限期授權'}</button>`
+                ? `<button class="pixel-btn primary" id="btn-preview-grant-paper" type="button">${isEn ? "Open figure sharing settings" : "前往設定兩張圖的共用"}</button>`
                 : ''
             }
             <button class="pixel-btn" id="btn-ch3-back-list" type="button">${isEn ? '← Back to Handover Checklist' : '← 返回離職交接清單'}</button>
@@ -2128,22 +2170,34 @@
           $('btn-ch3-grant-qing').onclick = () => {
             callbacks.onGrantQing();
             inlineNotice = isEn
-              ? '✅ StarSky Project access activated for Xiao-Qing! Inspect in "Access Preview", and visit 2F Lab to have Xiao-Qing confirm opening.'
-              : '✅ 已為小晴開通星空計畫存取權限！可到「存取預覽」檢查，並請 2F 實驗區小晴親自確認開啟。';
+              ? (transferred
+                  ? '✅ Project access activated. Ask Xiao-Qing in the 2F lab to test opening the transferred file.'
+                  : '✅ Project access activated. Ask A-Wen to transfer the raw log first, then have Xiao-Qing test opening it.')
+              : (transferred
+                  ? '✅ 已開通小晴的專案權限。請到 2F 實驗區找小晴實測開啟已移交的紀錄。'
+                  : '✅ 已開通小晴的專案權限。請先找阿文移交原始紀錄，再請小晴實測開啟。');
             window.BS.Audio.success();
             render();
           };
         }
-        if ($('btn-ch3-grant-paper')) {
-          $('btn-ch3-grant-paper').onclick = () => {
-            callbacks.onGrantAwenPaper();
-            inlineNotice = isEn
-              ? '✅ Configured independent time-limited grant per Team Lead A-Ming: "2 Conference Figures Only · 30 Days Post-departure"!'
-              : '✅ 已依阿明組長核定範圍，設定阿文「僅兩張會議圖・離開後 30 天」獨立限期授權！';
+        body.querySelectorAll('.ch3-figure-share-form').forEach((form) => {
+          form.onsubmit = (event) => {
+            event.preventDefault();
+            const figure = form.dataset.figure;
+            const settings = new FormData(form);
+            if (!callbacks.onShareAwenFigure(figure, settings.get('access'), settings.get('recipient'), settings.get('role'))) {
+              form.querySelector('[role=status]').textContent = isEn
+                ? 'Choose Restricted, select the approved account, and set its role to Viewer.'
+                : '請選擇「受限制」，選擇核准帳號，並將角色設為「檢視者」。';
+              window.BS.Audio.alert();
+              return;
+            }
+            inlineNotice = isEn ? '✅ Sharing saved for Figure ' + figure : '✅ 已儲存圖 ' + figure + ' 的共用設定';
             window.BS.Audio.success();
             render();
+            $('offboard-share-figures').scrollIntoView({ block: 'nearest' });
           };
-        }
+        });
         if ($('btn-ch3-revoke-awen')) {
           $('btn-ch3-revoke-awen').onclick = () => {
             const early = callbacks.onRevokeAwenOrig();
@@ -2206,9 +2260,10 @@
         }
         if ($('btn-preview-grant-paper')) {
           $('btn-preview-grant-paper').onclick = () => {
-            callbacks.onGrantAwenPaper();
-            window.BS.Audio.success();
+            activeTab = 'checklist';
+            window.BS.Audio.select();
             render();
+            $('offboard-share-figures').scrollIntoView({ block: 'start' });
           };
         }
         $('btn-ch3-back-list').onclick = () => {
@@ -3131,8 +3186,8 @@
               ? '<strong>2F Lab</strong>: A-Wen (Transfer raw log, remind confidentiality), Xiao-Qing (Test open and confirm reception), Lab PC (Inspect original vs target location).'
               : '<strong>2F 實驗區</strong>：阿文（移交原始紀錄、提醒保密義務）、小晴（實測開啟紀錄並確認接收）、實驗紀錄電腦（對照原位置與接手位置）。'}</li>
             <li>${isEn
-              ? '<strong>1F Lobby</strong>: Team Lead A-Ming (Approve 30-day scope for 2 figures; or initiate admin transfer if revoked early), 1F Main Reception Desk (Collect and record A-Wen\'s physical access badge).'
-              : '<strong>1F 大門大廳</strong>：阿明組長（核定兩張圖 30 天授權範圍；或誤提早停權時啟動管理員協助移交）、1F 大門接待櫃台（收回並登記阿文的實體門禁卡）。'}</li>
+              ? '<strong>1F Lobby</strong>: Team Lead A-Ming (Approve the two figures and Viewer account; or initiate admin transfer if revoked early), 1F Main Reception Desk (Collect and record A-Wen\'s physical access badge).'
+              : '<strong>1F 大門大廳</strong>：阿明組長（核定兩張圖及檢視者；或誤提早停權時啟動管理員協助移交）、1F 大門接待櫃台（收回並登記阿文的實體門禁卡）。'}</li>
           </ul>
         </div>
 
@@ -3142,9 +3197,9 @@
             <li>${c.rawLogLocation === 'project' ? '✅' : '⬜'} <strong>${isEn ? 'Raw Log Transfer' : '原始紀錄移交'}</strong>：<code>${c.rawLogName}</code>（${c.rawLogLocation === 'project' ? (isEn ? 'Transferred to project folder' : '已移交至專案指定位置') : (isEn ? 'Still in A-Wen personal workspace' : '仍在阿文個人工作區')}）</li>
             <li>${c.qingHasProjectAccess ? '✅' : '⬜'} <strong>${isEn ? 'Xiao-Qing Project Access' : '小晴專案存取權限'}</strong>：${c.qingHasProjectAccess ? (isEn ? 'Activated' : '已開通') : (isEn ? 'Pending activation at 2F Duty PC' : '尚未於 2F 值班電腦開通')}</li>
             <li>${c.qingConfirmedOpen ? '✅' : '⬜'} <strong>${isEn ? 'Xiao-Qing Tested Opening' : '小晴親自確認開啟'}</strong>：${c.qingConfirmedOpen ? (isEn ? 'Confirmed' : '小晴已確認接收') : (isEn ? 'Visit 2F Lab to have Xiao-Qing test opening' : '請到 2F 實驗區找小晴實測確認')}</li>
-            <li>${c.clues.mingConfirmedScope ? '✅' : '⬜'} <strong>${isEn ? '1F Team Lead Approved Scope' : '1F 阿明組長核定範圍'}</strong>：${c.clues.mingConfirmedScope ? (isEn ? '2 figures only · Paper revision · 30 days post-departure' : '僅兩張會議圖・論文修訂・離開後 30 天') : (isEn ? 'Consult 1F Team Lead A-Ming downstairs' : '請下樓找 1F 阿明組長確認')}</li>
+            <li>${c.clues.mingConfirmedScope ? '✅' : '⬜'} <strong>${isEn ? '1F Team Lead Approved Scope' : '1F 阿明組長核定範圍'}</strong>：${c.clues.mingConfirmedScope ? (isEn ? '2 figures only · approved Viewer · manuscript revisions' : '僅兩張會議圖・指定帳號檢視・論文修訂') : (isEn ? 'Consult 1F Team Lead A-Ming downstairs' : '請下樓找 1F 阿明組長確認')}</li>
             <li>${c.awenOrigAccess === 'revoked' ? '✅' : '⬜'} <strong>${isEn ? 'Terminate A-Wen Original Access' : '終止阿文原專案權限'}</strong>：${c.awenOrigAccess === 'revoked' ? (isEn ? 'Terminated' : '已終止') : (isEn ? '🚨 Still Open!' : '🚨 仍開放中！')}</li>
-            <li>${c.awenPaperGrant ? '✅' : '⬜'} <strong>${isEn ? 'Configure 2 Figures Grant' : '設定兩張圖限期授權'}</strong>：${c.awenPaperGrant ? (isEn ? 'Configured (30 days)' : '已設定（離開後 30 天）') : (isEn ? 'Not yet configured' : '尚未設定')}</li>
+            <li>${c.awenPaperGrant ? '✅' : '⬜'} <strong>${isEn ? 'Configure 2 Figures Grant' : '設定兩張圖受限制共用'}</strong>：${c.awenPaperGrant ? (isEn ? 'Both figures shared' : '兩張圖均已共用') : (isEn ? 'Not yet configured' : '尚未設定')}</li>
             <li>${c.badgeReturned ? '✅' : '⬜'} <strong>${isEn ? '1F Badge Return' : '1F 實體門禁卡收回'}</strong>：${c.badgeReturned ? (isEn ? 'Collected & logged at 1F Desk' : '已於 1F 櫃台登記收回') : (isEn ? 'Visit 1F Main Reception Desk downstairs' : '請下樓至 1F 大門接待櫃台登記')}</li>
             <li>${c.ndaRemindedToAwen ? '✅' : '⬜'} <strong>${isEn ? 'Confidentiality Reminder' : '離職保密義務提醒'}</strong>：${c.ndaRemindedToAwen ? (isEn ? 'Reminded and confirmed with A-Wen' : '已向阿文提醒確認') : (isEn ? 'Confirm reminder with A-Wen at 2F Lab' : '請找 2F 實驗區阿文確認提醒')}</li>
           </ul>
@@ -3662,7 +3717,7 @@
 
         <div class="section-card">
           <h3>
-            <span>${isEn ? '2. Original Access Termination & Time-Limited Grant' : '2. 原專案權限終止與兩張圖限期授權'}</span>
+            <span>${isEn ? '2. Original Access Termination & restricted sharing' : '2. 原專案權限終止與兩張圖受限制共用'}</span>
             <span class="status-badge ${sections.access.badge.cls}">${sections.access.badge.text}</span>
           </h3>
           <p style="margin:4px 0;">${sections.access.detail}</p>
@@ -3697,9 +3752,9 @@
                 <td>${isEn ? 'Transfer personal data to designated project location before departure; have successor personally verify opening to avoid sole custody by departing staff.' : '離職前將個人區資料移交至專案指定位置，並由接手人實際確認可開啟，避免僅由離任者持有。'}</td>
               </tr>
               <tr>
-                <td>${isEn ? 'Perspective Switch, Termination & Time-Limited Grant' : '切換視角、停權與限期授權'}</td>
+                <td>${isEn ? 'Perspective Switch, Termination & restricted sharing' : '切換視角、停權與受限制共用'}</td>
                 <td>${isEn ? 'Offboarding & Access Termination' : '離職與權限終止作業'}</td>
-                <td>${isEn ? 'Terminate original project access on departure date; if ongoing paper collaboration is required, configure an independent grant with minimum scope and clear duration.' : '離職當日取消原專案權限；仍有合作論文需求者，依核准範圍另行設定最小內容與明確期限之授權。'}</td>
+                <td>${isEn ? 'Terminate original project access on departure date; if ongoing paper collaboration is required, configure an independent grant with only the approved files and Viewer account.' : '離職當日取消原專案權限；仍有合作論文需求者，依核准範圍逐一共用核准檔案並指定檢視者。'}</td>
               </tr>
               <tr>
                 <td>${isEn ? '1F Badge Return & Confidentiality Reminder' : '1F 門禁收回與保密提醒'}</td>
@@ -3930,6 +3985,7 @@
       window.BS.Audio.cancel();
       closeAllModals();
     });
+    $('btn-offboard-finish').addEventListener('click', () => $('btn-offboard-close').click());
     $('btn-offboard-close').addEventListener('click', () => {
       window.BS.Audio.cancel();
       closeAllModals();

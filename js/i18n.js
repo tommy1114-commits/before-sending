@@ -343,7 +343,7 @@
   "阿文已經把實體樣品清點收進樣品盒交給小晴了。接下來要確認電子原始紀錄的移交、存取權限與 1F 門禁卡回收！": "A-Wen inventoried physical samples and handed them to Xiao-Qing. Next: electronic record transfer, access permissions, and 1F badge return!",
   "沒關係，千萬別把我的整包原權限重開！你下樓找 1F 的阿明組長，請他由管理員協助單獨移交這一份指定紀錄給小晴就好！": "No problem, but never reopen my entire project access! Go to 1F and ask Team Lead A-Ming to perform an admin transfer for this specific record to Xiao-Qing!",
   "記得在 2F 值班電腦確認小晴的存取權限，再請旁邊的小晴實際打開確認能不能讀取喔！": "Verify Xiao-Qing's project permissions on 2F PC, then have her test opening the files to verify readability!",
-  "阿文，離職前跟你再次確認一下：我們簽署的保密約定在離開實驗室後依然有效，未經核准的研究資料、原始數據跟製程筆記都不能自行備份攜出；下個月改論文也只限在核准的兩張圖與期限內使用喔！": "A-Wen, verifying before you leave: the signed Non-Disclosure Agreement remains in effect post-employment. Unapproved data and notes cannot be removed; thesis revisions are strictly limited to the 2 approved charts and time limit!",
+  "阿文，離職前跟你再次確認一下：我們簽署的保密約定在離開實驗室後依然有效，未經核准的研究資料、原始數據跟製程筆記都不能自行備份攜出；論文修訂只可使用核准的兩張圖，並遵守核准用途！": "A-Wen, verifying before you leave: the signed Non-Disclosure Agreement remains in effect post-employment. Unapproved data and notes cannot be removed; thesis revisions are strictly limited to the 2 approved charts for manuscript revision!",
   "瞭解，我完全同意也會確實遵守！個人電腦跟隨身碟我都已經清查過、沒有留存實驗室機密檔案，交接清單可以放心幫我打勾。": "Understood, I agree and will comply! My personal laptop and flash drives are cleared of confidential lab files. Check me off on the list.",
   "給妳，這是我的門禁卡！麻煩拿到 1F 大門接待櫃台幫我辦理收回登記喔。": "Here is my physical access badge! Please take it to 1F reception to log its return and cancellation.",
   "剛剛聽阿文說他的原權限已經先被終止了，他自己也登不進去拿……快下樓找 1F 的阿明組長，請求由管理員協助單獨移交那一份紀錄吧！（不用恢復阿文整包權限喔！）": "A-Wen said his permissions were already terminated so he cannot log in... Go to 1F and ask Team Lead A-Ming for an admin transfer of that record! (Do not restore A-Wen's full access!)",
@@ -352,8 +352,8 @@
   "了解！離職停權太早確實常讓交接中斷，但千萬不能因此把阿文原本整包專案權限又重新打開。": "Understood! Revoking access too early often disrupts handover, but we must never restore A-Wen's entire project permissions as a workaround.",
   "接下來你回 2F 確認小晴的存取權限，並請小晴親自打開確認無誤就行。這段中斷與管理員補救過程也會完整記在交班紀錄裡！": "Return to 2F, verify Xiao-Qing's access, and have her test open the file. This interruption and admin remedy will be documented in Handover Notes!",
   "阿文下個月改論文的部分我確認過了：原本整個專案資料夾權限**不能保留**，離職當日必須終止，避免他繼續看到與論文無關的機密資料！": "Regarding A-Wen's thesis revisions: his original project folder permissions **cannot be kept**; they must terminate on his last day to prevent access to unrelated secrets!",
-  "我核准另行開立獨立的限期授權：\\n• 內容：僅限會議用兩張摘要圖（StarSky_會議用摘要圖_v2：圖A、圖B）\\n• 用途：後續論文修訂\\n• 期限：離開後 30 天自動到期": "I approve creating an isolated, expiring grant:\\n• Scope: 2 meeting summary charts only (StarSky_MeetingSummary_v2: Fig A & B)\\n• Purpose: Thesis revision\\n• Expiration: 30 days after offboarding",
-  "你現在回 2F 值班電腦就能設定這份限期授權了。另外別忘了兩件事：① 到旁邊的 1F 大門接待櫃台把阿文的實體門禁卡收回登記；② 跟阿文親自提醒離職後仍須遵守的保密約定！": "Configure this expiring grant at 2F PC now. Remember two more items: ① Log A-Wen's badge return at 1F reception; ② Personally remind A-Wen of post-employment Non-Disclosure obligations!",
+
+
   "小安，我正在 1F 櫃台旁處理阿文的離職核簽。離職當日一定要把研究交接、電子權限終止跟 1F 門禁卡回收分頭確認清楚喔！": "Xiao-An, I am finalizing A-Wen's offboarding sign-off at 1F reception. Research handover, digital permission termination, and 1F badge return must all be verified!",
   "✅ 阿文的實體門禁卡已收回並完成註銷登記。\\n（提醒：實體門禁卡與電子檔案權限分開管制，電子權限請於 2F 值班電腦確認終止！）": "✅ A-Wen's physical access badge has been returned and revoked.\\n(Note: Physical access and digital file permissions are separate; verify digital termination at 2F PC!)",
   "已收回阿文的實驗室門禁卡並於系統登錄停用！門禁回收狀態已同步更新到交接清單。": "Retrieved A-Wen's lab access badge and logged its deactivation! Status updated on the handover checklist.",
@@ -496,7 +496,7 @@
     '🪪 已取得阿文門禁卡！請下樓至 1F 大門接待櫃台完成收回登記。': '🪪 Obtained A-Wen\'s badge! Take it to 1F reception to log return.',
     '✅ 小晴已實測開啟原始紀錄並確認接收！交接清單已更新！': '✅ Xiao-Qing verified opening raw records and confirmed receipt! Checklist updated!',
     '🚒 管理員已單獨移交指定原始紀錄（未恢復阿文整包權限）！': '🚒 Admin transferred specific raw record (without restoring A-Wen\'s full access)!',
-    '✅ 已由 1F 阿明組長核定：僅兩張圖・論文修訂・離開後 30 天！': '✅ Approved by Lead A-Ming: 2 charts only · thesis revisions · expires in 30 days!',
+    '✅ 已由 1F 阿明組長核定：僅兩張圖・指定帳號檢視・論文修訂！': '✅ Approved by Lead A-Ming: 2 charts only · approved Viewer account · manuscript revisions!',
     '✅ 已於 1F 大門接待櫃台完成阿文門禁卡收回登記！': '✅ Completed A-Wen\'s badge return & cancellation at 1F reception!',
     '🎉 三份文件標示已完成！請找 2F 辦公區的小晴接手文件。': '🎉 All 3 documents labeled! Hand them over to Xiao-Qing in 2F office.',
     '🎉 文件標示與交接已核對完成！向小晴或回值班桌完成交班。': '🎉 Document labels verified! Hand over to Xiao-Qing or at desk.',

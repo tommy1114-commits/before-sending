@@ -1097,6 +1097,20 @@ html[lang="en"] .pixel-hero-title {
   line-height: 1.6;
 }
 
+.offboard-footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 12px;
+  padding: 6px 10px;
+  border-top: 1px solid #cfc3a6;
+  color: var(--accent-dark);
+  font-size: 12px;
+  font-weight: 700;
+}
+
 /* ===== PC Email & Share UI ===== */
 .pc-grid {
   display: flex;
@@ -2220,6 +2234,26 @@ html[lang="en"] .pixel-hero-title {
   flex-direction: column;
   justify-content: space-between;
   gap: 6px;
+}
+
+.ch3-figure-share-form {
+  font-size: 13px;
+}
+
+.ch3-figure-share-form label {
+  display: grid;
+  gap: 4px;
+}
+
+.ch3-figure-share-form input, .ch3-figure-share-form select {
+  width: 100%;
+  padding: 6px;
+  font: inherit;
+}
+
+.ch3-figure-share-form input, .ch3-figure-share-form strong {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 /* ===== Chapter 3 (Internal 4): Record Card, Correction Diff & Next-Day Lookup ===== */

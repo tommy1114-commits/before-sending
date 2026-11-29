@@ -527,6 +527,9 @@
     if (isTitleVisible() && (e.key === 'Tab' || e.target.closest?.('.title-feedback'))) return;
     if (fade.active) return;
 
+    if (e.target.closest?.('#offboard-share-figures summary, .ch3-figure-share-form') ||
+        (e.key === 'Tab' && window.BS.UI.getActiveModal() === 'offboard')) return;
+
     // GBA START (Esc / P)
     if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
       e.preventDefault();
@@ -659,6 +662,7 @@
   }, { capture: true, passive: false });
 
   document.addEventListener('selectstart', (e) => {
+    if (e.target.closest?.('.ch3-figure-share-form')) return;
     e.preventDefault();
     return false;
   }, { capture: true, passive: false });

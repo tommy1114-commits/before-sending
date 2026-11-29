@@ -1700,10 +1700,16 @@
           ctx.advanceTime(2);
           ctx.refreshHUD();
         },
-        onGrantAwenPaper() {
-          c.awenPaperGrant = true;
-          ctx.advanceTime(2);
+        onShareAwenFigure(figure, access, email, role) {
+          if (!c.clues.mingConfirmedScope || !Object.hasOwn(c.awenSharedFigures, figure) ||
+              c.awenSharedFigures[figure] || access !== 'restricted' ||
+              email.trim().toLowerCase() !== c.awenApprovedEmail || role !== 'viewer') return false;
+
+          c.awenSharedFigures[figure] = true;
+          c.awenPaperGrant = Object.values(c.awenSharedFigures).every(Boolean);
+          ctx.advanceTime(1);
           ctx.refreshHUD();
+          return true;
         },
         onRevokeAwenOrig() {
           const early = c.rawLogLocation !== 'project';
@@ -1772,8 +1778,12 @@
                 {
                   speaker: '同事 阿文',
                   portrait: 'colleague',
-                  text: '記得在 2F 值班電腦確認小晴的存取權限，再請旁邊的小晴實際打開確認能不能讀取喔！',
-                  text_en: 'Remember to confirm Xiao-Qing\'s access permissions at the 2F duty PC, and ask Xiao-Qing here to personally test opening the file!'
+                  text: c.qingHasProjectAccess
+                    ? '小晴的專案權限已經開通了，現在就可以請她實測開啟紀錄！'
+                    : '記得在 2F 值班電腦確認小晴的存取權限，再請旁邊的小晴實際打開確認能不能讀取喔！',
+                  text_en: c.qingHasProjectAccess
+                    ? 'Xiao-Qing already has project access. Ask her to test opening the record now!'
+                    : 'Remember to confirm Xiao-Qing\'s access permissions at the 2F duty PC, and ask Xiao-Qing here to personally test opening the file!'
                 }
               ]);
             }
@@ -1796,8 +1806,8 @@
               {
                 speaker: '小安',
                 portrait: 'player',
-                text: '阿文，離職前跟你再次確認一下：我們簽署的保密約定在離開實驗室後依然有效，未經核准的研究資料、原始數據跟製程筆記都不能自行備份攜出；下個月改論文也只限在核准的兩張圖與期限內使用喔！',
-            text_en: 'A-Wen, confirming with you before departure: the NDA remains in effect after leaving the lab. Unapproved research files, raw data, and process notes cannot be backed up or taken. Next month\'s thesis revisions are strictly limited to the 2 approved figures and timeframe!'
+                text: '阿文，離職前跟你再次確認一下：我們簽署的保密約定在離開實驗室後依然有效，未經核准的研究資料、原始數據跟製程筆記都不能自行備份攜出；論文修訂只可使用核准的兩張圖，並遵守核准用途！',
+                text_en: 'A-Wen, confirming with you before departure: the NDA remains in effect after leaving the lab. Unapproved research files, raw data, and process notes cannot be backed up or taken. Next month\'s thesis revisions are strictly limited to the two approved figures for the approved purpose!'
               },
               {
                 speaker: '同事 阿文',
@@ -1874,16 +1884,18 @@
         return;
       }
 
-      // Case A: File NOT transferred yet
+      // The folder permission and the presence of the file are independent.
       if (c.rawLogLocation !== 'project') {
+        const accessNote = c.qingHasProjectAccess ? '我已經有專案資料夾的權限了。' : '';
+        const accessNoteEn = c.qingHasProjectAccess ? 'I already have access to the project folder. ' : '';
         if (c.awenOrigAccess === 'revoked') {
           window.BS.Audio.alert();
           window.BS.UI.startDialogue([
             {
               speaker: '接手同事 小晴（2F 實驗區）',
               portrait: 'qing',
-              text: `小安！我接手星空計畫最需要「${c.rawLogName}」這份原始量測紀錄，但專案指定位置（${c.rawLogTargetPath}）裡是空的！`,
-              text_en: `Xiao-An! To take over Project StarSky, I urgently need the raw measurement log "${c.rawLogName}", but the project destination (${c.rawLogTargetPath}) is empty!`
+              text: `${accessNote}小安！我接手星空計畫最需要「${c.rawLogName}」這份原始量測紀錄，但專案指定位置（${c.rawLogTargetPath}）裡是空的！`,
+              text_en: `${accessNoteEn}Xiao-An! To take over Project StarSky, I urgently need the raw measurement log "${c.rawLogName}", but the project destination (${c.rawLogTargetPath}) is empty!`
             },
             {
               speaker: '接手同事 小晴',
@@ -1903,8 +1915,8 @@
             {
               speaker: '接手同事 小晴',
               portrait: 'qing',
-              text: `我剛去專案資料夾（${c.rawLogTargetPath}）看過，目前還沒看到檔案，應該還在阿文的個人工作區！麻煩先請旁邊的阿文移交過來，移交後再來讓我測開看看。`,
-              text_en: `I just checked the project folder (${c.rawLogTargetPath}) and didn't see the file yet—it must still be in A-Wen's personal workspace! Please ask A-Wen right beside you to transfer it over, and then let me test opening it.`
+              text: `${accessNote}我剛去專案資料夾（${c.rawLogTargetPath}）看過，目前還沒看到檔案，應該還在阿文的個人工作區！麻煩先請旁邊的阿文移交過來，移交後再來讓我測開看看。`,
+              text_en: `${accessNoteEn}I just checked the project folder (${c.rawLogTargetPath}) and didn't see the file yet—it must still be in A-Wen's personal workspace! Please ask A-Wen right beside you to transfer it over, and then let me test opening it.`
             }
           ]);
         }
@@ -2038,16 +2050,16 @@
       choices.push({
         label: c.clues.mingConfirmedScope
           ? '再次確認阿文後續改論文的授權範圍與保密提醒'
-          : '確認阿文後續改論文需要的兩張圖、用途、期限與保密提醒',
+          : '確認阿文後續改論文需要的兩張圖、核准帳號、用途與保密提醒',
         label_en: c.clues.mingConfirmedScope
           ? "Reconfirm A-Wen's thesis revision scope & confidentiality reminders"
-          : "Confirm two figures, purpose, validity period & confidentiality reminders for A-Wen's thesis revision",
+          : "Confirm two figures, approved account, purpose & confidentiality reminders for A-Wen's thesis revision",
         onSelect: () => {
           c.clues.mingConfirmedScope = true;
           ctx.advanceTime(2);
           ctx.refreshHUD();
           window.BS.Audio.success();
-          window.BS.UI.showToast('✅ 已由 1F 阿明組長核定：僅兩張圖・論文修訂・離開後 30 天！', false, 4000);
+          window.BS.UI.showToast('✅ 已由 1F 阿明組長核定：僅兩張圖・指定帳號檢視・論文修訂！', false, 4000);
           window.BS.UI.startDialogue([
             {
               speaker: '負責人 阿明組長（1F 大廳）',
@@ -2058,14 +2070,14 @@
             {
               speaker: '負責人 阿明組長',
               portrait: 'lead',
-              text: '我核准另行開立獨立的限期授權：\n• 內容：僅限會議用兩張摘要圖（StarSky_會議用摘要圖_v2：圖A、圖B）\n• 用途：後續論文修訂\n• 期限：離開後 30 天自動到期',
-              text_en: "I approve creating a separate time-limited authorization:\n• Scope: Only the two meeting summary figures (StarSky_Meeting_Summary_v2: Fig A, Fig B)\n• Purpose: Subsequent thesis revision\n• Expiration: Automatically expires 30 days after departure"
+              text: `我核准阿文使用 ${c.awenApprovedEmail} 檢視會議摘要圖 A、圖 B，供後續論文修訂。請逐張開啟「共用」，將一般存取權設為「受限制」，加入核准帳號並選「檢視者」。`,
+              text_en: `I approve Viewer access to meeting summary Figures A and B for manuscript revisions, using ${c.awenApprovedEmail}. Open Share on each figure, set General access to Restricted, and add the approved account as Viewer.`
             },
             {
               speaker: '負責人 阿明組長',
               portrait: 'lead',
-              text: '你現在回 2F 值班電腦就能設定這份限期授權了。另外別忘了兩件事：① 到旁邊的 1F 大門接待櫃台把阿文的實體門禁卡收回登記；② 跟阿文親自提醒離職後仍須遵守的保密約定！',
-              text_en: "You can now configure this time-limited authorization at the 2F Duty PC. Don't forget two tasks: ① Return and log A-Wen's physical access badge at 1F Reception Desk; ② Personally remind A-Wen of continuing confidentiality obligations after leaving!"
+              text: '你現在回 2F 值班電腦就能設定這兩張圖的個別共用了。另外別忘了兩件事：① 到旁邊的 1F 大門接待櫃台把阿文的實體門禁卡收回登記；② 跟阿文親自提醒離職後仍須遵守的保密約定！',
+              text_en: "You can now configure sharing for each figure at the 2F Duty PC. Don't forget two tasks: ① Return and log A-Wen's physical access badge at 1F Reception Desk; ② Personally remind A-Wen of continuing confidentiality obligations after leaving!"
             }
           ]);
         }
@@ -2228,10 +2240,10 @@
           portrait: 'desk',
           text: hasPending
             ? `⚠ 目前交接清單還有 ${pending.length} 項待辦未完成（例如：${pending[0]}）。確定要帶著待辦事項直接交班嗎？`
-            : '太棒了！所有跨樓層離職交接、權限終止、限期授權、1F 門禁收回與保密提醒都已完成！要現在填寫交班紀錄並下班嗎？',
+            : '太棒了！所有跨樓層離職交接、權限終止、兩張圖的個別共用、1F 門禁收回與保密提醒都已完成！要現在填寫交班紀錄並下班嗎？',
           text_en: hasPending
             ? `⚠ There are still ${pending.length} pending items on the handover checklist (e.g., ${pending[0]}). Are you sure you want to proceed with handover while items remain incomplete?`
-            : 'Excellent! All cross-floor handovers, permission revocations, time-limited authorizations, 1F badge returns, and confidentiality reminders are complete! Fill in handover notes and clock out now?',
+            : 'Excellent! All cross-floor handovers, permission revocations, restricted sharing for both figures, 1F badge returns, and confidentiality reminders are complete! Fill in handover notes and clock out now?',
           choices: [
             {
               label: hasPending ? '✍ 仍帶著待辦事項交班（檢視風險與未完成項目）' : '✍ 填寫交班紀錄並完成本章',
