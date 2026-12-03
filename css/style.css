@@ -2623,12 +2623,12 @@ html[lang="en"] .pixel-hero-title {
   }
 }
 
-/* Landscape lock overlay for phones */
+/* Landscape lock overlay for touch phones only (allows narrow desktop windows to scroll/resize) */
 .landscape-lock-overlay {
   display: none;
 }
 
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 520px) and (hover: none) and (pointer: coarse) {
   .landscape-lock-overlay {
     display: flex !important;
     position: fixed;
@@ -3185,4 +3185,121 @@ html[lang="en"] .pixel-hero-title {
     width: 40px;
     height: 40px;
   }
+}
+
+
+/* ===== Chapter 4: R&D Records Organization & Audit UI ===== */
+.ch4-step-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.ch4-step-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #e9e2ce;
+  color: #5b5340;
+  border: 1px solid #cfc4a8;
+}
+.ch4-step-pill.active {
+  background: #274b67;
+  color: #ffffff;
+  border-color: #18384f;
+}
+.ch4-step-pill.done {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #4ade80;
+}
+.ch4-evidence {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1.5px solid #9db4c8;
+  border-radius: 7px;
+  background: #eef4fa;
+  font-size: 12.5px;
+  color: #1e293b;
+}
+.ch4-evidence.highlight {
+  border-color: #2b6cb0;
+  background: #e6f2ff;
+  box-shadow: 0 0 0 2px rgba(43, 108, 176, 0.15);
+}
+.ch4-evidence summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #1e3a5f;
+  padding: 2px 0;
+  user-select: none;
+}
+.ch4-evidence[open] summary {
+  margin-bottom: 7px;
+  border-bottom: 1px dashed #b6c8da;
+  padding-bottom: 5px;
+}
+.ch4-kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.ch4-kv-row {
+  display: grid;
+  grid-template-columns: minmax(76px, 0.34fr) 1fr;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px dotted #cbd5e1;
+}
+.ch4-kv-row:last-child {
+  border-bottom: none;
+}
+.ch4-kv-key {
+  font-weight: 700;
+  color: #334155;
+}
+.ch4-kv-val {
+  color: #0f172a;
+  word-break: break-word;
+}
+.ch4-field-group {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #d5cab0;
+}
+.ch4-field-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 6px;
+}
+.ch4-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ch4-choice-btn {
+  text-align: left;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  width: 100%;
+}
+.ch4-choice-btn.selected {
+  background: #274b67;
+  color: #ffffff;
+  border-color: #152e42;
+}
+.ch4-audit-quote {
+  border-left: 3.5px solid #2e8a78;
+  background: #eaf5f1;
+  padding: 8px 10px;
+  border-radius: 0 6px 6px 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #164038;
+  margin-bottom: 10px;
 }

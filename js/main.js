@@ -96,6 +96,20 @@
     fade.pending = { floor: targetFloor, x: spawnX, y: spawnY, dir: spawnDir || 'down', onDone: onDone || null };
   }
 
+  function playSceneFade(onMidpoint, onDone) {
+    if (fade.active) {
+      if (onMidpoint) onMidpoint();
+      if (onDone) onDone();
+      return;
+    }
+    heldDirs.length = 0;
+    player.moving = false;
+    fade.active = true;
+    fade.alpha = 0;
+    fade.phase = 'out';
+    fade.pending = { onMidpoint: onMidpoint || null, onDone: onDone || null };
+  }
+
   function walkNpcTo(npcId, floor, tx, ty, finalDir, onDone) {
     const npc = npcs.find((n) => n.id === npcId);
     if (!npc) return;
@@ -228,7 +242,7 @@
       currentChapter === 3
         ? (isEn ? 'Ch5 A-Wen\'s Last Day' : 'Ch5 阿文的最後一天')
         : currentChapter === 4
-        ? (isEn ? 'Ch4 R&D Inventory' : 'Ch4 這批資料要列入清單嗎？')
+        ? (isEn ? 'Ch4 R&D Records' : 'Ch4 研發資料整理')
         : currentChapter === 5
         ? (isEn ? 'Ch3 Label Document' : 'Ch3 這份文件要怎麼標？')
         : currentChapter === 2
@@ -274,11 +288,14 @@
           : (isEn ? '🚨 Go to 1F and report to A-Ming!' : '🚨 下樓找 1F 阿明組長補救移交！');
     } else if (currentChapter === 5 && state.ch5) {
       const c = state.ch5;
+      const markedDone = (c.docs || []).filter((d) => d && d.isCorrect).length;
       statusPill.classList.remove('hidden');
       if (!c.markingCompleted) {
-        statusPill.textContent = isEn ? 'Goal: Review 3 docs & choose labels' : '目標：檢視三份文件並決定機密標示與版面預覽';
+        statusPill.textContent = isEn
+          ? `Goal: Label 3 docs (${markedDone}/3)`
+          : `目標：標示三份文件 (${markedDone}/3)`;
       } else if (!c.verifiedWithQing) {
-        statusPill.textContent = isEn ? 'Goal: Hand over docs to Xiao-Qing on 2F' : '目標：在 2F 辦公區找小晴接手文件';
+        statusPill.textContent = isEn ? 'Pending handoff: Talk to Xiao-Qing' : '待小晴接手：找 2F 小晴交接';
       } else {
         statusPill.textContent = isEn ? '✨ Done! Hand over to Xiao-Qing or desk' : '✨ 任務完成！向小晴或回值班桌完成交班';
         if (!handoverToastShown) {
@@ -289,19 +306,20 @@
     } else if (currentChapter === 4 && state.ch4) {
       const c = state.ch4;
       statusPill.classList.remove('hidden');
-      if (!c.cardsCompleted) {
-        statusPill.textContent = isEn ? 'Goal: Review 3 cards with A-Wen in 2F Lab' : '目標：至 2F 實驗區找阿文辨識資料卡';
-      } else if (player.floor === 1) {
-        statusPill.textContent = isEn ? '▲ Go up to 2F office to review inventory' : '▲ 請走樓梯上 2F 辦公區，到值班電腦確認清單';
-      } else if (!c.updatedSaved) {
-        statusPill.textContent = isEn ? 'Goal: Review & save inventory at 2F PC' : '目標：在 2F 辦公區值班電腦確認與更新研發成果清單';
-      } else if (!c.verifiedWithQing) {
-        statusPill.textContent = isEn ? 'Goal: Review inventory with Xiao-Qing on 2F' : '目標：在 2F 辦公區找小晴核對清單';
+      if (!c.m02Linked) {
+        statusPill.textContent = isEn ? 'Goal: Find M-02 raw file' : '目標：找阿文對 M-02 原始檔';
+      } else if (!c.m04Saved) {
+        statusPill.textContent = isEn ? 'Goal: Review M-04 & M-03' : '目標：把關 M-04 與 M-03';
+      } else if (!c.organizeCompleted) {
+        const savedCount = Array.isArray(c.savedInventory) ? c.savedInventory.length : 0;
+        statusPill.textContent = isEn
+          ? `Goal: 2F PC (${savedCount}/4)`
+          : `目標：2F 電腦整理資料 (${savedCount}/4)`;
       } else {
-        statusPill.textContent = isEn ? '✨ Done! Hand over to Xiao-Qing or desk' : '✨ 任務完成！向小晴或回值班桌完成交班';
+        statusPill.textContent = isEn ? '✨ Done! Hand over on 2F' : '✨ 整理完成！可交班過關';
         if (!handoverToastShown) {
           handoverToastShown = true;
-          window.BS.UI.showToast(isEn ? '🎉 Inventory verified! Hand over to Xiao-Qing or at desk.' : '🎉 研發成果清單已核對完成！向小晴或回值班桌完成交班。', false, 5200);
+          window.BS.UI.showToast(isEn ? '🎉 All 4 records organized! Complete handover at 2F Duty Desk.' : '🎉 四份資料已整理分類完成！可至 2F 值班桌完成交班過關。', false, 5200);
         }
       }
     } else if (readyToastNow) {
@@ -333,7 +351,7 @@
     npcs = window.BS.Map.createNPCsForChapter(currentChapter);
 
     if (currentChapter === 4) {
-      resetPlayer(1, 9, 7, 'up');
+      resetPlayer(2, 6, 5, 'right');
     } else {
       resetPlayer(2, 5, 10, 'up');
     }
@@ -448,7 +466,9 @@
     returnToMenu,
     moveNpcTo,
     walkNpcTo,
-    transitionToFloor
+    resetPlayer,
+    transitionToFloor,
+    playSceneFade
   });
 
   // ===== Input Handling =====
@@ -527,8 +547,8 @@
     if (isTitleVisible() && (e.key === 'Tab' || e.target.closest?.('.title-feedback'))) return;
     if (fade.active) return;
 
-    if (e.target.closest?.('#offboard-share-figures summary, .ch3-figure-share-form') ||
-        (e.key === 'Tab' && window.BS.UI.getActiveModal() === 'offboard')) return;
+    if (e.target.closest?.('#offboard-share-figures summary, .ch3-figure-share-form, .ch4-evidence summary') ||
+        (e.key === 'Tab' && ['offboard', 'lookup', 'record'].includes(window.BS.UI.getActiveModal()))) return;
 
     // GBA START (Esc / P)
     if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
@@ -1199,7 +1219,12 @@
         fade.alpha = 1;
         const p = fade.pending;
         if (p) {
-          resetPlayer(p.floor, p.x, p.y, p.dir);
+          if (typeof p.onMidpoint === 'function') {
+            p.onMidpoint();
+          }
+          if (typeof p.floor === 'number') {
+            resetPlayer(p.floor, p.x, p.y, p.dir);
+          }
           refreshHUD();
         }
         fade.phase = 'in';
@@ -1372,32 +1397,22 @@
         }
       } else if (currentChapter === 4 && state && state.ch4) {
         const c = state.ch4;
-        if (!c.cardsCompleted) {
-          if (player.floor === 1) {
-            $('nearby-hint').textContent = isEn
-              ? '1F Lobby · ▲ Take stairs on the left up to 2F Lab to find A-Wen'
-              : '目前在 1F 大廳 · ▲ 請走左側樓梯上 2F 量測實驗區找阿文';
-          } else {
-            $('nearby-hint').textContent = isEn
-              ? 'Measurement Lab · Talk to colleague A-Wen to identify 3 data cards'
-              : '目前在量測實驗區 · 請向阿文辨識三組資料卡';
-          }
-        } else if (player.floor === 1) {
+        if (player.floor === 1) {
           $('nearby-hint').textContent = isEn
-            ? '1F Lobby · ▲ Take stairs on the left up to 2F office'
-            : '目前在 1F 大廳 · ▲ 請走左側樓梯上 2F 辦公區';
-        } else if (!c.updatedSaved) {
+            ? '1F Lobby · ▲ Take stairs on the left up to 2F'
+            : '目前在 1F 大廳 · ▲ 請走左側樓梯上 2F';
+        } else if (!c.labRecordsCompleted) {
           $('nearby-hint').textContent = isEn
-            ? 'Office Area · Review & save inventory at duty PC (top-left)'
-            : '目前在辦公區 · 請至左上方值班電腦確認清單';
-        } else if (!c.verifiedWithQing) {
+            ? '2F Measurement Lab · Talk to A-Wen to locate M-02 raw file & complete M-04'
+            : '2F 量測實驗區 · 請走到阿文身邊對話，找原始檔並補完實驗筆記';
+        } else if (!c.organizeCompleted) {
           $('nearby-hint').textContent = isEn
-            ? 'Office Area · Verify inventory with Xiao-Qing'
-            : '目前在辦公區 · 請找小晴核對清單';
+            ? '2F Office · Head to Duty PC (top-left) to organize the 4 StarSky records'
+            : '2F 辦公區 · 請至左上方值班電腦整理 4 份研發資料並建進清單';
         } else {
           $('nearby-hint').textContent = isEn
-            ? 'Office Area · Complete handover with Xiao-Qing or at duty desk'
-            : '目前在辦公區 · 請向小晴或到值班桌完成交班';
+            ? '2F Office · Complete handover at Duty Desk'
+            : '2F 辦公區 · 請至值班桌完成交班過關';
         }
       } else if (player.floor === 1) {
         $('nearby-hint').textContent = isEn
@@ -1575,34 +1590,23 @@
         drawQuestBubble(2.5, 2.5, '▲', c.misuploaded ? '#ef4444' : '#f59e0b', c.misuploaded ? '#ffffff' : '#1e293b');
       }
     } else if (currentChapter === 4 && state.ch4) {
-      // Chapter 3: 這批資料要列入清單嗎？
+      // Chapter 4: 研發資料的整理與盤點
       const c = state.ch4;
-      const allDone = c.verifiedWithQing && !state.handoverDone;
+      const allDone = c.organizeCompleted && !state.handoverDone;
 
       if (player.floor === 1) {
-        if (!c.cardsCompleted) {
+        // Guide player back upstairs to 2F if they wandered down to 1F
+        drawQuestBubble(2.5, 2.5, '▲', '#22c55e', '#ffffff');
+      } else {
+        // Floor 2: 2F Lab & Office
+        if (!c.labRecordsCompleted) {
           const wen = npcs.find((n) => n.id === 'npc_colleague');
-          if (wen && wen.floor === 1) {
+          if (wen && wen.floor === 2) {
             drawNpcBubble(wen, '!', '#38bdf8', '#0f172a');
           }
-        } else {
-          // Cards completed on 1F, guide upstairs to 2F
-          drawQuestBubble(2.5, 2.5, '▲', '#22c55e', '#ffffff');
-        }
-      } else {
-        // Floor 2: office
-        if (!c.updatedSaved) {
+        } else if (!c.organizeCompleted) {
           drawQuestBubble(3, 8.5, '!', '#f59e0b', '#1e293b');
-        } else if (!c.verifiedWithQing) {
-          const qing = npcs.find((n) => n.id === 'npc_qing');
-          if (qing && qing.floor === 2) {
-            drawNpcBubble(qing, '!', '#38bdf8', '#0f172a');
-          }
         } else if (allDone) {
-          const qing = npcs.find((n) => n.id === 'npc_qing');
-          if (qing && qing.floor === 2) {
-            drawNpcBubble(qing, '✓', '#22c55e', '#ffffff');
-          }
           drawQuestBubble(3, 11.5, '✓', '#22c55e', '#ffffff');
         }
       }

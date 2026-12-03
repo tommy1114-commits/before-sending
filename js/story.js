@@ -1084,8 +1084,8 @@
           speaker: '小安',
           speaker_en: 'Xiao-An',
           portrait: 'player',
-          text: '晚上六點了，公開研討會海報可不能馬虎。先去辦公區電腦看看草稿有三張什麼圖，也可以找實驗區的阿文和辦公區的阿明組長確認！',
-          text_en: 'It\'s 6:00 PM. A public symposium poster must be handled rigorously. Check the 3 draft figures at the office PC, and consult A-Wen and Team Lead A-Ming!'
+          text: '晚上六點了，公開研討會海報可不能馬虎。阿文已經先回 2F 量測實驗區了，我先去辦公區電腦看看草稿有三張什麼圖，再找實驗區的阿文和辦公區的阿明組長確認！',
+          text_en: 'It\'s 6:00 PM. A public symposium poster must be handled carefully. A-Wen just headed back to the 2F Measurement Lab—let\'s inspect the 3 draft figures at the office PC, then consult A-Wen in the lab and Team Lead A-Ming!'
         }
       ], () => {
         // Move 阿文 back to his 2F Lab bench so player walks to 2F 實驗區的阿文 for clues
@@ -2279,23 +2279,16 @@
     }
 
     // =========================================================================
-    // CHAPTER 3 (Internal 4): 這批資料要列入清單嗎？
+    // CHAPTER 4 (Internal 4): 研發資料的整理與盤點
     // =========================================================================
     function playCh4Intro() {
       window.BS.UI.startDialogue([
         {
-          speaker: '盤點同事 小晴（1F 大廳）',
-          speaker_en: 'Colleague: Xiao-Qing (1F Lobby)',
-          portrait: 'qing',
-          text: '小晴在 1F 大廳拿著研發成果清單筆記，對小安說：\n「小安！明天我要進行星空計畫的研發成果清單盤點。阿文在 2F 量測實驗區手上有三組資料卡，但他不確定哪些要列入清單受控、哪些只要留作一般紀錄。\n你能不能先走樓梯上 2F 實驗室找阿文，幫忙確認一下這三組資料卡？我等等也上去 2F 辦公室準備資料，確認好後再到 2F 電腦彙整清單喔！」',
-          text_en: 'Xiao-Qing holds an inventory notepad in the 1F Lobby and says to Xiao-An:\n"Xiao-An! Tomorrow I need to conduct the R&D Records Inventory for Project StarSky. A-Wen is in the 2F Lab with three data sets, but he is unsure which should be inventoried for controlled protection. Could you take the stairs to the 2F Lab to help him review the three data cards? I will head up to the 2F Office as well—once checked, let\'s compile the inventory at the 2F PC!"'
-        },
-        {
-          speaker: '小安',
-          speaker_en: 'Xiao-An',
+          speaker: '小安（2F 量測實驗區）',
+          speaker_en: 'Xiao-An (2F Measurement Lab)',
           portrait: 'player',
-          text: '沒問題！同一研發計畫可能同時包含公開資訊、未公開 know-how 和專利申請資料。我這就走樓梯上 2F 量測實驗區找阿文確認！',
-          text_en: 'No problem! A single project can encompass public information, undisclosed know-how, and patent filings. I will head up the stairs to 2F Measurement Lab to check with A-Wen!'
+          text: '下午的厚度量測差不多告一段落了。阿文剛在 2F 量測實驗區做完第四輪量測，走過去問問他收尾需要幫忙什麼吧！',
+          text_en: 'Afternoon thickness measurements are wrapping up. A-Wen just finished Run 04 in the 2F Measurement Lab—let\'s walk over and see what he needs help with!'
         }
       ], () => {
         ctx.refreshHUD();
@@ -2304,7 +2297,6 @@
 
     function completeCh4Handover(state) {
       state.handoverDone = true;
-      state.timeMinutes = Math.max(state.timeMinutes, 17 * 60);
       ctx.refreshHUD();
       const result = window.BS.State.evaluateChapter4Handover(state);
       if (window.BS.Analytics) {
@@ -2327,6 +2319,21 @@
         case 'npc_colleague':
           handleCh4Colleague(state);
           break;
+        case 'monitor':
+        case 'samples':
+          handleCh4LabBench(state, target.id);
+          break;
+        case 'whiteboard':
+          window.BS.UI.startDialogue([
+            {
+              speaker: '2F 實驗白板',
+              speaker_en: '2F Lab Whiteboard',
+              portrait: 'desk',
+              text: '白板上寫著星空計畫厚度量測的四輪規劃：\n• M-01：依公開教學做基準量測\n• M-02：只改等待時間\n• M-03：只改室溫\n• M-04：等待時間與室溫一起搭配測試',
+              text_en: 'The whiteboard outlines the four StarSky thickness measurement runs:\n• M-01: Public tutorial baseline\n• M-02: Wait time only\n• M-03: Room temp only\n• M-04: Wait time & room temp combined'
+            }
+          ]);
+          break;
         case 'pc':
           handleCh4OfficePC(state);
           break;
@@ -2343,9 +2350,10 @@
           window.BS.UI.startDialogue([
             {
               speaker: '1F 管制實驗區觀測窗',
+              speaker_en: '1F Cleanroom Window',
               portrait: 'monitor',
-              text: '透過觀測窗可看見星空計畫量測機台。機密技術參數與原始數據均保存在專案受控資料夾，不抄入清單中。',
-              text_en: 'Looking through the observation window, the StarSky measurement equipment is visible. Confidential technical parameters and raw data are kept in access-controlled project folders, not copied directly into the inventory.'
+              text: '透過觀測窗可看見星空計畫量測機台。機密技術參數與原始數據均保存在受控資料夾，不抄入清單中。',
+              text_en: 'Looking through the observation window, the StarSky measurement equipment is visible. Confidential technical parameters and raw data are kept in access-controlled folders, not copied into the inventory.'
             }
           ]);
           break;
@@ -2354,39 +2362,67 @@
       }
     }
 
-    function handleCh4Colleague(state) {
+    function openCh4LabRecordsWorkflow(state) {
+      window.BS.UI.openDataCardsModal(state, {
+        onProgress: () => {
+          ctx.advanceTime(2);
+          ctx.refreshHUD();
+        },
+        onComplete: () => {
+          ctx.advanceTime(5);
+          ctx.refreshHUD();
+          window.BS.UI.startDialogue([
+            {
+              speaker: '同事 阿文（2F 實驗區）',
+              speaker_en: 'Colleague: A-Wen (2F Lab)',
+              portrait: 'colleague',
+              text: '太好了！四輪實驗筆記跟原始讀數檔都對起來了，第 03 輪改善不明顯的結果也有保留下來。\n趁記憶還清楚，我們去左邊 2F 辦公區的值班電腦，把星空計畫這四份資料整理分類並建進清單吧！',
+              text_en: 'Great! All four lab runs and raw exports are linked, and M-03 (minimal improvement) is preserved too.\nWhile it\'s fresh, let\'s head to the Duty PC in the 2F Office to organize and catalog the four StarSky records!'
+            }
+          ], () => {
+            ctx.refreshHUD();
+          });
+        }
+      });
+    }
+
+    function handleCh4LabBench(state, objId) {
       const c = state.ch4;
-      if (!c.cardsCompleted) {
+      const isMonitor = objId === 'monitor';
+      if (!c.talkedToAwen) {
         window.BS.UI.startDialogue([
           {
-            speaker: '同事 阿文（2F 實驗區）',
-            portrait: 'colleague',
-            text: '嗨小安！小晴有跟你說了吧？這是星空計畫的三張資料卡。我們逐張看看：哪些只要留作一般紀錄、哪些要以資料群組列入清單受控保護！',
-            text_en: "Hi Xiao-An! Xiao-Qing must have mentioned it. Here are the three data cards for Project StarSky. Let's examine each: which are kept as general records, and which should be inventoried as data groups for controlled protection!",
+            speaker: isMonitor ? '儀器電腦（原始讀數檔）' : '實驗筆記本（M-01～M-04）',
+            speaker_en: isMonitor ? 'Instrument PC (Raw Files)' : 'Lab Notebook (M-01–M-04)',
+            portrait: isMonitor ? 'monitor' : 'desk',
+            text: isMonitor
+              ? '螢幕上開著幾個檔名很像的量測 CSV 檔案與整理表格。先找旁邊的阿文問問他想查哪一輪吧！'
+              : '實驗台上攤開著星空計畫的紙本實驗筆記，已經寫到第 03 輪。先跟旁邊剛忙完的阿文聊一下吧！',
+            text_en: isMonitor
+              ? 'Several similarly named CSV files and a summary spreadsheet are open on screen. Talk to A-Wen right beside you to see which run he needs!'
+              : 'The StarSky lab notebook lies open on the bench with Runs 01–03 logged. Talk to A-Wen nearby first!'
+          }
+        ]);
+        return;
+      }
+
+      if (!c.labRecordsCompleted) {
+        window.BS.UI.startDialogue([
+          {
+            speaker: isMonitor ? '儀器電腦（原始讀數檔）' : '實驗筆記本（M-01～M-04）',
+            speaker_en: isMonitor ? 'Instrument PC (Raw Files)' : 'Lab Notebook (M-01–M-04)',
+            portrait: isMonitor ? 'monitor' : 'desk',
+            text: !c.m02Linked
+              ? '這裡可以對照第 02 輪實驗筆記與三個候選檔案。要現在核對並連結 M-02 的原始讀數嗎？'
+              : '第 02 輪的原始檔已連結。要打開實驗筆記補完第 04 輪（M-04）的設定、觀察結果與原始檔嗎？',
+            text_en: !c.m02Linked
+              ? 'You can cross-check the Run 02 notebook and the three candidate files here. Open them now to link M-02?'
+              : 'M-02 raw file is linked. Open the lab notebook now to complete Run 04 (M-04)?',
             choices: [
               {
-                label: '🗂️ 查看三張資料卡並完成判斷',
-                label_en: '🗂️ Inspect three data cards & classify',
-                onSelect: () => {
-                  window.BS.UI.openDataCardsModal(state, {
-                    onComplete: () => {
-                      if (ctx && ctx.moveNpcTo) {
-                        ctx.moveNpcTo('npc_qing', 2, 5, 11, 'left', true);
-                      }
-                      ctx.refreshHUD();
-                      window.BS.UI.startDialogue([
-                        {
-                          speaker: '同事 阿文（實驗區）',
-                          portrait: 'colleague',
-                          text: '太清楚了！同一研究計畫下，公開資訊、自研 know-how 跟專利申請資料的界線完全分明了。\n小晴剛剛已經先去辦公區了，請到旁邊值班電腦把這份清單確認並存檔！',
-                          text_en: 'Crystal clear! Under the same project, the boundaries between public information, proprietary know-how, and patent filings are completely distinct.\nXiao-Qing has headed to the office area. Please head to the nearby Duty PC to review and save the inventory!'
-                        }
-                      ], () => {
-                        ctx.refreshHUD();
-                      });
-                    }
-                  });
-                }
+                label: '📓 打開實驗筆記與候選檔案',
+                label_en: '📓 Open Lab Notebook & Candidate Files',
+                onSelect: () => openCh4LabRecordsWorkflow(state)
               },
               {
                 label: '先等一下',
@@ -2401,104 +2437,111 @@
 
       window.BS.UI.startDialogue([
         {
-          speaker: '同事 阿文（實驗區）',
-          portrait: 'colleague',
-          text: '三組資料卡我們都已經辨識完畢囉！請到旁邊值班電腦確認清單草稿並存檔。',
-          text_en: "We've classified all three data cards! Head over to the Duty PC nearby to review and save the draft inventory."
+          speaker: isMonitor ? '儀器電腦（原始讀數檔）' : '實驗筆記本（M-01～M-04）',
+          speaker_en: isMonitor ? 'Instrument PC (Raw Files)' : 'Lab Notebook (M-01–M-04)',
+          portrait: isMonitor ? 'monitor' : 'desk',
+          text: 'M-02 已連結至「量測.csv」，M-04（室溫 23 °C、等待 20 分鐘、M-04_原始讀數.csv）也已補齊存檔，第 03 輪紀錄一併保留。',
+          text_en: 'M-02 is linked to measurement.csv, M-04 (23 °C, 20 min wait, M-04_raw_readings.csv) is logged and saved, and M-03 is preserved.'
         }
       ]);
     }
 
-    function handleCh4OfficePC(state) {
+    function handleCh4Colleague(state) {
       const c = state.ch4;
-      if (!c.cardsCompleted) {
-        window.BS.UI.startDialogue([
-          {
-            speaker: '2F 值班電腦（研發成果清單）',
-            portrait: 'monitor',
-            text: '電腦畫面上顯示星空計畫研發成果清單草稿。\n※ 請先在 2F 量測實驗區找同事阿文查看三組資料卡，完成辨識後再來確認清單！',
-            text_en: 'The screen displays the Project StarSky R&D Records Inventory draft.\n* Please visit colleague A-Wen in 2F Lab first to examine the three data cards before reviewing the inventory!'
-          }
-        ]);
-        return;
-      }
-
-      window.BS.UI.openChecklistModal(state, {
-        onUpdate: () => {
-          ctx.refreshHUD();
+      if (!c.labRecordsCompleted) {
+        c.talkedToAwen = true;
+        if (c.stage === 'talk_awen') {
+          c.stage = 'lab_records';
         }
-      });
-      ctx.refreshHUD();
-    }
+        ctx.refreshHUD();
 
-    function handleCh4Qing(state) {
-      const c = state.ch4;
-      if (!c.cardsCompleted) {
-        window.BS.UI.startDialogue([
-          {
-            speaker: '盤點同事 小晴',
-            portrait: 'qing',
-            text: '嗨小安！明天我要盤點星空計畫的研發成果資料。請先走樓梯上 2F 量測實驗區幫阿文看資料卡，確認好哪些要列入清單受控再來找我喔！',
-            text_en: "Hi Xiao-An! I'm conducting an inventory of Project StarSky R&D records tomorrow. Take the stairs to 2F Lab to help A-Wen check the data cards first, and come back once you've determined what to include!"
-          }
-        ]);
-        return;
-      }
-
-      if (!c.updatedSaved) {
-        window.BS.UI.startDialogue([
-          {
-            speaker: '盤點同事 小晴（2F 辦公區）',
-            portrait: 'qing',
-            text: '小安，這份清單上的「量測裝置申請資料」還是標註『尚未公開』耶？組長剛剛不是發通知說專利已經公開了嗎？請先回 2F 值班電腦更新狀態再來找我核對喔！',
-            text_en: "Xiao-An, the \"Measurement Device Application Docs\" on this inventory is still marked \"Not Yet Published\"? Didn't the Lead just notify us that the patent has been published? Please return to 2F Duty PC to update its status before checking with me!",
-            choices: [
-              {
-                label: '💻 好，我這就回 2F 值班電腦更新清單',
-                label_en: '💻 Understood, updating the inventory at 2F Duty PC now',
-                onSelect: () => {
-                  handleCh4OfficePC(state);
+        if (!c.m02Linked) {
+          window.BS.UI.startDialogue([
+            {
+              speaker: '同事 阿文（2F 實驗區）',
+              speaker_en: 'Colleague: A-Wen (2F Lab)',
+              portrait: 'colleague',
+              text: '第四輪量完了！幫我找一下第二輪的原始讀數，我想看看只改等待時間時差了多少。',
+              text_en: 'Run 04 is done! Could you help me find the raw readings from Run 02? I want to see how much the spread changed when we only adjusted the wait time.'
+            },
+            {
+              speaker: '小安',
+              speaker_en: 'Xiao-An',
+              portrait: 'player',
+              text: '有兩個名字很像的表格，還有一份圖。我們先打開實驗筆記和候選檔案，對照實驗編號與儀器匯出時間核對吧！',
+              text_en: 'There are two spreadsheets with very similar names and a chart file. Let\'s open the lab notebook and candidate files to cross-check experiment IDs and export timestamps!',
+              choices: [
+                {
+                  label: '📓 打開實驗筆記與候選檔案',
+                  label_en: '📓 Open Lab Notebook & Candidate Files',
+                  onSelect: () => openCh4LabRecordsWorkflow(state)
+                },
+                {
+                  label: '先等一下',
+                  label_en: 'Wait a moment',
+                  onSelect: () => {}
                 }
-              },
-              {
-                label: '先稍候',
-                label_en: 'Wait a moment',
-                onSelect: () => {}
-              }
-            ]
+              ]
+            }
+          ]);
+        } else {
+          window.BS.UI.startDialogue([
+            {
+              speaker: '同事 阿文（2F 實驗區）',
+              speaker_en: 'Colleague: A-Wen (2F Lab)',
+              portrait: 'colleague',
+              text: '第 02 輪的原始讀數找出來了！我剛剛隨手寫了第 04 輪筆記草稿，順便想問第 03 輪沒什麼效果要不要刪掉——你幫我把關一下吧！',
+              text_en: 'We found Run 02\'s raw readings! I hastily drafted the Run 04 note and was wondering whether to delete Run 03 since it barely helped—could you review it for me?',
+              choices: [
+                {
+                  label: '📝 幫阿文把關第 04 輪實驗筆記',
+                  label_en: '📝 Review M-04 Draft & M-03 Retention',
+                  onSelect: () => openCh4LabRecordsWorkflow(state)
+                },
+                {
+                  label: '先等一下',
+                  label_en: 'Wait a moment',
+                  onSelect: () => {}
+                }
+              ]
+            }
+          ]);
+        }
+        return;
+      }
+
+      if (!c.organizeCompleted) {
+        window.BS.UI.startDialogue([
+          {
+            speaker: '同事 阿文（2F 實驗區）',
+            speaker_en: 'Colleague: A-Wen (2F Lab)',
+            portrait: 'colleague',
+            text: '四輪筆記跟原始檔都補齊囉！請到左邊 2F 辦公區的值班電腦，把星空計畫這四份資料逐一整理分類並建進清單。',
+            text_en: 'All four runs and raw files are complete! Head to the Duty PC in the 2F Office to classify and catalog the four StarSky records.'
           }
         ]);
         return;
       }
-
-      // Verified report
-      c.verifiedWithQing = true;
-      c.stage = 'verified';
-      ctx.refreshHUD();
-      window.BS.Audio.success();
 
       window.BS.UI.startDialogue([
         {
-          speaker: '盤點同事 小晴（2F 辦公區）',
-          portrait: 'qing',
-          text:
-            '小安，清單整理得太清楚了！我來跟你核對明天的盤點重點：\n\n' +
-            '1. 【需要盤點的資料】：星空計畫量測相關研發成果，依資料群組管理，清楚明瞭！\n' +
-            '2. 【存放位置與負責人】：各資料群組分別指引至受控資料夾，負責人皆為阿文，明天找資料與詢問完全沒問題。\n' +
-            '3. 【公開與保護界線】：\n' +
-            '   • 量測裝置申請資料已標記公開，並註明僅涵蓋公開文件內容；\n' +
-            '   • 量測裝置調校紀錄未納入申請，明確保留為未公開 know-how 繼續受控；\n' +
-            '   • 條件優化紀錄亦維持內部保護，公開與保密界線絲毫不混淆！\n\n' +
-            '今天的研發成果清單任務大成功！',
-          text_en:
-            'Xiao-An, the inventory is organized so clearly! Let me review tomorrow\'s inventory focus with you:\n\n' +
-            '1. [Records to Inventory]: StarSky measurement-related R&D records managed by data groups, crystal clear!\n' +
-            '2. [Storage Locations & Persons Responsible]: Each data group points to access-controlled folders with A-Wen as Person Responsible; locating files or asking questions tomorrow will be completely seamless.\n' +
-            '3. [Public vs. Protected Boundaries]:\n' +
-            '   • Measurement device application docs marked public, explicitly noting coverage only of published documents;\n' +
-            '   • Device calibration notes omitted from application, clearly preserved as undisclosed know-how under control;\n' +
-            '   • Condition optimization records also maintained under internal protection—zero confusion between public and confidential!\n\n' +
-            'Today\'s R&D Records Inventory task is a total success!',
+          speaker: '同事 阿文（2F 實驗區）',
+          speaker_en: 'Colleague: A-Wen (2F Lab)',
+          portrait: 'colleague',
+          text: '平時多花五分鐘把編號、來源跟範圍分類整理好，日後交接跟查核真的省事太多了！去 2F 值班桌完成第四章交班吧！',
+          text_en: 'Spending five extra minutes logging IDs, sources, and scopes makes future handovers and audits so much easier! Head to the 2F Duty Desk to wrap up Chapter 4!'
+        }
+      ]);
+    }
+
+    function finishCh4OrganizationPrompt(state) {
+      window.BS.UI.startDialogue([
+        {
+          speaker: '小安（2F 辦公區）',
+          speaker_en: 'Xiao-An (2F Office)',
+          portrait: 'player',
+          text: '基準量測、條件優化、專利申請資料跟裝置調校紀錄都順利整理分類好了！來源、範圍、受控位置跟送件界線一清二楚，今天可以安心交班囉！',
+          text_en: 'Baseline measurements, condition optimization, patent application data, and device calibration logs are all neatly organized and classified! Sources, scopes, controlled locations, and filing boundaries are crystal clear—ready to wrap up today!',
           choices: [
             {
               label: '🏆 填寫第四章交班紀錄並完成本章',
@@ -2506,11 +2549,65 @@
               onSelect: () => completeCh4Handover(state)
             },
             {
-              label: '我再看一下周圍',
-              label_en: 'Look around a bit more',
+              label: '我再看一下周圍（也可至 2F 值班桌交班）',
+              label_en: 'Look around first (or hand over at 2F Duty Desk)',
               onSelect: () => {}
             }
           ]
+        }
+      ]);
+    }
+
+    function handleCh4OfficePC(state) {
+      const c = state.ch4;
+      if (!c.labRecordsCompleted) {
+        window.BS.UI.startDialogue([
+          {
+            speaker: '2F 值班電腦（研發資料整理）',
+            speaker_en: '2F Duty PC (R&D Records)',
+            portrait: 'monitor',
+            text: '電腦畫面上開著星空計畫資料整理系統。\n※ 請先在 2F 量測實驗區找同事阿文，找出第 02 輪原始讀數並把關第 04 輪實驗筆記，再來這裡整理清單！',
+            text_en: 'The StarSky records catalog is open on screen.\n* Please first talk to colleague A-Wen in the 2F Measurement Lab to locate M-02\'s raw readings and review Run 04 in the lab notebook!'
+          }
+        ]);
+        return;
+      }
+
+      window.BS.UI.openChecklistModal(state, {
+        onUpdate: () => {
+          ctx.advanceTime(3);
+          ctx.refreshHUD();
+        },
+        onAllSaved: () => {
+          ctx.refreshHUD();
+          finishCh4OrganizationPrompt(state);
+        }
+      });
+      ctx.refreshHUD();
+    }
+
+    function handleCh4Qing(state) {
+      const c = state.ch4;
+      if (!c.organizeCompleted) {
+        window.BS.UI.startDialogue([
+          {
+            speaker: '同事 小晴（1F 大廳）',
+            speaker_en: 'Colleague: Xiao-Qing (1F Lobby)',
+            portrait: 'qing',
+            text: '嗨小安！我在一樓處理行政文件。聽說阿文剛在 2F 量測實驗區做完第四輪量測，你先上去幫他核對實驗筆記和整理資料吧！',
+            text_en: 'Hi Xiao-An! I\'m handling some admin paperwork on 1F. Heard A-Wen just finished Run 04 in the 2F Lab—go help him check the lab notebook and organize the records first!'
+          }
+        ]);
+        return;
+      }
+
+      window.BS.UI.startDialogue([
+        {
+          speaker: '同事 小晴（1F 大廳）',
+          speaker_en: 'Colleague: Xiao-Qing (1F Lobby)',
+          portrait: 'qing',
+          text: '哇，星空計畫的四份資料都整理分類完成了嗎？謝謝你們平時就留好編號、來源與保護界線，之後接手或盤點一定超順暢！可以上 2F 值班桌完成第四章交班囉！',
+          text_en: 'Oh, you finished organizing all four StarSky records? Thank you for keeping experiment IDs, sources, and protection boundaries so clear—future handovers and audits will be a breeze! Head to the 2F Duty Desk to finish Chapter 4!'
         }
       ]);
     }
@@ -2519,20 +2616,21 @@
       const c = state.ch4;
       let msg = '';
       let msgEn = '';
-      if (!c.draftSaved) {
-        msg = '研發成果清單以研究計畫或資料群組建立即可，每筆記得寫清楚五項：資料名稱或範圍、資料類型、保護原因、存放位置、負責人。技術細節留在受控資料夾。';
-        msgEn = 'The R&D Records Inventory only needs to be organized by project or data group. Remember to record the five fields for each entry: Record Name or Scope, Record Type, Reason for Protection, Storage Location, and Person Responsible. Keep technical details inside access-controlled folders.';
-      } else if (!c.updatedSaved) {
-        msg = '量測裝置的申請案今天公開了。公開文件只有裝置的結構與原理，沒有我們內部的調校紀錄。請回值班電腦更新清單！';
-        msgEn = 'The patent application for the measurement device was published today. The published document only covers structure and principles, not our internal calibration notes. Please return to the Duty PC to update the inventory!';
+      if (!c.labRecordsCompleted) {
+        msg = '實驗做完收尾時，記得用實驗編號與匯出時間把原始檔連回筆記；改善不明顯的條件也要保留紀錄，既是避免後人重踩，也是營業秘密獨立研發的憑證。';
+        msgEn = 'When wrapping up experiments, link raw exports back via experiment IDs and timestamps; retain runs with minimal improvement too to avoid repeating dead ends and to document independent R&D.';
+      } else if (!c.organizeCompleted) {
+        msg = '整理清單時，同一個研究計畫可以分區存放一般紀錄、受控資料夾與申請文件區。完整機密數值留在受控資料夾，專利送件清單也要核對實際附件，未納入申請的調校紀錄要另行登記。';
+        msgEn = 'When organizing an inventory, one project can separate general logs, controlled folders, and patent filing areas. Keep full numeric secrets in controlled folders, verify exact patent attachments, and register unfiled calibration notes separately.';
       } else {
-        msg = '清單更新得很精準！公開文件涵蓋的部分標示已公開，未納入申請的調校紀錄依然受控保護，這樣明天小晴盤點就完全沒有疑義了。可以找小晴核對交班囉。';
-        msgEn = 'The inventory update is spot on! Parts covered by the published document are marked public, while calibration notes outside the application remain under controlled protection. Xiao-Qing will have no doubts during inventory tomorrow. You can now verify with her for handover!';
+        msg = '這次星空計畫的紀錄整理與分類做得非常紮實，編號可追溯、公開與保密界線也清清楚楚。可以到值班桌完成第四章交班囉！';
+        msgEn = 'The StarSky recordkeeping and classification are rock solid—every run is traceable and protection boundaries are crystal clear. You can finish Chapter 4 handover at the Duty Desk!';
       }
 
       window.BS.UI.startDialogue([
         {
           speaker: '負責人 阿明組長（2F 辦公區）',
+          speaker_en: 'Lead: Team Lead A-Ming (2F Office)',
           portrait: 'lead',
           text: msg,
           text_en: msgEn
@@ -2544,10 +2642,11 @@
       if (state.handoverDone) {
         window.BS.UI.startDialogue([
           {
-            speaker: '2F 值班桌（第三章交班紀錄）',
+            speaker: '2F 值班桌（第四章交班紀錄）',
+            speaker_en: '2F Duty Desk (Ch4 Handover Log)',
             portrait: 'desk',
-            text: '第三章「這批資料要列入清單嗎？」已經完成交班！要重新檢視通關畫面，還是再試試不同路線呢？',
-            text_en: 'Chapter 3 "Should These Records Be Inventoried?" handover completed! Review clearance screen, or try a different route?',
+            text: '第四章「研發資料整理」已經完成交班！要重新檢視通關畫面，還是再玩一次呢？',
+            text_en: 'Chapter 4 "R&D Records Organization" handover completed! Review the clearance screen or replay?',
             choices: [
               {
                 label: '🏆 重新檢視通關畫面與交班紀錄',
@@ -2562,8 +2661,8 @@
                 }
               },
               {
-                label: '🔄 再玩一次第三章',
-                label_en: '🔄 Replay Chapter 3',
+                label: '🔄 再玩一次第四章',
+                label_en: '🔄 Replay Chapter 4',
                 onSelect: () => ctx.restartChapter()
               },
               {
@@ -2583,25 +2682,27 @@
       }
 
       const c = state.ch4;
-      if (!c.updatedSaved) {
+      if (!c.labRecordsCompleted) {
         window.BS.UI.startDialogue([
           {
-            speaker: '2F 值班桌（第三章交班）',
+            speaker: '2F 值班桌（第四章交班）',
+            speaker_en: '2F Duty Desk (Ch4 Handover)',
             portrait: 'desk',
-            text: '請先至 2F 值班電腦確認星空計畫研發成果清單，並依專利公開通知完成更新，再向小晴核對完成交班。',
-            text_en: 'Please review the StarSky R&D Records Inventory at 2F Duty PC and update it per the patent publication notice before verifying with Xiao-Qing for handover.'
+            text: '請先到 2F 量測實驗區找同事阿文，找出第 02 輪原始讀數並把關第 04 輪實驗筆記喔！',
+            text_en: 'Please visit colleague A-Wen in the 2F Measurement Lab first to locate M-02 raw readings and review Run 04 in the lab notebook!'
           }
         ]);
         return;
       }
 
-      if (!c.verifiedWithQing) {
+      if (!c.organizeCompleted) {
         window.BS.UI.startDialogue([
           {
             speaker: '2F 值班桌（第四章交班）',
+            speaker_en: '2F Duty Desk (Ch4 Handover)',
             portrait: 'desk',
-            text: '清單已更新存檔！請先找辦公區的盤點同事小晴核對一次明天的盤點重點，即可完成交班。',
-            text_en: 'Inventory updated and saved! Please verify tomorrow\'s inventory focus with Xiao-Qing in the office to complete handover.'
+            text: '請先到旁邊的 2F 值班電腦，把星空計畫四份研發資料逐一分類並建進清單喔！',
+            text_en: 'Please head to the 2F Duty PC nearby to classify and catalog all four StarSky records first!'
           }
         ]);
         return;
@@ -2610,13 +2711,14 @@
       window.BS.UI.startDialogue([
         {
           speaker: '2F 值班桌（第四章交班）',
+          speaker_en: '2F Duty Desk (Ch4 Handover)',
           portrait: 'desk',
-          text: '研發成果清單已整理妥當，小晴也核對完畢！要現在完成第四章交班嗎？',
-          text_en: 'The R&D Records Inventory is neatly organized and verified with Xiao-Qing! Complete handover for this chapter now?',
+          text: '實驗筆記與四份星空計畫研發資料都已整理分類完成！要現在填寫第四章交班紀錄並過關嗎？',
+          text_en: 'The lab notebook and all four StarSky records are neatly organized and classified! Fill in Chapter 4 handover notes and finish now?',
           choices: [
             {
               label: '✍ 填寫第四章交班紀錄並完成本章',
-              label_en: '✍ Fill in handover notes & complete chapter',
+              label_en: '✍ Complete Ch4 Handover Notes & Finish Chapter',
               onSelect: () => completeCh4Handover(state)
             },
             {
@@ -2695,6 +2797,9 @@
                 label_en: '🏷️ Open Document Labeling & Layout Preview Workbench',
                 onSelect: () => {
                   window.BS.UI.openMarkingModal(state, {
+                    onProgress: () => {
+                      ctx.refreshHUD();
+                    },
                     onCompleted: () => {
                       ctx.refreshHUD();
                       window.BS.UI.showToast('🎉 三份文件標示已完成！請找辦公區的小晴接手文件。', false, 5000);
@@ -2736,6 +2841,9 @@
               label_en: '🏷️ Enter Document Labeling & Layout Preview Workbench',
               onSelect: () => {
                 window.BS.UI.openMarkingModal(state, {
+                  onProgress: () => {
+                    ctx.refreshHUD();
+                  },
                   onCompleted: () => {
                     ctx.refreshHUD();
                     window.BS.UI.showToast('🎉 三份文件標示已完成！請找辦公區的小晴接手文件。', false, 5000);

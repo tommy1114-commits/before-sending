@@ -269,9 +269,9 @@
         { id: 'npc_qing', sprite: 'qing', label: '接手同事 小晴', label_en: 'Colleague: Xiao-Qing', floor: 2, x: 7, y: 5, dir: 'right' }
       ];
     } else if (chapter === 4) {
-      // Menu Ch4: 這批資料要列入清單嗎？ (internal 4)
+      // Menu Ch4: 研發資料的整理與盤點 (internal 4)
       list = [
-        { id: 'npc_qing', sprite: 'qing', label: '盤點同事 小晴', label_en: 'Colleague: Xiao-Qing', floor: 1, x: 9, y: 6, dir: 'down' },
+        { id: 'npc_qing', sprite: 'qing', label: '盤點同事 小晴', label_en: 'Colleague: Xiao-Qing', floor: 1, x: 9, y: 8, dir: 'down' },
         { id: 'npc_colleague', sprite: 'colleague', label: '同事 阿文', label_en: 'Colleague: A-Wen', floor: 2, x: 10, y: 4, dir: 'left' },
         { id: 'npc_lead', sprite: 'lead', label: '負責人 阿明組長', label_en: 'Lead: Team Lead A-Ming', floor: 2, x: 8, y: 17, dir: 'up' }
       ];
@@ -629,10 +629,10 @@
       px(ctx, monX + 3, monY + 3, 9, 1, '#7dd3fc');
       px(ctx, monX + 3, monY + 6, state.ch3.rawLogLocation === 'project' ? 10 : 5, 2, state.ch3.rawLogLocation === 'project' ? '#4ade80' : '#fbbf24');
     } else if (isCh4) {
-      // Instrument PC in Ch3 (internal 4)
+      // Instrument PC in Ch4 (internal 4)
       px(ctx, monX + 2, monY + 2, 12, 7, '#132d42');
       px(ctx, monX + 3, monY + 3, 10, 1, '#93c5fd');
-      px(ctx, monX + 3, monY + 6, state.ch4.updatedSaved ? 10 : 6, 2, state.ch4.updatedSaved ? '#4ade80' : '#f59e0b');
+      px(ctx, monX + 3, monY + 6, state.ch4.labRecordsCompleted ? 10 : 6, 2, state.ch4.labRecordsCompleted ? '#4ade80' : '#f59e0b');
     } else if (!isCh1 || state.labItems.monitor) {
       px(ctx, monX + 2, monY + 2, 12, 7, '#1e293b');
       px(ctx, monX + 6, monY + 4, 4, 3, '#64748b');
@@ -659,7 +659,7 @@
       px(ctx, smpX + 7, smpY + 1, 2, 11, '#cbd5e1');
       px(ctx, smpX - 1, smpY + 3, 7, 1, '#2f7d6d');
       px(ctx, smpX - 1, smpY + 6, 6, 1, '#94a3b8');
-      px(ctx, smpX + 10, smpY + 3, 7, 1, state.ch4.draftSaved ? '#22c55e' : '#e05252');
+      px(ctx, smpX + 10, smpY + 3, 7, 1, state.ch4.m04Saved ? '#22c55e' : '#e05252');
       px(ctx, smpX + 10, smpY + 6, 6, 1, '#94a3b8');
     } else if (!isCh1 || state.labItems.samples) {
       px(ctx, smpX - 2, smpY + 1, 20, 11, '#3b526b');
@@ -710,7 +710,7 @@
       pcAlert = state.ch3.interruptedByEarlyRevoke && !state.ch3.adminTransferCompleted;
       pcUnread = !state.ch3.openedChecklist || pcAlert;
     } else if (isCh4 && state.ch4) {
-      pcUnread = !state.ch4.updatedSaved;
+      pcUnread = state.ch4.labRecordsCompleted && !state.ch4.organizeCompleted;
     } else if (isCh5 && state.ch5) {
       pcUnread = !state.ch5.markingCompleted;
     } else if (state.email) {
@@ -851,7 +851,9 @@
       if (obj.id === 'pc') return isEn ? 'Duty PC (Label Review)' : '值班電腦（文件標示檢視）';
       if (obj.id === 'duty_desk') return isEn ? 'Duty Desk (Ch3 Handover)' : '值班桌（第三章交班）';
     } else if (chapter === 4) {
-      if (obj.id === 'pc') return isEn ? 'Duty PC (R&D Inventory)' : '值班電腦（研發成果清單）';
+      if (obj.id === 'pc') return isEn ? 'Duty PC (Organize Records)' : '值班電腦（整理資料與清單）';
+      if (obj.id === 'monitor') return isEn ? 'Instrument PC (Raw Files)' : '儀器電腦（原始讀數檔）';
+      if (obj.id === 'samples') return isEn ? 'Lab Notebook (M-01–M-04)' : '實驗筆記本（M-01～M-04）';
       if (obj.id === 'duty_desk') return isEn ? 'Duty Desk (Ch4 Handover)' : '值班桌（第四章交班）';
     } else if (chapter === 3) {
       if (obj.id === 'monitor') return isEn ? 'Lab Monitor (Access Diff)' : '實驗紀錄電腦（路徑對照）';

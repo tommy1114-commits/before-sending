@@ -486,7 +486,7 @@
       ? (isCh3
           ? 'Congratulations on completing Chapter 5: "A-Wen\'s Last Day"!'
           : isCh4
-          ? 'Congratulations on completing Chapter 4: "Include in Inventory?"!'
+          ? 'Congratulations on completing Chapter 4: "R&D Records Organization"!'
           : isCh5
           ? 'Congratulations on completing Chapter 3: "How to Label this Document?"!'
           : isCh2
@@ -495,7 +495,7 @@
       : (isCh3
           ? '恭喜完成第五章「阿文的最後一天」！'
           : isCh4
-          ? '恭喜完成第四章「這批資料要列入清單嗎？」！'
+          ? '恭喜完成第四章「研發資料整理」！'
           : isCh5
           ? '恭喜完成第三章「這份文件要怎麼標？」！'
           : isCh2
@@ -539,8 +539,8 @@
       } else {
         rank = 'S';
         extraNote = isEn
-          ? 'R&D inventory fully verified with Xiao-Qing; ready for tomorrow\'s audit!'
-          : '已與同事小晴完整核對研發成果清單，明天的盤點作業萬無一失！';
+          ? 'Linked raw files via experiment IDs, preserved trial history, and cleanly classified all 4 StarSky records!'
+          : '成功用實驗編號連回原始檔、保留試錯歷程，並將四份星空計畫資料清楚分類建檔完成！';
       }
     } else if (isCh3) {
       icon = result.banner.icon;
@@ -619,7 +619,7 @@
           : isCh4
           ? '▶ Continue to Chapter 5 "A-Wen\'s Last Day"'
           : isCh5
-          ? '▶ Continue to Chapter 4 "Include in Inventory?"'
+          ? '▶ Continue to Chapter 4 "R&D Records Organization"'
           : isCh2
           ? '▶ Continue to Chapter 3 "How to Label this Document?"'
           : '▶ Continue to Chapter 2 "Night Before Submission"')
@@ -628,7 +628,7 @@
           : isCh4
           ? '▶ 繼續挑戰第五章「阿文的最後一天」'
           : isCh5
-          ? '▶ 繼續挑戰第四章「這批資料要列入清單嗎？」'
+          ? '▶ 繼續挑戰第四章「研發資料整理」'
           : isCh2
           ? '▶ 繼續挑戰第三章「這份文件要怎麼標？」'
           : '▶ 繼續挑戰第二章「投稿前一晚」');
@@ -1317,12 +1317,16 @@
         } else if (workingVer.status === 'pending_review') {
           statusBannerHtml = `<div class="inline-warning-box">${isEn ? `📨 <code>${workingVer.filename}</code> submitted for review. Close PC and talk to <strong>Team Lead A-Ming in office</strong> to confirm approval!` : `📨 <code>${workingVer.filename}</code> 已送審，請關閉電腦並向<strong>辦公區的阿明組長</strong>確認核准！`}</div>`;
         } else if (workingVer.status === 'needs_reapproval') {
-          statusBannerHtml = `<div class="inline-warning-box">${isEn ? `⚠ <strong>Edited After Approval:</strong> Current version <code>${workingVer.filename}</code> is marked as <strong>“Needs Re-confirmation”</strong>. Original approved record is preserved in versions list.${workingIssues.length > 0 ? '<br>Issues: ' + workingIssues.map(i => i.includes('圖二') ? 'Fig 2 unconfirmed' : 'Fig 3 patent pending').join('; ') : 'Ready to resend to Lead for confirmation.'}` : `⚠ <strong>核准後已再次編輯：</strong>目前版本 <code>${workingVer.filename}</code> 狀態為<strong>「待重新確認」</strong>，原核准版本紀錄仍保留於版本清單中。${workingIssues.length > 0 ? '<br>待處理圖片：' + workingIssues.join('；') : '可重新送交阿明組長確認。'}`}</div>`;
+          const workingDisplayFn = window.BS.State.getVersionDisplayFilename(workingVer, isEn);
+          statusBannerHtml = `<div class="inline-warning-box">${isEn ? `⚠ <strong>Edited After Approval:</strong> Current version <code>${workingDisplayFn}</code> is marked as <strong>“Needs Re-approval”</strong>. Original approved record is preserved in versions list.${workingIssues.length > 0 ? '<br>Issues: ' + workingIssues.map(i => i.includes('圖二') ? 'Fig 2 unconfirmed' : 'Fig 3 patent plan under review').join('; ') : 'Ready to resend to Lead for confirmation.'}` : `⚠ <strong>核准後已再次編輯：</strong>目前版本 <code>${workingVer.filename}</code> 狀態為<strong>「待重新確認」</strong>，原核准版本紀錄仍保留於版本清單中。${workingIssues.length > 0 ? '<br>待處理圖片：' + workingIssues.join('；') : '可重新送交阿明組長確認。'}`}</div>`;
         } else if (workingIssues.length > 0) {
-          statusBannerHtml = `<div class="inline-warning-box"><strong>${isEn ? 'Current version still has unverified figures:' : '目前版本尚有未確認可公開的圖片：'}</strong><br>• ${workingIssues.map(i => isEn ? (i.includes('圖二') ? 'Fig 2 "Partner Data" unconfirmed for public release' : 'Fig 3 involves pending patent arrangements') : i).join('<br>• ')}</div>`;
+          statusBannerHtml = `<div class="inline-warning-box"><strong>${isEn ? 'Current version still has unverified figures:' : '目前版本尚有未確認可公開的圖片：'}</strong><br>• ${workingIssues.map(i => isEn ? (i.includes('圖二') ? 'Fig 2 "Partner Data" unconfirmed for public release' : 'Fig 3 involves a patent filing plan still under review') : i).join('<br>• ')}</div>`;
         } else {
           statusBannerHtml = `<div class="inline-ok-box">${isEn ? '👍 Current version replaced Fig 2 and removed Fig 3! Click "Submit to Team Lead A-Ming for Confirmation", then obtain approval from him in office.' : '👍 目前版本已替換圖二並移除圖三！請點「送交阿明組長確認」，再向辦公區的阿明組長取得核准。'}</div>`;
         }
+
+        const displayVerFn = window.BS.State.getVersionDisplayFilename(displayVer, isEn);
+        const displayVerStatus = window.BS.State.getVersionDisplayStatus(displayVer.status, isEn);
 
         tabContentHtml = `
           <div class="view-compare-bar">
@@ -1331,7 +1335,7 @@
               <button class="view-toggle-btn ${!isViewingOrig ? 'active' : ''}" id="btn-view-curr" type="button">${isEn ? `✏ Current Version (${workingVer.id})` : `✏ 目前編輯版本 (${workingVer.id})`}</button>
             </div>
             <span class="status-badge ${window.BS.State.getVersionStatusMeta(displayVer.status).badgeCls}">
-              ${displayVer.filename}｜${isEn ? (displayVer.status === 'approved' ? 'Approved' : displayVer.status === 'draft' ? 'Draft' : displayVer.status === 'pending_review' ? 'Under Review' : 'Needs Re-approval') : window.BS.State.getVersionStatusMeta(displayVer.status).text}
+              ${displayVerFn}｜${displayVerStatus}
             </span>
           </div>
 
@@ -1394,9 +1398,7 @@
         const chosenVer = window.BS.State.getVersionById(state, selectedUploadId) || workingVer;
         const chosenMeta = window.BS.State.getVersionStatusMeta(chosenVer.status);
         const chosenApproved = chosenVer.status === 'approved';
-        const chosenStatusText = isEn
-          ? (chosenVer.status === 'approved' ? 'Approved' : chosenVer.status === 'draft' ? 'Draft' : chosenVer.status === 'pending_review' ? 'Under Review' : 'Needs Re-approval')
-          : chosenMeta.text;
+        const chosenStatusText = window.BS.State.getVersionDisplayStatus(chosenVer.status, isEn);
 
         tabContentHtml = `
           <div class="pc-card" style="margin-bottom:10px;">
@@ -1409,18 +1411,17 @@
                 .map((v) => {
                   const m = window.BS.State.getVersionStatusMeta(v.status);
                   const isSel = v.id === selectedUploadId;
-                  const vStatusText = isEn
-                    ? (v.status === 'approved' ? 'Approved' : v.status === 'draft' ? 'Draft' : v.status === 'pending_review' ? 'Under Review' : 'Needs Re-approval')
-                    : m.text;
+                  const vDisplayFn = window.BS.State.getVersionDisplayFilename(v, isEn);
+                  const vStatusText = window.BS.State.getVersionDisplayStatus(v.status, isEn);
                   const vSummaryText = isEn
-                    ? (v.id === 'v1' ? 'Original draft: Fig 2 partner data, Fig 3 patent data included.' : v.slots.fig3 === 'removed' && v.slots.fig2 === 'alt' ? 'Alternative Fig 2, Fig 3 removed. Safe version.' : 'Edited version.')
+                    ? (v.id === 'v1' ? 'Original draft: Fig 2 partner data, Fig 3 patent plan under review.' : v.slots.fig3 === 'removed' && v.slots.fig2 === 'alt' ? 'Alternative Fig 2, Fig 3 removed. Safe version.' : 'Edited version.')
                     : v.summary;
                   return `
                     <label class="version-row ${isSel ? 'active' : ''} ${v.status === 'approved' ? 'approved-row' : ''}">
                       <input type="radio" name="ch2-upload-ver" value="${v.id}" ${isSel ? 'checked' : ''} ${c.outcome !== 'in_progress' ? 'disabled' : ''}>
                       <div style="flex:1; min-width:0;">
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                          <strong>${v.filename}</strong>
+                          <strong>${vDisplayFn}</strong>
                           <span class="status-badge ${m.badgeCls}">${vStatusText}</span>
                         </div>
                         <div class="version-meta-line">${vSummaryText}</div>
@@ -2027,10 +2028,10 @@
             <div class="ch3-action-box">
               <div style="font-size:12.5px;">
                 <strong>${isEn ? '1. Successor (Xiao-Qing) Project Access' : '1. 接手人（小晴）專案權限'}</strong><br>
-                <span style="color:#4c586e;">${isEn ? 'Confirm Xiao-Qing has access to the StarSky Project folder so she can open transferred raw logs.' : '確認小晴具備星空計畫指定資料夾存取權限，才能開啟移交的原始紀錄。'}</span>
+                <span style="color:#4c586e;">${isEn ? 'Grant Xiao-Qing access to the StarSky Project folder so she can open transferred raw logs, then ask her to verify.' : '為小晴開通星空計畫指定資料夾權限，讓她能開啟移交的原始紀錄並實測驗證。'}</span>
               </div>
               <button class="pixel-btn ${c.qingHasProjectAccess ? '' : 'primary'}" id="btn-ch3-grant-qing" type="button" ${c.qingHasProjectAccess ? 'disabled' : ''}>
-                ${c.qingHasProjectAccess ? (isEn ? '✅ Xiao-Qing Access Activated' : '✅ 小晴專案權限已開通') : (isEn ? '🔑 Confirm Project Access for Xiao-Qing' : '🔑 為小晴確認專案存取權限')}
+                ${c.qingHasProjectAccess ? (isEn ? '✅ Access Granted — Ask Xiao-Qing to Verify' : '✅ 權限已開通 — 請找小晴實測開啟') : (isEn ? '🔑 Grant Xiao-Qing Access to the Project Folder' : '🔑 為小晴開通專案資料夾權限')}
               </button>
             </div>
 
@@ -2289,7 +2290,80 @@
     render();
   }
 
-  // ===== Chapter 3 (Internal 4): Data Cards Identification Modal (1F with Awen) =====
+  // ===== Chapter 4 Helpers: Live Saved Inventory & Lab Notebook Renderers =====
+  function renderCh4LabNotebookTable(c, isEn) {
+    const fnRaw = isEn ? 'measurement.csv' : '量測.csv';
+    const fnM04 = isEn ? 'M-04_raw_readings.csv' : 'M-04_原始讀數.csv';
+    const m02File = c && c.m02Linked
+      ? (isEn ? `${fnRaw} (14:20, header M-02)` : `${fnRaw}（14:20，檔頭 M-02）`)
+      : (isEn ? 'Pending link' : '尚未連結');
+    const m03ResultText = c && c.m04Saved
+      ? (isEn ? 'Minimal improvement (retained as trial history)' : '改善不明顯（已保留試錯歷程）')
+      : (isEn ? 'Minimal improvement' : '改善不明顯');
+    const m04Row = c && c.m04Saved
+      ? `<tr>
+          <td><strong>M-04</strong></td>
+          <td>${isEn ? 'Room temp 23 °C, wait 20 min' : '室溫 23 °C，等待 20 分鐘'}</td>
+          <td>${isEn ? 'Closest readings among all 4 runs' : '四輪中讀數最接近'}<br><small style="color:#15803d;">📎 ${fnM04} (${isEn ? '15:05' : '15:05'})</small></td>
+        </tr>`
+      : '';
+    return `
+      <table class="checklist-table" aria-label="${isEn ? 'Experiment Notebook M-01 to M-04' : '實驗筆記 M-01 至 M-04'}">
+        <thead>
+          <tr>
+            <th>${isEn ? 'ID' : '實驗'}</th>
+            <th>${isEn ? 'Condition / Setting' : '本輪條件'}</th>
+            <th>${isEn ? 'Result & Raw File' : '觀察結果與原始檔'}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>M-01</strong></td>
+            <td>${isEn ? 'Baseline following public tutorial' : '照公開教學做基準量測'}</td>
+            <td>${isEn ? '3-reading spread as baseline (Thickness Measurement Intro, Sec. 2)' : '以三次讀數的差距作為比較基準（〈厚度量測入門〉第 2 節）'}</td>
+          </tr>
+          <tr>
+            <td><strong>M-02</strong></td>
+            <td>${isEn ? 'Adjusted pre-measurement wait time only' : '只改量測前的等待時間'}</td>
+            <td>${isEn ? 'Spread narrowed' : '讀數差距縮小'}<br><small style="color:#1d4ed8;">📎 ${m02File}</small></td>
+          </tr>
+          <tr>
+            <td><strong>M-03</strong></td>
+            <td>${isEn ? 'Adjusted room temperature only' : '只改室溫'}</td>
+            <td>${m03ResultText}</td>
+          </tr>
+          ${m04Row}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderCh4SavedInventoryTable(savedList, isEn) {
+    const list = Array.isArray(savedList) ? savedList : [];
+    if (list.length === 0) {
+      return `<p style="font-size:12px; color:#64748b; margin:4px 0;">${isEn ? 'No records saved yet.' : '尚未儲存任何清單紀錄。'}</p>`;
+    }
+    const lblScope = isEn ? 'Scope / Status' : '來源、範圍或狀態';
+    const lblLoc = isEn ? 'Location' : '存放位置';
+    const lblOwner = isEn ? 'Owner' : '負責人';
+    return `
+      <div style="display:flex; flex-direction:column; gap:7px;" aria-label="${isEn ? 'Saved R&D Records Inventory' : '已整理的研發資料清單'}">
+        ${list.map((item, i) => `
+          <div class="lookup-step-card ok" style="padding:7px 9px;">
+            <div class="access-card-top" style="flex-wrap:wrap; gap:4px; margin-bottom:4px;">
+              <strong style="font-size:12.5px;">${i + 1}. ${item.name}</strong>
+              <span class="status-badge ${item.badgeCls || 'ok'}" style="white-space:normal; line-height:1.25;">${item.tagLabel}</span>
+            </div>
+            <div class="rec-field-row"><span class="rec-field-label">${lblScope}</span><span class="rec-field-val">${item.summary}</span></div>
+            <div class="rec-field-row"><span class="rec-field-label">${lblLoc}</span><span class="rec-field-val"><code>${item.locationLabel}</code></span></div>
+            <div class="rec-field-row"><span class="rec-field-label">${lblOwner}</span><span class="rec-field-val">${item.owner}</span></div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // ===== Chapter 4 (Internal 4): Step 2 — Find M-02 Raw File & Complete M-04 Lab Notebook =====
   function openDataCardsModal(state, callbacks) {
     activeModal = 'lookup';
     $('lookup-modal').classList.remove('hidden');
@@ -2299,166 +2373,336 @@
     const titleEl = $('lookup-title');
     if (titleEl) {
       titleEl.textContent = isEn
-        ? '🗂️ 2F Lab Area — Identify 3 Data Cards with A-Wen'
-        : '🗂️ 2F 量測實驗區 — 和阿文一起辨識三組資料卡';
+        ? '📓 2F Lab — Raw File Lookup & M-04 Lab Notebook'
+        : '📓 2F 量測實驗區 — 找原始檔與補實驗筆記';
     }
 
-    let idx = c.currentCardIdx || 0;
-    if (idx < 0) idx = 0;
-    if (idx > 2) idx = 2;
+    if (c.m02Linked && !c.m04Saved) {
+      c.labStep = 1;
+    } else if (!c.m02Linked) {
+      c.labStep = 0;
+    }
 
-    const cardsData = [
-      {
-        key: 'card1',
-        title: isEn ? 'Data 1: Public Method Reproduction Log' : '資料一：公開方法重現紀錄',
-        badge: isEn ? 'Card 1 / 3' : '卡片 1 / 3',
-        desc: isEn
-          ? 'A-Wen replicated measurements strictly following an online public tutorial. No internal proprietary modifications were made, and no undisclosed results require protection.'
-          : '阿文照網路上的公開教學重做量測。本次沒有自家改良，也沒有需要保護的未公開結果。',
-        optA: { label: isEn ? '📄 Retain as routine lab record.' : '📄 留作一般實驗紀錄。', correct: true },
-        optB: { label: isEn ? '🔒 Include in protected inventory simply because it was conducted in lab.' : '🔒 因為在實驗室做過，就列入需保護的清單。', correct: false },
-        correctMsg: isEn
-          ? 'This was merely reproducing a public tutorial, so retaining it as a routine lab record is appropriate. If proprietary modifications or undisclosed results arise in the future, evaluate separately.'
-          : '這次只是重現公開教學，可以保留一般實驗紀錄。下次如果做出自家改良或取得值得保護的未公開結果，就要另外判斷。',
-        wrongMsg: isEn
-          ? 'This batch of records only replicates a public tutorial without proprietary modifications or undisclosed findings. It does not belong in the protected R&D Records Inventory; keeping it as a routine lab record suffices. Please re-select!'
-          : '這批紀錄只是照著公開教學重現，既無自家專屬改良也無未公開技術成果，無須列入需保護的研發成果清單，留作一般實驗紀錄即可。請重新選擇！'
-      },
-      {
-        key: 'card2',
-        title: isEn ? 'Data 2: Measurement Condition Optimization Log' : '資料二：量測條件優化紀錄',
-        badge: isEn ? 'Card 2 / 3' : '卡片 2 / 3',
-        desc: isEn
-          ? 'The team independently explored a tuning method that stabilizes measurement results. The method is unpublished, and specific parameters are kept in a controlled folder.'
-          : '團隊自行摸索出一套調整方法，能讓量測結果更穩定。方法還沒公開，具體參數保存在受控資料夾。',
-        optA: { label: isEn ? '📑 Register as a data cluster named "Measurement Condition Optimization Log".' : '📑 以「量測條件優化紀錄」為一個資料群組登記。', correct: true },
-        optB: { label: isEn ? '📝 Transcribe every single file and specific tuning parameter into the inventory.' : '📝 把每個檔案和實際調整參數都抄進清單。', correct: false },
-        correctMsg: isEn
-          ? 'Use data clusters to record scope, location, and owner so colleagues can find it. Technical tuning parameters remain securely in the controlled folder.'
-          : '用資料群組記下範圍、位置和負責人，讓同事找得到。調整參數留在受控資料夾。',
-        wrongMsg: isEn
-          ? 'The inventory is an index and management catalog to guide colleagues on where to look and whom to consult; confidential parameters and raw files should remain in controlled folders, not transcribed into the inventory. Please re-select!'
-          : '清單是索引與管理目錄，用來告訴同仁去哪裡找與由誰負責；機密調整參數與實驗檔案細節應留在受控資料夾，不應全部抄進清單。請重新選擇！'
-      },
-      {
-        key: 'card3',
-        title: isEn ? 'Data 3: Patented Measurement Device' : '資料三：已申請專利的量測裝置',
-        badge: isEn ? 'Card 3 / 3' : '卡片 3 / 3',
-        desc: isEn
-          ? 'The structure and operational principle of the device have been filed for a patent application. At chapter start, the application is not yet published. There is also an independently derived device tuning log not included in the filing.'
-          : '裝置的結構與原理已送件申請專利。本章開場時，申請案尚未公開。另有一份自行摸索的裝置調校紀錄，沒有納入申請。',
-        optA: { label: isEn ? '📋 Log application status first; verify what is covered in the filing vs what requires separate protection.' : '📋 先記下申請狀態，確認哪些內容涵蓋在申請中，哪些仍要另外管理。', correct: true },
-        optB: { label: isEn ? '🗑️ Remove entire batch from protected inventory since a patent was filed.' : '🗑️ 既然已經申請，就把整批裝置資料從需保護的清單移除。', correct: false },
-        correctMsg: isEn
-          ? 'Filing an application and publication are distinct milestones. Even when published in the future, protection depends on what the published document actually discloses.'
-          : '已申請與已公開是不同狀態。即使日後申請案公開，也要看公開文件涵蓋哪些內容。',
-        wrongMsg: isEn
-          ? 'A filed patent application still requires strict confidentiality prior to publication; even after publication, only the scope covered by the published documents enters the public domain, while unpublished tuning know-how must remain protected! Do not delete the batch. Please re-select!'
-          : '專利已送件申請在尚未公開前依然具有保密必要；即使日後公開，也只有公開文件涵蓋的範圍變成公開資訊，未納入申請的調校紀錄仍需繼續保護！不可直接將整批資料移除。請重新選擇！'
-      }
-    ];
+    let m02NoteOpen = true;
+    let m02FilesOpen = true;
+    let m04MemoOpen = true;
 
-    function renderCard() {
-      const cur = cardsData[idx];
-      const cardState = c.cards[cur.key];
-      c.currentCardIdx = idx;
+    function renderLabStep(resetScroll = false) {
+      const prevScrollTop = body ? body.scrollTop : 0;
+      const step = c.labStep || 0;
 
-      let feedbackHtml = '';
-      if (cardState.feedback) {
-        const isOk = cardState.isCorrect;
-        feedbackHtml = `
-          <div class="${isOk ? 'inline-ok-box' : 'inline-warning-box'}" style="margin:10px 0; font-size:12.5px; line-height:1.5;">
-            <strong>${isOk ? (isEn ? '✅ Feedback: ' : '✅ 回饋：') : (isEn ? '⚠ Feedback: ' : '⚠ 回饋：')}</strong>${cardState.feedback}
-          </div>
-        `;
-      }
-
-      let advanceBtnHtml = '';
-      if (cardState.isCorrect) {
-        if (idx < 2) {
-          advanceBtnHtml = `
-            <div style="margin-top:10px;">
-              <button class="pixel-btn primary" id="btn-card-next" type="button" style="width:100%; font-weight:700;">${isEn ? `Next Data Card (${idx + 2}/3) ▶` : `下一張資料卡（${idx + 2}/3） ▶`}</button>
-            </div>
-          `;
-        } else {
-          advanceBtnHtml = `
-            <div style="margin-top:10px;">
-              <button class="pixel-btn primary" id="btn-card-finish" type="button" style="width:100%; font-weight:700;">${isEn ? '✅ All 3 Cards Identified; Proceed to 2F Duty PC ▶' : '✅ 三組資料辨識完成，上 2F 辦公區值班電腦 ▶'}</button>
-            </div>
-          `;
-        }
-      }
-
-      body.innerHTML = `
-        <div class="pc-card" style="margin-bottom:10px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <h3 style="margin:0;">🗂️ ${cur.title}</h3>
-            <span class="status-badge ${cardState.isCorrect ? 'ok' : 'warn'}">${cur.badge}</span>
-          </div>
-          <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:10px; font-size:13px; color:#1e293b; line-height:1.6; margin-bottom:10px;">
-            <strong>${isEn ? '[ Data Content ]' : '【資料內容】'}</strong><br>${cur.desc}
-          </div>
-          <div style="font-size:12px; color:#64748b; margin-bottom:8px;">
-            ${isEn ? '※ Key Consideration: Within the same project, boundaries differ between public info, undisclosed know-how, and patent filings. Assess by actual content and scope.' : '※ 思考重點：同一研究計畫下，公開資訊、未公開 know-how 與專利申請資料界線不同，依實際內容與範圍判斷。'}
-          </div>
-
-          <div style="display:flex; flex-direction:column; gap:8px;">
-            <button class="pixel-btn ${cardState.choice === 'optA' ? (cur.optA.correct ? 'primary' : 'danger') : ''}" id="btn-card-opt-a" type="button" style="text-align:left; padding:8px 10px; font-size:12.5px;">
-              ${cur.optA.label}
-            </button>
-            <button class="pixel-btn ${cardState.choice === 'optB' ? (cur.optB.correct ? 'primary' : 'danger') : ''}" id="btn-card-opt-b" type="button" style="text-align:left; padding:8px 10px; font-size:12.5px;">
-              ${cur.optB.label}
-            </button>
-          </div>
-
-          ${feedbackHtml}
-          ${advanceBtnHtml}
+      const pillsHtml = `
+        <div class="ch4-step-pills">
+          <span class="ch4-step-pill ${c.m02Linked ? 'done' : (step === 0 ? 'active' : '')}">${c.m02Linked ? '✓ ' : ''}1. ${isEn ? 'Find M-02 Raw File' : '找第 02 輪原始檔'}</span>
+          <span class="ch4-step-pill ${c.m04Saved ? 'done' : (step === 1 ? 'active' : '')}">${c.m04Saved ? '✓ ' : ''}2. ${isEn ? 'Complete M-04 Notebook' : '補第 04 輪實驗筆記'}</span>
         </div>
       `;
 
-      function handlePick(pickKey, optObj) {
-        cardState.choice = pickKey;
-        if (optObj.correct) {
-          cardState.isCorrect = true;
-          cardState.feedback = cur.correctMsg;
-          window.BS.Audio.success();
-        } else {
-          cardState.isCorrect = false;
-          cardState.feedback = cur.wrongMsg;
-          window.BS.Audio.alert();
+      if (step === 0) {
+        const fnNew = isEn ? 'measurement_new.csv' : '量測_新版.csv';
+        const fnRaw = isEn ? 'measurement.csv' : '量測.csv';
+        const fnChart = isEn ? 'results_summary.xlsx' : '結果整理.xlsx';
+        const m02Options = [
+          { value: 'new', label: `📄 ${fnNew}` },
+          { value: 'raw', label: `📄 ${fnRaw}` },
+          { value: 'chart', label: `📊 ${fnChart}` }
+        ];
+
+        const feedbackHtml = c.m02Feedback
+          ? `<div class="${c.m02FeedbackOk ? 'inline-ok-box' : 'inline-warning-box'}" style="margin:10px 0; font-size:12.5px; line-height:1.55;">
+              <strong>${c.m02FeedbackOk ? '✅ ' : '⚠ '}</strong>${c.m02Feedback}
+            </div>`
+          : '';
+
+        const nextBtnHtml = c.m02Linked
+          ? `<div style="margin-top:10px;">
+              <button class="pixel-btn primary" id="btn-ch4-to-m04" type="button" style="width:100%; font-weight:700;">
+                ${isEn ? 'Next: Review Run 04 Lab Notebook (2 / 2) ▶' : '下一步：確認第 04 輪實驗筆記（2 / 2） ▶'}
+              </button>
+            </div>`
+          : '';
+
+        body.innerHTML = `
+          ${pillsHtml}
+          <div class="pc-card" style="margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+              <h3 style="margin:0;">🔍 ${isEn ? 'Step 1: Find Run 02 Raw Readings' : '先找出第 02 輪的原始讀數'}</h3>
+              <span class="status-badge ${c.m02Linked ? 'ok' : 'warn'}">1 / 2</span>
+            </div>
+            <p style="font-size:12.5px; color:#334155; line-height:1.55; margin:0 0 8px;">
+              ${isEn
+                ? 'A-Wen just finished Run 04 and wants to compare against Run 02 (wait time adjusted only). Cross-check the lab notebook and the three candidate files below.'
+                : '阿文剛做完第四輪量測，想找出第二輪「只改等待時間」的原始讀數來比較。請對照實驗筆記與三個候選檔案：'}
+            </p>
+
+            <details class="ch4-evidence" id="ch4-ev-m02-note" ${m02NoteOpen ? 'open' : ''}>
+              <summary>📓 ${isEn ? 'Open Run 02 Lab Notebook (M-02)' : '翻看第 02 輪實驗筆記'}</summary>
+              <div class="ch4-kv-list">
+                <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Exp. ID' : '實驗編號'}</span><span class="ch4-kv-val"><strong>M-02</strong></span></div>
+                <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Adjustment' : '本輪調整'}</span><span class="ch4-kv-val">${isEn ? 'Adjusted wait time only' : '只改等待時間'}</span></div>
+                <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Export Time' : '儀器匯出'}</span><span class="ch4-kv-val"><strong>14:20</strong></span></div>
+                <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Contents' : '檔案內容'}</span><span class="ch4-kv-val">${isEn ? 'Includes every individual thickness reading' : '包括每次量到的厚度'}</span></div>
+              </div>
+            </details>
+
+            <details class="ch4-evidence" id="ch4-ev-m02-files" ${m02FilesOpen ? 'open' : ''}>
+              <summary>📁 ${isEn ? 'Inspect 3 Candidate Files' : '查看三個候選檔案'}</summary>
+              <div class="ch4-kv-list">
+                <div class="ch4-kv-row"><span class="ch4-kv-key"><code>${fnRaw}</code></span><span class="ch4-kv-val">${isEn ? '14:20 instrument export, file header labeled M-02' : '14:20 儀器匯出，檔頭記為 M-02'}</span></div>
+                <div class="ch4-kv-row"><span class="ch4-kv-key"><code>${fnNew}</code></span><span class="ch4-kv-val">${isEn ? '14:43 instrument export, file header labeled M-03' : '14:43 儀器匯出，檔頭記為 M-03'}</span></div>
+                <div class="ch4-kv-row"><span class="ch4-kv-key"><code>${fnChart}</code></span><span class="ch4-kv-val">${isEn ? '15:10 created by A-Wen, cross-run comparison charts' : '15:10 由阿文製作，內容是跨輪比較圖'}</span></div>
+              </div>
+            </details>
+
+            <div class="ch4-field-group">
+              <div class="ch4-field-label">${isEn ? 'Which file should be linked back to Run 02 (M-02)?' : '哪個檔案應連回第 02 輪？'}</div>
+              <div class="ch4-choice-list">
+                ${m02Options.map((opt) => {
+                  let cls = 'pixel-btn ch4-choice-btn';
+                  if (c.m02Choice === opt.value) {
+                    cls += opt.value === 'raw' ? ' primary' : ' danger';
+                  }
+                  return `<button class="${cls}" data-m02-opt="${opt.value}" type="button" ${c.m02Linked ? 'disabled' : ''}>${opt.label}</button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            ${feedbackHtml}
+            ${nextBtnHtml}
+          </div>
+        `;
+
+        const evNote = $('ch4-ev-m02-note');
+        if (evNote) evNote.addEventListener('toggle', () => { m02NoteOpen = evNote.open; });
+        const evFiles = $('ch4-ev-m02-files');
+        if (evFiles) evFiles.addEventListener('toggle', () => { m02FilesOpen = evFiles.open; });
+
+        body.querySelectorAll('[data-m02-opt]').forEach((btn) => {
+          btn.onclick = () => {
+            const val = btn.getAttribute('data-m02-opt');
+            c.m02Choice = val;
+            if (val === 'raw') {
+              c.m02Linked = true;
+              c.m02FeedbackOk = true;
+              c.m02Feedback = isEn
+                ? `Linked M-02 to its raw readings (${fnRaw}). Even when viewing summary charts later, the experiment ID traces directly back to this export.`
+                : `已將 M-02 與原始讀數（${fnRaw}）連起來。以後看見比較圖，也能用實驗編號追回這筆讀數。`;
+              window.BS.Audio.success();
+              if (callbacks && callbacks.onProgress) callbacks.onProgress();
+            } else if (val === 'new') {
+              c.m02Linked = false;
+              c.m02FeedbackOk = false;
+              c.m02Feedback = isEn
+                ? `Check the notebook and file headers again: ${fnNew} was exported at 14:43 with header M-03, not Run 02. Please try again.`
+                : `打開筆記和檔案摘要再核對一次：${fnNew} 是 14:43 匯出且檔頭記為 M-03，不是第 02 輪喔！請重選。`;
+              window.BS.Audio.alert();
+            } else {
+              c.m02Linked = false;
+              c.m02FeedbackOk = false;
+              c.m02Feedback = isEn
+                ? `Check file purpose: ${fnChart} is A-Wen's 15:10 comparison chart, not the raw instrument export for M-02. Please try again.`
+                : `請核對檔案用途與匯出時間：${fnChart} 是阿文 15:10 做的跨輪比較圖，不是第 02 輪的儀器原始讀數！請重選。`;
+              window.BS.Audio.alert();
+            }
+            renderLabStep(false);
+          };
+        });
+
+        if ($('btn-ch4-to-m04')) {
+          $('btn-ch4-to-m04').onclick = () => {
+            window.BS.Audio.select();
+            c.labStep = 1;
+            renderLabStep(true);
+          };
         }
-        renderCard();
-      }
-
-      $('btn-card-opt-a').onclick = () => handlePick('optA', cur.optA);
-      $('btn-card-opt-b').onclick = () => handlePick('optB', cur.optB);
-
-      if ($('btn-card-next')) {
-        $('btn-card-next').onclick = () => {
-          window.BS.Audio.select();
-          idx++;
-          renderCard();
-        };
-      }
-
-      if ($('btn-card-finish')) {
-        $('btn-card-finish').onclick = () => {
-          c.cardsCompleted = true;
-          c.stage = 'to_pc';
-          window.BS.Audio.confirm();
-          closeAllModals();
-          if (callbacks && callbacks.onComplete) {
-            callbacks.onComplete();
+      } else {
+        // Step 1 (Option A): Review A-Wen's M-04 draft & decide M-03 retention
+        const fnChart = isEn ? 'results_summary.xlsx' : '結果整理.xlsx';
+        const fnM04 = isEn ? 'M-04_raw_readings.csv' : 'M-04_原始讀數.csv';
+        const writeOpts = [
+          {
+            value: 'vague',
+            label: isEn
+              ? `Keep A-Wen's brief draft ("most stable condition" + ${fnChart}) to save time`
+              : `照簡略草稿寫——只寫「調整到最穩定條件」＋連結 ${fnChart}`
+          },
+          {
+            value: 'complete',
+            label: isEn
+              ? `Record concrete values (23 °C, 20 min wait) and link raw file ${fnM04}`
+              : `補寫實際數值（室溫 23 °C、等待 20 分鐘），並連結儀器原始檔 ${fnM04}`
+          },
+          {
+            value: 'delete_raw',
+            label: isEn
+              ? `Keep only ${fnChart} charts and delete raw CSV exports to save space`
+              : `只保留整理好的 ${fnChart}，把原始 CSV 檔刪掉節省空間`
           }
-        };
+        ];
+        const m03Opts = [
+          {
+            value: 'delete',
+            label: isEn
+              ? 'Delete M-03 (minimal improvement) so the lab notebook only shows successful runs'
+              : '順手刪掉第 03 輪（M-03），讓實驗筆記只留效果好的紀錄比較乾淨'
+          },
+          {
+            value: 'keep',
+            label: isEn
+              ? 'Keep M-03 and note "room temp only, minimal improvement" as part of R&D trial history'
+              : '保留第 03 輪（M-03），註記「只改室溫、改善不明顯」留下試錯歷程'
+          }
+        ];
+
+        const feedbackHtml = c.m04Feedback
+          ? `<div class="${c.m04FeedbackOk ? 'inline-ok-box' : 'inline-warning-box'}" style="margin:10px 0; font-size:12.5px; line-height:1.55;">
+              <strong>${c.m04FeedbackOk ? '✅ ' : '⚠ '}</strong>${c.m04Feedback}
+            </div>`
+          : '';
+
+        const actionBtnHtml = c.m04Saved
+          ? `<div style="margin-top:10px;">
+              <button class="pixel-btn primary" id="btn-ch4-lab-finish" type="button" style="width:100%; font-weight:700;">
+                ${isEn ? '✅ Lab Notebook Confirmed — Head to 2F Duty PC ▶' : '✅ 實驗筆記已確認存檔，前往 2F 值班電腦整理資料 ▶'}
+              </button>
+            </div>`
+          : `<div style="margin-top:12px;">
+              <button class="pixel-btn primary" id="btn-ch4-save-m04" type="button" style="width:100%; font-weight:700; padding:8px 0;">
+                💾 ${isEn ? 'Confirm & Save Run 04 Lab Notebook' : '確認並儲存第 04 輪實驗筆記'}
+              </button>
+            </div>`;
+
+        body.innerHTML = `
+          ${pillsHtml}
+          <div class="pc-card" style="margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+              <h3 style="margin:0;">📝 ${isEn ? 'Step 2: Review A-Wen\'s M-04 Draft & M-03 Trial' : '確認第 04 輪實驗筆記（M-04）與 M-03 留存'}</h3>
+              <span class="status-badge ${c.m04Saved ? 'ok' : 'warn'}">2 / 2</span>
+            </div>
+            <p style="font-size:12.5px; color:#334155; line-height:1.55; margin:0 0 8px;">
+              ${isEn
+                ? 'A-Wen jotted down a brief draft for Run 04 and asked whether to remove Run 03 (minimal improvement). Help decide how to record both runs clearly for future handover and R&D traceability:'
+                : '阿文先草擬了一版簡略的第 04 輪筆記，也順口問第 03 輪改善不明顯要不要刪掉。請協助確認這兩項紀錄該怎麼留，才方便日後交接與說明研發歷程：'}
+            </p>
+
+            ${renderCh4LabNotebookTable(c, isEn)}
+
+            <details class="ch4-evidence highlight" id="ch4-ev-m04-memo" ${m04MemoOpen ? 'open' : ''}>
+              <summary>📋 ${isEn ? 'Inspect A-Wen\'s Brief M-04 Draft vs. Actual Run' : '查看阿文的 M-04 簡略草稿與實際量測資訊'}</summary>
+              <div class="ch4-kv-list">
+                <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'A-Wen\'s Draft' : '阿文簡略草稿'}</span><span class="ch4-kv-val" style="color:#b45309;">${isEn ? `Setting: "Adjusted to most stable condition" | File: ${fnChart}` : `設定：「調整到最穩定的條件」｜附件：${fnChart}`}</span></div>
+                <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Actual Run' : '實際量測條件'}</span><span class="ch4-kv-val"><strong>${isEn ? 'Room temp 23 °C, wait 20 min before measurement (closest readings)' : '室溫 23 °C，量測前等待 20 分鐘（四輪中讀數最接近）'}</strong></span></div>
+                <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Raw Export' : '儀器原始檔'}</span><span class="ch4-kv-val"><code>${fnM04} (15:05)</code></span></div>
+              </div>
+            </details>
+
+            <div class="ch4-field-group">
+              <div class="ch4-field-label">1. ${isEn ? 'How should M-04 be logged for clean handover & R&D traceability?' : '第 04 輪（M-04）的筆記怎麼寫，才方便日後交接與回溯研發歷程？'}</div>
+              <div class="ch4-choice-list">
+                ${writeOpts.map((opt) => `<button class="pixel-btn ch4-choice-btn ${c.m04WriteChoice === opt.value ? 'selected' : ''}" data-m04-field="m04WriteChoice" data-val="${opt.value}" type="button" ${c.m04Saved ? 'disabled' : ''}>${c.m04WriteChoice === opt.value ? '● ' : '○ '}${opt.label}</button>`).join('')}
+              </div>
+            </div>
+
+            <div class="ch4-field-group">
+              <div class="ch4-field-label">2. ${isEn ? 'A-Wen asks: "M-03 (room temp only) barely improved readings—delete it to keep the table clean?"' : '阿文問：「第 03 輪（只改室溫）改善不明顯，要不要順便從筆記裡刪掉？」'}</div>
+              <div class="ch4-choice-list">
+                ${m03Opts.map((opt) => `<button class="pixel-btn ch4-choice-btn ${c.m03KeepChoice === opt.value ? 'selected' : ''}" data-m04-field="m03KeepChoice" data-val="${opt.value}" type="button" ${c.m04Saved ? 'disabled' : ''}>${c.m03KeepChoice === opt.value ? '● ' : '○ '}${opt.label}</button>`).join('')}
+              </div>
+            </div>
+
+            ${feedbackHtml}
+            ${actionBtnHtml}
+          </div>
+        `;
+
+        const evMemo = $('ch4-ev-m04-memo');
+        if (evMemo) evMemo.addEventListener('toggle', () => { m04MemoOpen = evMemo.open; });
+
+        body.querySelectorAll('[data-m04-field]').forEach((btn) => {
+          btn.onclick = () => {
+            const field = btn.getAttribute('data-m04-field');
+            const val = btn.getAttribute('data-val');
+            c[field] = val;
+            window.BS.Audio.select();
+            renderLabStep(false);
+          };
+        });
+
+        if ($('btn-ch4-save-m04')) {
+          $('btn-ch4-save-m04').onclick = () => {
+            if (!c.m04WriteChoice) {
+              c.m04FeedbackOk = false;
+              c.m04Feedback = isEn ? 'Please decide how to log M-04 first.' : '請先決定第 1 題「M-04 筆記怎麼寫」。';
+              window.BS.Audio.alert();
+              renderLabStep(false);
+              return;
+            }
+            if (c.m04WriteChoice === 'vague') {
+              c.m04FeedbackOk = false;
+              c.m04Feedback = isEn
+                ? 'Writing only "most stable condition" and linking a summary chart leaves successors unable to reproduce the run—and leaves no traceable raw record when explaining independent R&D later! Choose concrete values plus the raw export.'
+                : '只寫「最穩定條件」與整理圖表，接手同事會不知道實際怎麼設定，日後要回查這組自研條件也缺少原始數據憑證！請改選補寫實際數值並連結儀器原始檔。';
+              window.BS.Audio.alert();
+              renderLabStep(false);
+              return;
+            }
+            if (c.m04WriteChoice === 'delete_raw') {
+              c.m04FeedbackOk = false;
+              c.m04Feedback = isEn
+                ? 'Deleting raw CSV exports removes the original measurement record! Since trade secrets have no registration certificate, raw instrument exports are key records showing the team actually ran these tests.'
+                : '刪掉儀器原始 CSV 檔會讓整理圖表失去原始依據！營業秘密沒有註冊證書，保留儀器匯出的原始檔，日後才能清楚追溯這批數據是團隊親手量測出來的。請重選。';
+              window.BS.Audio.alert();
+              renderLabStep(false);
+              return;
+            }
+            if (!c.m03KeepChoice) {
+              c.m04FeedbackOk = false;
+              c.m04Feedback = isEn ? 'Please decide whether to keep or delete M-03.' : '請先決定第 2 題「第 03 輪（M-03）要保留還是刪掉」。';
+              window.BS.Audio.alert();
+              renderLabStep(false);
+              return;
+            }
+            if (c.m03KeepChoice !== 'keep') {
+              c.m04FeedbackOk = false;
+              c.m04Feedback = isEn
+                ? 'Keeping M-03 avoids two problems: successors won\'t repeat the same dead end, and the trial-and-error log preserves evidence of the team\'s independent R&D effort! Please choose to keep M-03.'
+                : '刪掉改善不明顯的紀錄有兩個可惜的地方：① 接手同事可能重複嘗試相同條件；② 逐步試錯、排除無效條件的歷程，也是日後說明團隊獨立研發投入的重要紀錄！請改選保留 M-03。';
+              window.BS.Audio.alert();
+              renderLabStep(false);
+              return;
+            }
+
+            c.m04Saved = true;
+            c.labRecordsCompleted = true;
+            c.stage = 'organize_pc';
+            c.m04FeedbackOk = true;
+            c.m04Feedback = isEn
+              ? 'M-04 saved with concrete values and raw CSV link, and M-03 is preserved! Together they make future handover repeatable and document the team\'s independent R&D trail.'
+              : '已補齊 M-04 實際數值與原始檔並保留 M-03！接手同事能據此重現並避免重踩，日後盤點或說明團隊獨立研發歷程也都有明確依據。';
+            window.BS.Audio.success();
+            if (callbacks && callbacks.onProgress) callbacks.onProgress();
+            renderLabStep(false);
+          };
+        }
+
+        if ($('btn-ch4-lab-finish')) {
+          $('btn-ch4-lab-finish').onclick = () => {
+            window.BS.Audio.confirm();
+            closeAllModals();
+            if (callbacks && callbacks.onComplete) callbacks.onComplete();
+          };
+        }
+      }
+
+      if (body) {
+        body.scrollTop = resetScroll ? 0 : prevScrollTop;
       }
     }
 
-    renderCard();
+    renderLabStep(true);
   }
 
-  // ===== Chapter 3 (Internal 4): R&D Asset Checklist Workbench (2F PC) =====
+  // ===== Chapter 4 (Internal 4): Step 3 — 2F Duty PC Organize 4 StarSky Records =====
   function openChecklistModal(state, callbacks) {
     activeModal = 'record';
     $('record-modal').classList.remove('hidden');
@@ -2466,322 +2710,670 @@
     const c = state.ch4;
     const body = $('record-body');
     const titleEl = $('record-title');
-    if (titleEl) titleEl.textContent = isEn ? '📋 2F Duty PC — R&D Records Inventory' : '📋 2F 值班電腦 — 研發成果清單管理系統';
+    if (titleEl) {
+      titleEl.textContent = isEn
+        ? '💻 2F Duty PC — Organize R&D Records & Inventory'
+        : '💻 2F 值班電腦 — 整理研發資料與清單建檔';
+    }
 
-    const lblName = isEn ? 'Record Name or Scope' : '資料名稱或範圍';
-    const lblType = isEn ? 'Record Type' : '資料類型';
-    const lblReason = isEn ? 'Reason for Protection' : '保護原因';
-    const lblLocation = isEn ? 'Storage Location' : '存放位置';
-    const lblPerson = isEn ? 'Person Responsible' : '負責人';
+    const routes = {
+      reference: isEn ? 'General Lab Logs / Baseline' : '一般實驗紀錄／基準量測',
+      optimize: isEn ? 'Controlled Folder / Condition Optimization' : '受控資料夾／量測條件優化',
+      application: isEn ? 'Patent Filing Area / Measurement Device' : '申請文件區／量測裝置',
+      calibrate: isEn ? 'Controlled Folder / Device Calibration' : '受控資料夾／裝置調校'
+    };
 
-    function render() {
+    const folderOptions = [
+      { value: 'optimize', label: routes.optimize },
+      { value: 'application', label: routes.application },
+      { value: 'reference', label: routes.reference },
+      { value: 'calibrate', label: routes.calibrate }
+    ];
+
+    const studiesConfig = [
+      {
+        key: 'baseline',
+        shortLabel: isEn ? 'Baseline' : '基準量測',
+        name: isEn ? 'Baseline Measurement (Public Method)' : '依公開方法重做的基準量測',
+        description: isEn
+          ? 'A-Wen used a standard test coupon and replicated the public tutorial step by step to establish baseline readings. In this scenario, it is kept as a general lab record.'
+          : '阿文使用一般測試片，完全照公開教學做一輪量測，留下自己的基準讀數。這份讀數在本情境中按一般實驗紀錄保存。',
+        evidenceTitle: isEn ? '📓 Inspect M-01 Notes & Reference Source' : '📓 查看 M-01 筆記與參考來源',
+        evidenceDefaultOpen: true,
+        evidenceHighlight: false,
+        evidenceHtml: `
+          <div class="ch4-kv-list">
+            <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Exp. ID' : '實驗編號'}</span><span class="ch4-kv-val"><strong>M-01</strong></span></div>
+            <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Source' : '參考來源'}</span><span class="ch4-kv-val">${isEn ? '〈Thickness Measurement Intro〉Sec. 2 (Public Tutorial)' : '〈厚度量測入門〉第 2 節（遊戲內公開教學）'}</span></div>
+            <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Procedure' : '本次操作'}</span><span class="ch4-kv-val">${isEn ? 'Followed tutorial settings, measured standard coupon 3 times' : '沿用教學條件，對一般測試片量三次'}</span></div>
+          </div>
+        `,
+        tagOptions: [
+          { value: 'filed', label: isEn ? 'Filed patent application data' : '已送件的專利申請資料' },
+          { value: 'reproduced', label: isEn ? 'Reproduced from public method' : '依公開方法重做' },
+          { value: 'secret', label: isEn ? 'Proprietary R&D, managed as trade secret' : '團隊自研，列為營業秘密管理' }
+        ],
+        tagAnswer: 'reproduced',
+        tagBadgeCls: 'ok',
+        folderAnswer: 'reference',
+        detailLabel: isEn ? 'Which source info should be recorded?' : '要留下哪項來源資訊？',
+        detailOptions: [
+          { value: 'project', label: isEn ? 'Project StarSky' : '星空計畫' },
+          { value: 'tutorial', label: isEn ? '〈Thickness Measurement Intro〉Sec. 2 (with ID M-01)' : '〈厚度量測入門〉第 2 節（含實驗編號 M-01）' },
+          { value: 'export', label: isEn ? 'Run 04 instrument export timestamp' : '第 04 輪的儀器匯出時間' }
+        ],
+        detailAnswer: 'tutorial',
+        detailHint: isEn
+          ? 'Record the exact public tutorial and section A-Wen followed so successors can verify the steps.'
+          : '找出阿文當時依據的教學及章節（含實驗編號 M-01），讓接手的人能比對操作步驟。',
+        summary: isEn
+          ? 'Baseline record reproduced from 〈Thickness Measurement Intro〉Sec. 2 (Exp. ID: M-01)'
+          : '依〈厚度量測入門〉第 2 節重做的一般基準紀錄（實驗編號 M-01）',
+        feedback: isEn
+          ? 'Recorded the public tutorial source and baseline ID (M-01). Anyone can verify which published steps this run followed.'
+          : '已記下公開教學來源和基準實驗編號（M-01）。日後可以查到這一輪是依哪套步驟完成的。'
+      },
+      {
+        key: 'optimization',
+        shortLabel: isEn ? 'Optimization' : '條件優化',
+        name: isEn ? 'Measurement Condition Optimization Log' : '量測條件優化紀錄',
+        description: isEn
+          ? 'From Run 02 to Run 04, the team independently tested wait time, room temperature, and their combination. These unpublished trials, raw readings, and adopted settings are managed as trade secrets.'
+          : '從第 02 到第 04 輪，團隊自行調整等待時間、室溫和兩者的搭配。這些未公開的試驗、讀數和採用設定，在本情境中列為營業秘密管理。',
+        evidenceTitle: isEn ? '📂 Inspect This Trial Batch Summary' : '📂 查看本批實驗紀錄摘要',
+        evidenceDefaultOpen: true,
+        evidenceHighlight: false,
+        evidenceHtml: `
+          <p style="margin:0; font-size:12px; line-height:1.55;">
+            ${isEn
+              ? 'Includes M-02 to M-04 settings and raw readings, cross-run comparison charts, and adopted parameters. Links back to M-01 via experiment ID. Owner: A-Wen; complete parameter values are stored inside the controlled folder.'
+              : '內容包含 M-02 到 M-04 的設定與原始讀數、後來做的比較圖，以及採用的條件；透過實驗編號連回 M-01 基準紀錄。負責人為阿文，完整數值保存在受控資料夾。'}
+          </p>
+        `,
+        tagOptions: [
+          { value: 'reproduced', label: isEn ? 'Reproduced from public method' : '依公開方法重做' },
+          { value: 'secret', label: isEn ? 'Proprietary R&D, managed as trade secret' : '團隊自研，列為營業秘密管理' },
+          { value: 'filed', label: isEn ? 'Filed patent application data' : '已送件的專利申請資料' }
+        ],
+        tagAnswer: 'secret',
+        tagBadgeCls: 'warn',
+        folderAnswer: 'optimize',
+        detailLabel: isEn ? 'How should the inventory scope be described?' : '清單上的資料範圍要怎麼寫？',
+        detailOptions: [
+          { value: 'last', label: isEn ? 'List only the final adopted setting' : '只列最後採用的設定' },
+          { value: 'parameters', label: isEn ? 'Copy every run\'s exact parameter values into the inventory' : '逐項抄入每輪的實際數值' },
+          { value: 'batch', label: isEn ? 'All condition trials, raw readings, comparison charts, and adopted setting' : '各輪試驗、原始讀數、比較圖及採用設定' }
+        ],
+        detailAnswer: 'batch',
+        detailHint: isEn
+          ? 'This batch includes all tested conditions and raw readings. Summarize the scope in the inventory while keeping full numeric values in the controlled folder.'
+          : '同一批資料包含試過的條件和原始讀數。清單填資料範圍摘要、位置及負責人，完整數值留在受控資料夾。',
+        summary: isEn
+          ? 'All condition trials (M-02–M-04), raw readings, comparison charts, and adopted setting (full values in controlled folder)'
+          : '各輪試驗（M-02～M-04）、原始讀數、比較圖及採用設定（完整數值置於受控資料夾）',
+        feedback: isEn
+          ? 'Registered this batch as one "Measurement Condition Optimization Log" entry. Full parameter values stay in the controlled folder, while the inventory points to scope, location, and owner (A-Wen).'
+          : '已把這批試驗登記成一筆「量測條件優化紀錄」。完整數值留在受控資料夾，從清單能找到範圍、位置和負責人（阿文）。'
+      },
+      {
+        key: 'patent',
+        shortLabel: isEn ? 'Patent Filing' : '專利申請',
+        name: isEn ? 'Measurement Device Patent Application Data' : '量測裝置專利申請資料',
+        description: isEn
+          ? 'A-Wen stored the patent filing documents and calibration notes separately, yet both filenames say "Measurement Device". Open the filing manifest below to verify what was actually submitted.'
+          : '阿文明明把裝置的申請文件和調校筆記分開存，檔名卻都寫著「量測裝置」。請打開下方的送件清單，確認實際送出的狀態與內容。',
+        evidenceTitle: isEn ? '📂 Filing Manifest (Verify Status & Submitted Attachments)' : '📂 送件清單（核對狀態與實際送件附件）',
+        evidenceDefaultOpen: true,
+        evidenceHighlight: true,
+        evidenceHtml: `
+          <div class="ch4-kv-list">
+            <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Filing Status' : '狀態'}</span><span class="ch4-kv-val"><strong>${isEn ? 'Filed, not yet published' : '已送件，尚未公開'}</strong></span></div>
+            <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Attachment 1' : '附件一'}</span><span class="ch4-kv-val">${isEn ? 'Measurement device structural diagram' : '量測裝置結構圖'}</span></div>
+            <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Attachment 2' : '附件二'}</span><span class="ch4-kv-val">${isEn ? 'Operating principle description' : '運作原理說明'}</span></div>
+            <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Internal Calibration' : '內部調校筆記'}</span><span class="ch4-kv-val" style="color:#b91c1c;"><strong>${isEn ? 'NOT included as a filing attachment' : '未列為送件附件'}</strong></span></div>
+          </div>
+        `,
+        tagOptions: [
+          { value: 'reproduced', label: isEn ? 'Reproduced from public method' : '依公開方法重做' },
+          { value: 'secret', label: isEn ? 'Internal calibration notes' : '內部調校紀錄' },
+          { value: 'filed', label: isEn ? 'Filed, not yet published' : '已送件，尚未公開' }
+        ],
+        tagAnswer: 'filed',
+        tagBadgeCls: 'ok',
+        folderAnswer: 'application',
+        detailLabel: isEn ? 'What is the actual filed scope?' : '實際送件範圍是什麼？',
+        detailOptions: [
+          { value: 'structure', label: isEn ? 'Device structure and operating principle' : '裝置結構與運作原理' },
+          { value: 'all', label: isEn ? 'Device structure, principle, and calibration steps' : '裝置結構、運作原理和校準步驟' },
+          { value: 'calibration', label: isEn ? 'Internal calibration steps only' : '只有內部校準步驟' }
+        ],
+        detailAnswer: 'structure',
+        detailHint: isEn
+          ? 'Open the Filing Manifest above and check the two attachments—verify whether internal calibration notes were submitted.'
+          : '請先打開上方的「送件清單」核對兩份附件，確認內部調校筆記有沒有列在送件範圍裡。',
+        summary: isEn
+          ? 'Filed, not yet published; scope covers device structure and operating principle only'
+          : '已送件、尚未公開；實際送件範圍為裝置結構與運作原理',
+        feedback: isEn
+          ? 'Recorded "Filed, not yet published" and the actual scope (device structure & operating principle). Successors can verify item by item against the filing manifest.'
+          : '已記錄「已送件、尚未公開」和實際送件範圍（裝置結構與運作原理）。接手的人可以依送件清單逐項核對。'
+      },
+      {
+        key: 'tuning',
+        shortLabel: isEn ? 'Calibration' : '裝置調校',
+        name: isEn ? 'Device Calibration Log' : '裝置調校紀錄',
+        description: isEn
+          ? 'While tuning the device for repeatable use, the team documented the calibration sequence and completion criteria. This note was NOT included in the patent filing and remains separately registered and controlled as proprietary R&D.'
+          : '團隊把裝置調到可重複使用時，記下了校準順序和完成判定方式。這份筆記未納入專利申請，在本情境中另外登記、繼續列為營業秘密受控管理。',
+        evidenceTitle: isEn ? '📓 Inspect Calibration Log Summary' : '📓 查看調校筆記摘要',
+        evidenceDefaultOpen: true,
+        evidenceHighlight: false,
+        evidenceHtml: `
+          <p style="margin:0; font-size:12px; line-height:1.55;">
+            ${isEn
+              ? 'Contains calibration sequence and completion criteria. This document is NOT listed in the patent filing manifest.'
+              : '內容包含校準順序與完成判定方式。送件清單裡沒有這份筆記。'}
+          </p>
+        `,
+        tagOptions: [
+          { value: 'filed', label: isEn ? 'Filed patent application data' : '已送件的專利申請資料' },
+          { value: 'secret', label: isEn ? 'Proprietary R&D, managed as trade secret' : '團隊自研，列為營業秘密管理' },
+          { value: 'reproduced', label: isEn ? 'Reproduced from public method' : '依公開方法重做' }
+        ],
+        tagAnswer: 'secret',
+        tagBadgeCls: 'warn',
+        folderAnswer: 'calibrate',
+        detailLabel: isEn ? 'What note should be recorded in the inventory?' : '清單要留下什麼註記？',
+        detailOptions: [
+          { value: 'attached', label: isEn ? 'Mark as filed together since it is for the same device' : '由於是同一台裝置，記為已隨案送件' },
+          { value: 'separate', label: isEn ? 'Note calibration method scope and that it is NOT included in the patent filing' : '記下校準方法的範圍及未納入專利申請' }
+        ],
+        detailAnswer: 'separate',
+        detailHint: isEn
+          ? 'Follow the filing manifest: record the actual status of this internal calibration note separately from the patent application.'
+          : '按照送件清單，如實註記這份內部校準筆記的範圍，以及它「未納入專利申請」的實際狀態。',
+        summary: isEn
+          ? 'Calibration sequence and completion criteria; NOT included in patent filing (separately controlled)'
+          : '校準順序與完成判定方式，未納入專利申請（另行受控管理）',
+        feedback: isEn
+          ? 'Registered the Device Calibration Log separately under controlled management. When checking device filing status later, this proprietary know-how stays clearly distinguishable.'
+          : '已另外登記「裝置調校紀錄」並維持受控管理。日後查裝置送件或公開狀態時，仍可清楚辨識這份自研資料。'
+      }
+    ];
+
+    const evidenceOpenState = studiesConfig.map((s) => Boolean(s.evidenceDefaultOpen));
+
+    function syncSavedInventoryEntry(studyCfg, studyState) {
+      const tagObj = studyCfg.tagOptions.find((t) => t.value === studyState.tag);
+      const entry = {
+        key: studyCfg.key,
+        name: studyCfg.name,
+        tagCode: studyState.tag,
+        tagLabel: tagObj ? tagObj.label : '',
+        badgeCls: studyCfg.tagBadgeCls,
+        summary: studyCfg.summary,
+        locationCode: studyState.place,
+        locationLabel: routes[studyState.place] || '',
+        owner: isEn ? 'A-Wen' : '阿文'
+      };
+      const existingIdx = c.savedInventory.findIndex((it) => it.key === studyCfg.key);
+      if (existingIdx >= 0) {
+        c.savedInventory[existingIdx] = entry;
+      } else {
+        c.savedInventory.push(entry);
+      }
+    }
+
+    function renderOrganize(resetScroll = false) {
       const prevScrollTop = body ? body.scrollTop : 0;
-      // Stage 1: Review Draft Checklist (before draft saved)
-      if (!c.draftSaved) {
-        let valBox = '';
-        if (c.draftValidationMsg) {
-          valBox = `
-            <div class="inline-warning-box" style="margin-bottom:10px; font-size:12.5px;">
-              ${c.draftValidationMsg}
-            </div>
-          `;
-        }
 
+      // Summary view once all 4 items are organized
+      if (c.organizeCompleted) {
         body.innerHTML = `
+          <div class="inline-ok-box" style="margin-bottom:10px; font-size:12.5px; line-height:1.55;">
+            ✅ <strong>${isEn ? 'StarSky Project R&D Records Inventory (All 4 Records Saved)' : '星空計畫研發資料清單（四份資料皆已整理存檔）'}</strong><br>
+            ${isEn
+              ? 'Each record notes its classification, source/scope/filing boundary, controlled location, and owner (A-Wen).'
+              : '四份資料皆已依來源、範圍、送件界線與存放位置完成登記，負責人為阿文。'}
+          </div>
+
           <div class="pc-card" style="margin-bottom:8px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-              <h3 style="margin:0;">📋 ${isEn ? 'Research Project: StarSky Project R&D Records Inventory Draft' : '研究計畫：星空計畫（StarSky Project）研發成果清單草稿'}</h3>
-              <span class="status-badge warn">${isEn ? 'Pending Scope Confirmation' : '待確認納入範圍'}</span>
-            </div>
-            <p style="font-size:12px; color:#475569; margin:6px 0 0; line-height:1.5;">
-              ${isEn
-                ? 'The inventory is an index for management and retrieval, <strong>organized by research project or data cluster</strong>, with 5 mandatory fields (Record Name or Scope, Record Type, Reason for Protection, Storage Location, Person Responsible). Detailed files and technical secrets remain securely in controlled folders.'
-                : '清單是管理與查找目錄，<strong>按研究計畫或資料群組整理</strong>，每筆記錄五項必要欄位（資料名稱或範圍、資料類型、保護原因、存放位置、負責人）。檔案明細與機密技術細節留在受控資料夾。'}
-            </p>
+            <h3 style="margin:0 0 6px;">📋 ${isEn ? 'Saved Inventory Records' : '已存檔的清單內容'}</h3>
+            ${renderCh4SavedInventoryTable(c.savedInventory, isEn)}
           </div>
 
-          ${valBox}
-
-          <div class="pc-scroll-hint-bar" id="checklist-scroll-hint" role="button" tabindex="0">
-            <span class="scroll-arrow">⬇</span>
-            <span>${isEn ? 'Scroll down below to review all 4 items & save draft' : '請往下捲動核對 4 項紀錄並儲存草稿'}</span>
-            <span class="scroll-arrow">⬇</span>
-          </div>
-
-          <div style="display:flex; flex-direction:column; gap:8px;">
-            <!-- Group Item 1: 量測條件優化紀錄 -->
-            <div class="lookup-step-card ${c.draft.optimization ? 'ok' : ''}">
-              <div class="access-card-top">
-                <strong>1. ${isEn ? 'StarSky Project | Measurement Condition Optimization Log' : '星空計畫｜量測條件優化紀錄'}</strong>
-                <button class="pixel-btn ${c.draft.optimization ? 'primary' : ''}" id="btn-toggle-opt" type="button" style="padding:3px 8px; font-size:11.5px;">
-                  ${c.draft.optimization ? (isEn ? '✓ In Inventory' : '✓ 納入清單') : (isEn ? 'Excluded' : '未納入')}
-                </button>
-              </div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblName}</span><span class="rec-field-val">${isEn ? 'StarSky Project | Measurement Condition Optimization Log' : '星空計畫｜量測條件優化紀錄'}</span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblType}</span><span class="rec-field-val">${isEn ? 'Undisclosed Know-how' : '自研 know-how'}</span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblReason}</span><span class="rec-field-val">${isEn ? 'Proprietary method not yet published (stabilizing measurement parameters)' : '自研方法尚未公開（讓量測更穩定之參數）'}</span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblLocation}</span><span class="rec-field-val"><code>/TeamDrive/StarSky_Project/02_ConditionOpt/</code></span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblPerson}</span><span class="rec-field-val">${isEn ? 'A-Wen' : '阿文'}</span></div>
-            </div>
-
-            <!-- Group Item 2: 量測裝置申請資料 -->
-            <div class="lookup-step-card ${c.draft.patentDevice ? 'ok' : ''}">
-              <div class="access-card-top">
-                <strong>2. ${isEn ? 'StarSky Project | Measurement Device Application Data' : '星空計畫｜量測裝置申請資料'}</strong>
-                <button class="pixel-btn ${c.draft.patentDevice ? 'primary' : ''}" id="btn-toggle-patent" type="button" style="padding:3px 8px; font-size:11.5px;">
-                  ${c.draft.patentDevice ? (isEn ? '✓ In Inventory' : '✓ 納入清單') : (isEn ? 'Excluded' : '未納入')}
-                </button>
-              </div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblName}</span><span class="rec-field-val">${isEn ? 'StarSky Project | Measurement Device Application Data' : '星空計畫｜量測裝置申請資料'}</span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblType}</span><span class="rec-field-val">${isEn ? 'Patent Application Related Records' : '專利申請相關資料'}</span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblReason}</span><span class="rec-field-val">${isEn ? 'Application content not yet published (Patent Application Filed, Not Yet Published)' : '本情境的申請內容尚未公開（已送件，尚未公開）'}</span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblLocation}</span><span class="rec-field-val"><code>/TeamDrive/StarSky_Project/01_PatentDrafts/</code></span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblPerson}</span><span class="rec-field-val">${isEn ? 'A-Wen (Project Contact)' : '阿文（專案窗口）'}</span></div>
-              <div style="font-size:11.5px; color:#2563eb; margin-top:4px;">📌 ${isEn ? 'Status: Patent application filed, App No. TW115-XXXXX (Not yet published)' : '狀態標記：已送件申請專利，專利案號 TW115-XXXXX（尚未公開）'}</div>
-            </div>
-
-            <!-- Group Item 3: 量測裝置調校紀錄 -->
-            <div class="lookup-step-card ${c.draft.tuning ? 'ok' : ''}">
-              <div class="access-card-top">
-                <strong>3. ${isEn ? 'StarSky Project | Measurement Device Tuning Log' : '星空計畫｜量測裝置調校紀錄'}</strong>
-                <button class="pixel-btn ${c.draft.tuning ? 'primary' : ''}" id="btn-toggle-tuning" type="button" style="padding:3px 8px; font-size:11.5px;">
-                  ${c.draft.tuning ? (isEn ? '✓ In Inventory' : '✓ 納入清單') : (isEn ? 'Excluded' : '未納入')}
-                </button>
-              </div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblName}</span><span class="rec-field-val">${isEn ? 'StarSky Project | Measurement Device Tuning Log' : '星空計畫｜量測裝置調校紀錄'}</span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblType}</span><span class="rec-field-val">${isEn ? 'Undisclosed Know-how' : '自研 know-how'}</span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblReason}</span><span class="rec-field-val">${isEn ? 'Tuning methods unpublished and not included in patent filing' : '調校方法尚未公開，且未納入該專利申請'}</span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblLocation}</span><span class="rec-field-val"><code>/TeamDrive/StarSky_Project/03_DeviceTuning/</code></span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblPerson}</span><span class="rec-field-val">${isEn ? 'A-Wen' : '阿文'}</span></div>
-              <div style="font-size:11.5px; color:#6b7280; margin-top:4px;">📌 ${isEn ? 'Note: Excluded from patent claims; managed independently as Undisclosed Know-how' : '備註：未納入專利申請範圍，獨立作為自研 know-how 管理'}</div>
-            </div>
-
-            <!-- Candidate Item 4: 公開方法重現紀錄 -->
-            <div class="lookup-step-card ${c.draft.reproduce ? 'warn' : ''}">
-              <div class="access-card-top">
-                <strong>4. ${isEn ? 'StarSky Project | Public Method Reproduction Log (Candidate)' : '星空計畫｜公開方法重現紀錄（候選項）'}</strong>
-                <button class="pixel-btn ${c.draft.reproduce ? 'danger' : ''}" id="btn-toggle-reproduce" type="button" style="padding:3px 8px; font-size:11.5px;">
-                  ${c.draft.reproduce ? (isEn ? 'Included (Click to cancel)' : '已納入（點擊取消）') : (isEn ? 'Excluded (Keep as routine record)' : '不納入（留作一般紀錄）')}
-                </button>
-              </div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblName}</span><span class="rec-field-val">${isEn ? 'StarSky Project | Public Method Reproduction Log' : '星空計畫｜公開方法重現紀錄'}</span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblType}</span><span class="rec-field-val">${isEn ? 'Routine Lab Operational Log' : '一般實驗操作紀錄'}</span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblReason}</span><span class="rec-field-val">${isEn ? 'Replicating public tutorial only; no proprietary improvements or secret results' : '僅重現公開教學，無自家改良與未公開結果'}</span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblLocation}</span><span class="rec-field-val"><code>/TeamDrive/StarSky_Project/00_GeneralLogs/</code></span></div>
-              <div class="rec-field-row"><span class="rec-field-label">${lblPerson}</span><span class="rec-field-val">${isEn ? 'A-Wen' : '阿文'}</span></div>
-              <div style="font-size:11.5px; color:#9a3412; margin-top:4px;">
-                ${
-                  c.draft.reproduce
-                    ? (isEn ? '⚠ Hint: Replicating public tutorials belongs in routine lab logs, not the controlled R&D Records Inventory.' : '⚠ 提示：此項僅為重現公開教學，留作一般實驗紀錄即可，不應列入受控清單。')
-                    : (isEn ? '💡 Status: Excluded from controlled inventory; retained as routine lab log.' : '💡 狀態：不列入受控研發成果清單，保留作一般實驗紀錄。')
-                }
-              </div>
-            </div>
-          </div>
+          <details class="ch4-evidence">
+            <summary>📓 ${isEn ? 'View Linked Lab Notebook (M-01–M-04)' : '展開查看：已補齊的實驗筆記（M-01～M-04）'}</summary>
+            ${renderCh4LabNotebookTable(c, isEn)}
+          </details>
 
           <div style="margin-top:12px;">
-            <button class="pixel-btn primary" id="btn-save-draft" type="button" style="width:100%; font-weight:700; padding:8px 0;">
-              💾 ${isEn ? 'Save & Confirm R&D Records Inventory Draft' : '儲存並確認研發成果清單草稿'}
+            <button class="pixel-btn primary" id="btn-ch4-pc-done" type="button" style="width:100%; font-weight:700; padding:8px 0;">
+              ${!state.handoverDone
+                ? (isEn ? '🏆 Records Organized — Proceed to Handover & Clear ▶' : '🏆 資料整理分類完成，前往交班過關 ▶')
+                : (isEn ? 'Close Window ▶' : '關閉視窗 ▶')}
             </button>
           </div>
         `;
 
-        $('btn-toggle-opt').onclick = () => { c.draft.optimization = !c.draft.optimization; render(); };
-        $('btn-toggle-patent').onclick = () => { c.draft.patentDevice = !c.draft.patentDevice; render(); };
-        $('btn-toggle-tuning').onclick = () => { c.draft.tuning = !c.draft.tuning; render(); };
-        $('btn-toggle-reproduce').onclick = () => { c.draft.reproduce = !c.draft.reproduce; render(); };
-
-        $('btn-save-draft').onclick = () => {
-          if (c.draft.reproduce) {
-            c.draftValidationMsg = isEn
-              ? 'The draft incorrectly includes "Public Method Reproduction Log"! This simply replicates a public tutorial without internal enhancements and belongs in routine lab logs, not the protected inventory. Please uncheck it.'
-              : '草稿多列了「公開方法重現紀錄」！本情境僅為重現公開教學且無自家改良，留作一般實驗紀錄即可，無須列入保護清單。請取消納入後重存。';
-            window.BS.Audio.alert();
-            render();
-            return;
+        $('btn-ch4-pc-done').onclick = () => {
+          window.BS.Audio.confirm();
+          closeAllModals();
+          if (!state.handoverDone && callbacks && callbacks.onAllSaved) {
+            callbacks.onAllSaved();
           }
-          if (!c.draft.optimization || !c.draft.patentDevice || !c.draft.tuning) {
-            c.draftValidationMsg = isEn
-              ? 'The draft is missing necessary proprietary results or patent application records! Undisclosed know-how and pending filings must be cataloged so colleagues know where to look and whom to consult. Please check to include them before saving.'
-              : '草稿缺少了必要的自研成果或專利申請資料！自研 know-how 與未公開申請資料皆需列入清單，讓同事找得到、找誰問。請勾選納入後儲存。';
-            window.BS.Audio.alert();
-            render();
-            return;
-          }
-
-          c.draftSaved = true;
-          c.draftValidationMsg = '';
-          window.BS.Audio.success();
-          render();
         };
 
-        if ($('checklist-scroll-hint')) {
-          $('checklist-scroll-hint').onclick = () => {
-            const btn = $('btn-save-draft');
-            if (btn) btn.scrollIntoView({ behavior: 'smooth', block: 'end' });
-            else body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
-          };
-        }
-        if (prevScrollTop > 0 && body) {
-          body.scrollTop = prevScrollTop;
-        }
+        if (body) body.scrollTop = resetScroll ? 0 : prevScrollTop;
         return;
       }
 
-      // Stage 2: Notice received & update checklist
-      if (c.draftSaved && !c.updatedSaved) {
-        let updateMsgHtml = '';
-        if (c.updateValidationMsg) {
-          updateMsgHtml = `
-            <div class="inline-warning-box" style="margin-bottom:10px; font-size:12.5px;">
-              ${c.updateValidationMsg}
-            </div>
-          `;
-        }
+      // Active study card (1..4)
+      let idx = c.currentStudyIdx || 0;
+      if (idx < 0) idx = 0;
+      if (idx >= studiesConfig.length) idx = studiesConfig.length - 1;
+      const cfg = studiesConfig[idx];
+      const st = c.studies[cfg.key];
 
-        let updatedPreviewHtml = '';
-        if (c.updateChoice === 'only_published') {
-          updatedPreviewHtml = `
-            <div class="inline-ok-box" style="margin:10px 0;">
-              <strong>🔍 ${isEn ? 'Before / After Comparison Preview:' : '更新前後對照預覽：'}</strong>
-              <div style="margin-top:6px; font-size:12px; line-height:1.6;">
-                <strong>${isEn ? '【Measurement Device Application Data】(Updated in-place, no duplicate created):' : '【量測裝置申請資料】（同一筆項目更新，不重複建立）：'}</strong><br>
-                • ${isEn ? 'Before: Reason "Application content not yet published" | Status "Filed, not yet published"' : '更新前：保護原因「申請內容尚未公開」｜狀態「已送件，尚未公開」'}<br>
-                • ${isEn ? 'After: Reason updated to "Disclosed in published patent documents; application files retained for reference" | Status marked as "✅ Published (Device structure & principle only, Publication Date: Today 2026-11-22)"' : '更新後：保護原因改為「已公開專利文件所載內容已公開；申請文件留存備查」｜狀態標示為「✅ 已公開（僅限裝置結構與原理，公開日：今日 2026-11-22）」'}<br><br>
-                <strong>${isEn ? '【Measurement Device Tuning Log】:' : '【量測裝置調校紀錄】：'}</strong><br>
-                • ${isEn ? 'Status: 🔒 Excluded from filing, maintained as controlled "Undisclosed Know-how"; original protection reason and location remain active!' : '狀態：🔒 未納入申請，維持「未公開 know-how」受控管理，原保護原因與存放位置繼續有效！'}<br><br>
-                <strong>${isEn ? '【Measurement Condition Optimization Log】:' : '【量測條件優化紀錄】：'}</strong><br>
-                • ${isEn ? 'Status: 🔒 Proprietary know-how, continuously managed under controlled scope.' : '狀態：🔒 自研 know-how，繼續按原範圍受控管理。'}
-              </div>
-            </div>
-            <button class="pixel-btn primary" id="btn-save-update" type="button" style="width:100%; font-weight:700; padding:8px 0; margin-top:6px;">
-              ${isEn ? '💾 Save Updated R&D Records Inventory' : '💾 儲存更新後的研發成果清單'}
-            </button>
-          `;
-        }
-
-        body.innerHTML = `
-          <div class="inline-ok-box" style="background:#eefaf4; border-color:#369364; font-size:13px; line-height:1.6; margin-bottom:10px;">
-            <strong>📢 ${isEn ? 'Team Lead A-Ming Real-time System Notification (16:45):' : '阿明組長即時系統通知（16:45）：'}</strong><br>
-            ${isEn
-              ? '“The patent application for the measurement device published today. Disclosed documents cover device structure and principle, but not our internal tuning logs. Please update the inventory.”'
-              : '「量測裝置的申請案今天公開了。公開文件有裝置的結構與原理，沒有我們內部的調校紀錄。請更新清單。」'}
-          </div>
-
-          <div class="pc-card" style="margin-bottom:8px;">
-            <h3 style="margin:0 0 6px;">🔄 ${isEn ? 'Patent Application Published — Dynamic Inventory Update' : '專利申請案公開 — 研發成果清單動態更新'}</h3>
-            <p style="font-size:12px; color:#475569; margin:0 0 8px;">
-              ${isEn
-                ? 'When data status changes, update the existing entry to clarify what has been disclosed versus what remains protected. Per Team Lead A-Ming\'s notice, choose the correct update method:'
-                : '當資料狀態改變時，應更新原有項目，確認實際公開的內容與仍需保護的資料。依據阿明組長的公開通知，請選擇正確的更新方式：'}
-            </p>
-
-            <div style="display:flex; flex-direction:column; gap:8px;">
-              <button class="pixel-btn ${c.updateChoice === 'only_published' ? 'primary' : ''}" id="btn-upd-only-pub" type="button" style="text-align:left; padding:8px 10px; font-size:12.5px;">
-                ✅ <strong>${isEn ? 'Update Disclosed Items Only' : '只更新已公開的項目'}</strong><br>
-                <small style="color:#15803d;">${isEn ? 'Update "Measurement Device Application Data" to Published; maintain unfiled "Tuning Log" and "Optimization Log" under undisclosed protection.' : '更新「量測裝置申請資料」為已公開，保留未納入申請的「調校紀錄」與「優化紀錄」為未公開保護。'}</small>
-              </button>
-              <button class="pixel-btn ${c.updateChoice === 'whole_project' ? 'danger' : ''}" id="btn-upd-whole-proj" type="button" style="text-align:left; padding:8px 10px; font-size:12.5px;">
-                ⚠ <strong>${isEn ? 'Mark Entire Project as Disclosed' : '將整個計畫標為已公開'}</strong><br>
-                <small style="color:#b91c1c;">${isEn ? 'Mark all measurement data in StarSky Project as publicly disclosed.' : '將星空計畫所有量測資料全部標記為已公開。'}</small>
-              </button>
-            </div>
-          </div>
-
-          ${updateMsgHtml}
-          ${updatedPreviewHtml}
-        `;
-
-        $('btn-upd-whole-proj').onclick = () => {
-          c.updateChoice = 'whole_project';
-          c.updateValidationMsg = isEn
-            ? 'Caution: Published documents only cover device structure and principle. Internal tuning logs were not included in the application and remain undisclosed know-how; condition optimization logs are also unpublished! Do not mark the entire project as disclosed. Please re-select!'
-            : '注意：公開文件僅包含量測裝置的結構與原理，內部的調校紀錄並未納入專利申請，仍屬未公開 know-how，條件優化紀錄也未公開！不可將整個計畫標為已公開。請重新選擇！';
-          window.BS.Audio.alert();
-          render();
-        };
-
-        $('btn-upd-only-pub').onclick = () => {
-          c.updateChoice = 'only_published';
-          c.updateValidationMsg = '';
-          window.BS.Audio.select();
-          render();
-        };
-
-        if ($('btn-save-update')) {
-          $('btn-save-update').onclick = () => {
-            c.updatedSaved = true;
-            c.stage = 'pc_updated';
-            window.BS.Audio.confirm();
-            window.BS.UI.showToast(isEn ? '✅ Inventory update saved! Please verify with inventory colleague Xiao-Qing at 2F Office.' : '✅ 清單更新儲存完成！請找 2F 辦公區的盤點同事小晴核對。', false, 4800);
-            closeAllModals();
-            if (callbacks && callbacks.onUpdate) callbacks.onUpdate();
-          };
-        }
-        return;
-      }
-
-      // Stage 3: Saved & Updated List View
-      body.innerHTML = `
-        <div class="inline-ok-box" style="margin-bottom:10px;">
-          ✅ <strong>${isEn ? 'StarSky Project R&D Records Inventory (Latest Version — Saved)' : '星空計畫研發成果清單（最新版本 — 已儲存）'}</strong><br>
-          ${isEn ? 'Patent publication status updated in-place with complete audit trail; no redundant records created.' : '已完成專利公開狀態更新，同一筆記錄完整留痕，無重複登記。'}
-        </div>
-
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <div class="lookup-step-card ok">
-            <div class="access-card-top">
-              <strong>1. ${isEn ? 'StarSky Project | Measurement Device Application Data' : '星空計畫｜量測裝置申請資料'}</strong>
-              <span class="status-badge ok">${isEn ? '✅ Published (Device Structure & Principle)' : '✅ 已公開（裝置結構原理）'}</span>
-            </div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblName}</span><span class="rec-field-val">${isEn ? 'StarSky Project | Measurement Device Application Data' : '星空計畫｜量測裝置申請資料'}</span></div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblType}</span><span class="rec-field-val">${isEn ? 'Patent Application Related Records' : '專利申請相關資料'}</span></div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblReason}</span><span class="rec-field-val">${isEn ? 'Disclosed in published patent documents; application files retained for reference' : '已公開專利文件所載內容已公開；申請文件留存備查'}</span></div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblLocation}</span><span class="rec-field-val"><code>/TeamDrive/StarSky_Project/01_PatentDrafts/</code></span></div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblPerson}</span><span class="rec-field-val">${isEn ? 'A-Wen (Project Contact)' : '阿文（專案窗口）'}</span></div>
-            <div style="font-size:11.5px; color:#15803d; margin-top:4px;">${isEn ? 'Update Date: Today (2026-11-22) | Scope: Device structure & principle only' : '更新日期：今日（2026-11-22）｜範圍：僅限裝置結構與原理'}</div>
-          </div>
-
-          <div class="lookup-step-card ok">
-            <div class="access-card-top">
-              <strong>2. ${isEn ? 'StarSky Project | Measurement Device Tuning Log' : '星空計畫｜量測裝置調校紀錄'}</strong>
-              <span class="status-badge ok">${isEn ? '🔒 Undisclosed Proprietary Know-how' : '🔒 未公開自研 know-how'}</span>
-            </div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblName}</span><span class="rec-field-val">${isEn ? 'StarSky Project | Measurement Device Tuning Log' : '星空計畫｜量測裝置調校紀錄'}</span></div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblType}</span><span class="rec-field-val">${isEn ? 'Undisclosed Know-how' : '自研 know-how'}</span></div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblReason}</span><span class="rec-field-val">${isEn ? 'Tuning methods unpublished and not included in patent filing' : '調校方法尚未公開，且未納入該專利申請'}</span></div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblLocation}</span><span class="rec-field-val"><code>/TeamDrive/StarSky_Project/03_DeviceTuning/</code></span></div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblPerson}</span><span class="rec-field-val">${isEn ? 'A-Wen' : '阿文'}</span></div>
-            <div style="font-size:11.5px; color:#2563eb; margin-top:4px;">${isEn ? 'Status: Excluded from filing; continuously protected under original scope' : '狀態：未納入申請，繼續按原範圍受控保護'}</div>
-          </div>
-
-          <div class="lookup-step-card ok">
-            <div class="access-card-top">
-              <strong>3. ${isEn ? 'StarSky Project | Measurement Condition Optimization Log' : '星空計畫｜量測條件優化紀錄'}</strong>
-              <span class="status-badge ok">${isEn ? '🔒 Undisclosed Proprietary Know-how' : '🔒 未公開自研 know-how'}</span>
-            </div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblName}</span><span class="rec-field-val">${isEn ? 'StarSky Project | Measurement Condition Optimization Log' : '星空計畫｜量測條件優化紀錄'}</span></div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblType}</span><span class="rec-field-val">${isEn ? 'Undisclosed Know-how' : '自研 know-how'}</span></div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblReason}</span><span class="rec-field-val">${isEn ? 'Proprietary method not yet published (stabilizing measurement parameters)' : '自研方法尚未公開（量測穩定度提升參數）'}</span></div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblLocation}</span><span class="rec-field-val"><code>/TeamDrive/StarSky_Project/02_ConditionOpt/</code></span></div>
-            <div class="rec-field-row"><span class="rec-field-label">${lblPerson}</span><span class="rec-field-val">${isEn ? 'A-Wen' : '阿文'}</span></div>
-          </div>
-        </div>
-
-        <div style="margin-top:12px;">
-          <button class="pixel-btn primary" id="btn-close-checklist" type="button" style="width:100%; font-weight:700; padding:8px 0;">
-            ${isEn ? 'Close Window and Verify Inventory with Xiao-Qing at 2F Office ▶' : '關閉視窗，找 2F 辦公區小晴核對清單 ▶'}
-          </button>
+      const pillsHtml = `
+        <div class="ch4-step-pills">
+          ${studiesConfig.map((s, i) => {
+            const done = c.studies[s.key].saved;
+            return `<span class="ch4-step-pill ${done ? 'done' : (i === idx ? 'active' : '')}">${done ? '✓ ' : ''}${i + 1}. ${s.shortLabel}</span>`;
+          }).join('')}
         </div>
       `;
 
-      $('btn-close-checklist').onclick = () => {
-        window.BS.Audio.select();
-        closeAllModals();
-      };
+      const feedbackHtml = st.feedback
+        ? `<div class="${st.isCorrect ? 'inline-ok-box' : 'inline-warning-box'}" style="margin:10px 0; font-size:12.5px; line-height:1.55;">
+            <strong>${st.isCorrect ? '✅ ' : '⚠ '}</strong>${st.feedback}
+          </div>`
+        : '';
+
+      let actionBtnHtml = '';
+      if (st.saved) {
+        if (idx + 1 < studiesConfig.length) {
+          actionBtnHtml = `
+            <div style="margin-top:10px;">
+              <button class="pixel-btn primary" id="btn-ch4-next-study" type="button" style="width:100%; font-weight:700;">
+                ${isEn ? `Next Record (${idx + 2} / ${studiesConfig.length}) ▶` : `下一份資料（${idx + 2} / ${studiesConfig.length}） ▶`}
+              </button>
+            </div>
+          `;
+        } else {
+          actionBtnHtml = `
+            <div style="margin-top:10px;">
+              <button class="pixel-btn primary" id="btn-ch4-finish-organize" type="button" style="width:100%; font-weight:700;">
+                ${isEn ? '✅ Review Saved 4-Record Inventory ▶' : '✅ 檢視已儲存的 4 筆完整清單 ▶'}
+              </button>
+            </div>
+          `;
+        }
+      } else {
+        actionBtnHtml = `
+          <div style="margin-top:12px;">
+            <button class="pixel-btn primary" id="btn-ch4-save-study" type="button" style="width:100%; font-weight:700; padding:8px 0;">
+              💾 ${isEn ? 'Save This Inventory Entry' : '儲存這筆紀錄'}
+            </button>
+          </div>
+        `;
+      }
+
+      body.innerHTML = `
+        ${pillsHtml}
+        <div class="pc-card" style="margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+            <h3 style="margin:0;">📄 ${cfg.name}</h3>
+            <span class="status-badge ${st.saved ? 'ok' : 'warn'}">${isEn ? `Record ${idx + 1}/${studiesConfig.length}` : `資料 ${idx + 1}／${studiesConfig.length}`}</span>
+          </div>
+          <p style="font-size:12.5px; color:#334155; line-height:1.55; margin:0 0 8px;">${cfg.description}</p>
+
+          <details class="ch4-evidence ${cfg.evidenceHighlight ? 'highlight' : ''}" id="ch4-study-evidence" ${evidenceOpenState[idx] ? 'open' : ''}>
+            <summary>${cfg.evidenceTitle}</summary>
+            ${cfg.evidenceHtml}
+          </details>
+
+          <div class="ch4-field-group">
+            <div class="ch4-field-label">1. ${isEn ? 'How should this record be classified?' : '這份資料要怎麼標記？'}</div>
+            <div class="ch4-choice-list">
+              ${cfg.tagOptions.map((opt) => `<button class="pixel-btn ch4-choice-btn ${st.tag === opt.value ? 'selected' : ''}" data-study-field="tag" data-val="${opt.value}" type="button" ${st.saved ? 'disabled' : ''}>${st.tag === opt.value ? '● ' : '○ '}${opt.label}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="ch4-field-group">
+            <div class="ch4-field-label">2. ${isEn ? 'Where should it be stored?' : '應存放在哪裡？'}</div>
+            <div class="ch4-choice-list">
+              ${folderOptions.map((opt) => `<button class="pixel-btn ch4-choice-btn ${st.place === opt.value ? 'selected' : ''}" data-study-field="place" data-val="${opt.value}" type="button" ${st.saved ? 'disabled' : ''}>${st.place === opt.value ? '● ' : '○ '}${opt.label}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="ch4-field-group">
+            <div class="ch4-field-label">3. ${cfg.detailLabel}</div>
+            <div class="ch4-choice-list">
+              ${cfg.detailOptions.map((opt) => `<button class="pixel-btn ch4-choice-btn ${st.detail === opt.value ? 'selected' : ''}" data-study-field="detail" data-val="${opt.value}" type="button" ${st.saved ? 'disabled' : ''}>${st.detail === opt.value ? '● ' : '○ '}${opt.label}</button>`).join('')}
+            </div>
+          </div>
+
+          ${feedbackHtml}
+          ${actionBtnHtml}
+        </div>
+      `;
+
+      const evEl = $('ch4-study-evidence');
+      if (evEl) {
+        evEl.addEventListener('toggle', () => {
+          evidenceOpenState[idx] = evEl.open;
+        });
+      }
+
+      body.querySelectorAll('[data-study-field]').forEach((btn) => {
+        btn.onclick = () => {
+          const field = btn.getAttribute('data-study-field');
+          const val = btn.getAttribute('data-val');
+          st[field] = val;
+          window.BS.Audio.select();
+          renderOrganize(false);
+        };
+      });
+
+      if ($('btn-ch4-save-study')) {
+        $('btn-ch4-save-study').onclick = () => {
+          if (!st.tag) {
+            st.isCorrect = false;
+            st.feedback = isEn ? 'Please select how this record should be classified.' : '請先選擇「這份資料要怎麼標記？」。';
+            window.BS.Audio.alert();
+            renderOrganize(false);
+            return;
+          }
+          if (st.tag !== cfg.tagAnswer) {
+            st.isCorrect = false;
+            st.feedback = isEn
+              ? 'Inspect the file summary above and check its source, purpose, or patent filing status before choosing.'
+              : '先看上方檔案摘要（或打開送件清單），再核對它的來源、用途或送件狀態。';
+            window.BS.Audio.alert();
+            renderOrganize(false);
+            return;
+          }
+          if (!st.place) {
+            st.isCorrect = false;
+            st.feedback = isEn ? 'Please select where this record should be stored.' : '請先選擇「應存放在哪裡？」。';
+            window.BS.Audio.alert();
+            renderOrganize(false);
+            return;
+          }
+          if (st.place !== cfg.folderAnswer) {
+            st.isCorrect = false;
+            st.feedback = isEn
+              ? 'Choose the storage area matching this record\'s actual purpose. One project can use distinct folders for general logs, controlled R&D, and patent filings.'
+              : '依這份資料的實際用途選位置。同一個專案可以有不同的存放區（一般紀錄、受控資料夾、申請文件區）。';
+            window.BS.Audio.alert();
+            renderOrganize(false);
+            return;
+          }
+          if (!st.detail) {
+            st.isCorrect = false;
+            st.feedback = isEn ? `Please answer "${cfg.detailLabel}".` : `請先選擇「${cfg.detailLabel}」。`;
+            window.BS.Audio.alert();
+            renderOrganize(false);
+            return;
+          }
+          if (st.detail !== cfg.detailAnswer) {
+            st.isCorrect = false;
+            st.feedback = cfg.detailHint;
+            window.BS.Audio.alert();
+            renderOrganize(false);
+            return;
+          }
+
+          st.saved = true;
+          st.isCorrect = true;
+          st.feedback = cfg.feedback;
+          syncSavedInventoryEntry(cfg, st);
+          window.BS.Audio.success();
+          if (callbacks && callbacks.onUpdate) callbacks.onUpdate();
+          renderOrganize(false);
+        };
+      }
+
+      if ($('btn-ch4-next-study')) {
+        $('btn-ch4-next-study').onclick = () => {
+          window.BS.Audio.select();
+          c.currentStudyIdx = idx + 1;
+          renderOrganize(true);
+        };
+      }
+
+      if ($('btn-ch4-finish-organize')) {
+        $('btn-ch4-finish-organize').onclick = () => {
+          c.organizeCompleted = true;
+          window.BS.Audio.confirm();
+          if (callbacks && callbacks.onUpdate) callbacks.onUpdate();
+          renderOrganize(true);
+        };
+      }
+
+      if (body) body.scrollTop = resetScroll ? 0 : prevScrollTop;
     }
 
-    render();
+    renderOrganize(true);
+  }
+
+  // ===== Chapter 4 (Internal 4): Step 4 — Technical Inventory Audit with Xiao-Qing =====
+  function openCh4AuditModal(state, callbacks) {
+    activeModal = 'lookup';
+    $('lookup-modal').classList.remove('hidden');
+    const isEn = window.BS && window.BS.I18n && window.BS.I18n.getLang() === 'en';
+    const c = state.ch4;
+    const body = $('lookup-body');
+    const titleEl = $('lookup-title');
+    if (titleEl) {
+      titleEl.textContent = isEn
+        ? '📋 Later · Technical Audit with Xiao-Qing'
+        : '📋 一段時間後 · 與小晴進行技術盤點';
+    }
+
+    const baselineName = isEn ? 'Baseline Measurement (Public Method)' : '依公開方法重做的基準量測';
+    const optName = isEn ? 'Measurement Condition Optimization Log' : '量測條件優化紀錄';
+    const tuningName = isEn ? 'Device Calibration Log' : '裝置調校紀錄';
+    const patentName = isEn ? 'Measurement Device Patent Application Data' : '量測裝置專利申請資料';
+
+    const auditQuestions = [
+      {
+        key: 'q1',
+        prompt: isEn
+          ? 'Which record was reproduced from a public method, and where is its basis?'
+          : '哪份資料是依公開方法重做的？我們要查哪一筆作為依據？',
+        options: [
+          { value: 'optimization', label: optName },
+          { value: 'baseline', label: baselineName },
+          { value: 'tuning', label: tuningName }
+        ],
+        answer: 'baseline',
+        highlightDrawer: 'both',
+        hint: isEn
+          ? 'Open "Your Saved R&D Records Inventory" or "Lab Notebook (M-01)" above, and find the record tagged as reproduced from a public method with tutorial source and ID M-01.'
+          : '請展開上方的「你親手整理的研發資料清單」或「實驗筆記（M-01）」，找出標記為「依公開方法重做」、記下公開教學章節與實驗編號 M-01 的那一筆紀錄再重選！',
+        success: isEn
+          ? 'From M-01 and the saved inventory entry, we can trace the exact public tutorial cited and clearly explain how this run was done.'
+          : '從 M-01 與清單紀錄就能追到引用的公開教學來源，盤點時能清楚說出這一輪是怎麼做的。'
+      },
+      {
+        key: 'q2',
+        prompt: isEn
+          ? 'Which record lets us trace the team\'s unpublished condition optimization trials managed as trade secrets?'
+          : '哪份資料可以查到團隊未公開、列為營業秘密管理的各輪條件試驗？',
+        options: [
+          { value: 'tuning', label: tuningName },
+          { value: 'patent', label: patentName },
+          { value: 'optimization', label: optName }
+        ],
+        answer: 'optimization',
+        highlightDrawer: 'inv',
+        hint: isEn
+          ? 'Open "Your Saved R&D Records Inventory" above and look for the trade-secret entry whose scope covers all condition trials (M-02–M-04), raw readings, comparison charts, and adopted settings.'
+          : '請展開上方的「你親手整理的研發資料清單」，查看標記為「團隊自研，列為營業秘密管理」且範圍包含「各輪試驗、原始讀數、比較圖及採用設定」的那一筆紀錄！',
+        success: isEn
+          ? 'From the inventory we can locate the controlled folder and owner A-Wen, and trace every run\'s raw readings via experiment IDs.'
+          : '從清單可以找到受控資料夾位置，也能請負責人阿文協助透過實驗編號查每一輪原始讀數。'
+      },
+      {
+        key: 'q3',
+        prompt: isEn
+          ? 'According to your filing records, what scope was actually submitted for the measurement device patent?'
+          : '根據送件紀錄，量測裝置實際送件申請專利的範圍有哪些？',
+        options: [
+          { value: 'device', label: isEn ? 'Device structure and operating principle' : '裝置結構與運作原理' },
+          { value: 'full', label: isEn ? 'Device structure, principle, and internal calibration steps' : '裝置結構、原理與內部校準步驟' },
+          { value: 'pending', label: isEn ? 'Not yet filed' : '尚未送件' }
+        ],
+        answer: 'device',
+        highlightDrawer: 'inv',
+        hint: isEn
+          ? 'Open "Your Saved R&D Records Inventory" above and compare the filed scope of "Measurement Device Patent Application Data" against the separate note on "Device Calibration Log".'
+          : '請展開上方的「你親手整理的研發資料清單」，對照「量測裝置專利申請資料」記下的送件範圍，以及「裝置調校紀錄」裡未納入專利申請的註記！',
+        success: isEn
+          ? 'Verified: device structure and operating principle were filed (not yet published), while internal calibration steps are separately registered and controlled.'
+          : '查到裝置結構與運作原理已送件（尚未公開），也確認內部校準步驟另有一筆受控紀錄，保護界線一清二楚。'
+      }
+    ];
+
+    let invOpen = false;
+    let nbOpen = false;
+    let highlightTarget = '';
+
+    function renderAudit(resetScroll = false) {
+      const prevScrollTop = body ? body.scrollTop : 0;
+      let idx = c.currentAuditIdx || 0;
+      if (idx < 0) idx = 0;
+      if (idx >= auditQuestions.length) idx = auditQuestions.length - 1;
+      const q = auditQuestions[idx];
+      const ansState = c.auditAnswers[q.key];
+
+      const pillsHtml = `
+        <div class="ch4-step-pills">
+          ${auditQuestions.map((item, i) => {
+            const done = c.auditAnswers[item.key].correct;
+            return `<span class="ch4-step-pill ${done ? 'done' : (i === idx ? 'active' : '')}">${done ? '✓ ' : ''}${isEn ? `Audit ${i + 1}` : `盤點 ${i + 1}`}</span>`;
+          }).join('')}
+        </div>
+      `;
+
+      const feedbackHtml = ansState.feedback
+        ? `<div class="${ansState.correct ? 'inline-ok-box' : 'inline-warning-box'}" style="margin:10px 0; font-size:12.5px; line-height:1.55;">
+            <strong>${ansState.correct ? '✅ ' : '⚠ '}</strong>${ansState.feedback}
+          </div>`
+        : '';
+
+      let nextBtnHtml = '';
+      if (ansState.correct) {
+        if (idx + 1 < auditQuestions.length) {
+          nextBtnHtml = `
+            <div style="margin-top:10px;">
+              <button class="pixel-btn primary" id="btn-ch4-audit-next" type="button" style="width:100%; font-weight:700;">
+                ${isEn ? `Next Audit Question (${idx + 2} / 3) ▶` : `下一題盤點（${idx + 2} / 3） ▶`}
+              </button>
+            </div>
+          `;
+        } else {
+          nextBtnHtml = `
+            <div style="margin-top:10px;">
+              <button class="pixel-btn primary" id="btn-ch4-audit-done" type="button" style="width:100%; font-weight:700;">
+                ${isEn ? '✅ Complete Technical Audit with Xiao-Qing ▶' : '✅ 完成技術盤點，聽小晴總結 ▶'}
+              </button>
+            </div>
+          `;
+        }
+      }
+
+      const invCls = 'ch4-evidence' + ((highlightTarget === 'inv' || highlightTarget === 'both') ? ' highlight' : '');
+      const nbCls = 'ch4-evidence' + ((highlightTarget === 'nb' || highlightTarget === 'both') ? ' highlight' : '');
+
+      body.innerHTML = `
+        ${pillsHtml}
+        <div class="ch4-audit-quote">
+          <strong>${isEn ? 'Xiao-Qing:' : '小晴：'}</strong>
+          ${isEn
+            ? 'I want to verify Project StarSky using the records you organized earlier. Open your saved records below and help me locate the basis!'
+            : '我想用你們之前留下的紀錄核對星空計畫。請打開下面親手整理的紀錄，幫我找出對應依據吧！'}
+        </div>
+
+        <details class="${invCls}" id="ch4-audit-inv" ${invOpen ? 'open' : ''}>
+          <summary>📂 ${isEn ? `Open Your Saved R&D Records Inventory (${c.savedInventory.length} Entries)` : `展開查看：你親手整理的研發資料清單（共 ${c.savedInventory.length} 筆）`}</summary>
+          ${renderCh4SavedInventoryTable(c.savedInventory, isEn)}
+        </details>
+
+        <details class="${nbCls}" id="ch4-audit-nb" ${nbOpen ? 'open' : ''}>
+          <summary>📓 ${isEn ? 'Open Your Completed Lab Notebook (M-01–M-04)' : '展開查看：你補齊的實驗筆記（M-01～M-04）'}</summary>
+          ${renderCh4LabNotebookTable(c, isEn)}
+        </details>
+
+        <div class="pc-card" style="margin-top:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+            <h3 style="margin:0;">🔍 ${isEn ? `Audit Check ${idx + 1} / 3` : `盤點核對 ${idx + 1}／3`}</h3>
+            <span class="status-badge ${ansState.correct ? 'ok' : 'warn'}">${idx + 1} / 3</span>
+          </div>
+          <div class="ch4-field-label" style="margin-top:4px;">${q.prompt}</div>
+          <div class="ch4-choice-list">
+            ${q.options.map((opt) => {
+              let cls = 'pixel-btn ch4-choice-btn';
+              if (ansState.choice === opt.value) {
+                cls += opt.value === q.answer ? ' primary' : ' danger';
+              }
+              return `<button class="${cls}" data-audit-opt="${opt.value}" type="button" ${ansState.correct ? 'disabled' : ''}>${opt.label}</button>`;
+            }).join('')}
+          </div>
+          ${feedbackHtml}
+          ${nextBtnHtml}
+        </div>
+      `;
+
+      const invEl = $('ch4-audit-inv');
+      if (invEl) invEl.addEventListener('toggle', () => { invOpen = invEl.open; });
+      const nbEl = $('ch4-audit-nb');
+      if (nbEl) nbEl.addEventListener('toggle', () => { nbOpen = nbEl.open; });
+
+      body.querySelectorAll('[data-audit-opt]').forEach((btn) => {
+        btn.onclick = () => {
+          const val = btn.getAttribute('data-audit-opt');
+          ansState.choice = val;
+          if (val === q.answer) {
+            ansState.correct = true;
+            ansState.feedback = q.success;
+            highlightTarget = '';
+            window.BS.Audio.success();
+          } else {
+            ansState.correct = false;
+            ansState.feedback = q.hint;
+            highlightTarget = q.highlightDrawer || 'inv';
+            window.BS.Audio.alert();
+          }
+          renderAudit(false);
+        };
+      });
+
+      if ($('btn-ch4-audit-next')) {
+        $('btn-ch4-audit-next').onclick = () => {
+          window.BS.Audio.select();
+          highlightTarget = '';
+          c.currentAuditIdx = idx + 1;
+          renderAudit(true);
+        };
+      }
+
+      if ($('btn-ch4-audit-done')) {
+        $('btn-ch4-audit-done').onclick = () => {
+          c.auditCompleted = true;
+          c.stage = 'audit_done';
+          window.BS.Audio.confirm();
+          closeAllModals();
+          if (callbacks && callbacks.onComplete) callbacks.onComplete();
+        };
+      }
+
+      if (body) body.scrollTop = resetScroll ? 0 : prevScrollTop;
+    }
+
+    renderAudit(true);
   }
 
   const openRecordModal = openChecklistModal;
@@ -2912,8 +3504,8 @@
               <span class="marking-meta-val">${source}</span>
             </div>
             <div class="marking-meta-item">
-              <span class="marking-meta-label">${isEn ? 'Recommended Label Placement' : '建議標示位置'}</span>
-              <span class="marking-meta-val">${placementHint}</span>
+              <span class="marking-meta-label">${isEn ? 'Label Placement' : '標示位置'}</span>
+              <span class="marking-meta-val">${doc.isCorrect ? placementHint : (isEn ? 'Revealed after labeling decision' : '完成標示判斷後顯示')}</span>
             </div>
           </div>
 
@@ -2965,7 +3557,7 @@
         <div class="preview-box-outer">
           <div class="preview-box-header">
             <span>👁️ ${isEn ? 'Live Layout Preview' : '即時版面預覽效果'}</span>
-            <span style="color:#64748b;">${placementHint}</span>
+            <span style="color:#64748b;">${doc.isCorrect ? placementHint : (isEn ? 'Choose a label above to preview' : '請先於上方選擇標示')}</span>
           </div>
           ${previewHtml}
         </div>
@@ -3001,6 +3593,7 @@
         if (!res.isCorrect) {
           window.BS.Audio.alert();
         }
+        if (callbacks && callbacks.onProgress) callbacks.onProgress();
         render(false);
       };
 
@@ -3010,6 +3603,7 @@
         if (!res.isCorrect) {
           window.BS.Audio.alert();
         }
+        if (callbacks && callbacks.onProgress) callbacks.onProgress();
         render(false);
       };
 
@@ -3134,37 +3728,38 @@
 
     if (state.chapter === 4) {
       const c = state.ch4;
+      const savedCount = Array.isArray(c.savedInventory) ? c.savedInventory.length : 0;
       $('clues-title').textContent = isEn
-        ? '📋 Chapter 4 Notes — Include in Inventory?'
-        : '📋 第四章筆記 — 這批資料要列入清單嗎？（SELECT）';
+        ? '📋 Chapter 4 Notes — R&D Records Organization'
+        : '📋 第四章筆記 — 研發資料整理（SELECT）';
       $('clues-body').innerHTML = `
         <div class="section-card">
-          <h3>🏢 ${isEn ? 'Dual-Floor Route & Mission Guidance' : '兩層樓動線與任務指引'}</h3>
+          <h3>🏢 ${isEn ? 'Chapter 4 Workflow Guidance' : '第四章任務動線與流程'}</h3>
           <ul style="margin:6px 0 0; padding-left:18px;">
             <li>${isEn
-              ? '<strong>1F Lobby</strong>: Chat with Xiao-Qing to learn about tomorrow\'s R&D inventory task.'
-              : '<strong>1F 大廳</strong>：與小晴對話，瞭解明天的研發成果盤點任務。'}</li>
+              ? '<strong>1. 2F Measurement Lab (A-Wen)</strong>: Match Run 02 (M-02) to its raw export file, then review A-Wen\'s Run 04 (M-04) draft and keep M-03 trial history.'
+              : '<strong>1. 2F 量測實驗區（找阿文）</strong>：對照筆記與儀器匯出時間找出第 02 輪原始讀數，並幫阿文把關第 04 輪筆記寫法與保留第 03 輪試錯紀錄。'}</li>
             <li>${isEn
-              ? '<strong>2F Lab</strong>: Find colleague A-Wen to identify 3 data cards (reproduction log, condition optimization, patented device).'
-              : '<strong>2F 量測實驗區</strong>：找同事阿文辨識三組資料卡（公開方法重現、量測條件優化、已申請專利之裝置）。'}</li>
-            <li>${isEn
-              ? '<strong>2F Office</strong>: Visit Duty PC to review R&D Records Inventory (5 fields & data clusters); update inventory upon receiving Team Lead A-Ming\'s patent publication notice.'
-              : '<strong>2F 辦公區</strong>：到值班電腦確認研發成果清單（五欄位落實與群組管理），收到阿明組長專利公開通知後及時更新清單。'}</li>
-            <li>${isEn
-              ? '<strong>2F Office</strong>: Verify inventory with Xiao-Qing and complete Chapter 4 handover.'
-              : '<strong>2F 辦公區</strong>：找小晴核對清單並完成第四章交班。'}</li>
+              ? '<strong>2. 2F Duty PC</strong>: Organize all 4 StarSky records (baseline measurement, condition optimization batch, filed patent docs, and separate device calibration log).'
+              : '<strong>2. 2F 辦公區值班電腦</strong>：逐份檢視檔案摘要與送件清單，完成 4 份星空計畫資料的分類、存放位置與範圍／狀態登記，即可完成交班過關！'}</li>
           </ul>
         </div>
 
         <div class="section-card">
           <h3>🔍 ${isEn ? 'Current Progress Status' : '目前進度狀態'}</h3>
           <ul style="margin:6px 0 0; padding-left:18px;">
-            <li>${c.cardsCompleted ? '✅' : '⬜'} <strong>${isEn ? '2F Data Card Identification' : '2F 資料卡辨識'}</strong>：${c.cardsCompleted ? (isEn ? 'All 3 data cards identified!' : '三組資料卡已辨識完成！') : (isEn ? 'Pending identification with A-Wen at 2F Lab.' : '尚未找 2F 量測實驗區阿文辨識三組資料卡。')}</li>
-            <li>${c.draftSaved ? '✅' : '⬜'} <strong>${isEn ? '2F Inventory Draft Saved' : '2F 清單草稿儲存'}</strong>：${c.draftSaved ? (isEn ? '5-field inventory draft saved at Duty PC.' : '已在值班電腦確認五欄位清單草稿。') : (isEn ? 'Pending saving draft at 2F Duty PC.' : '尚未在 2F 值班電腦儲存清單草稿。')}</li>
-            <li>${c.updatedSaved ? '✅' : '⬜'} <strong>${isEn ? '2F Patent Publication Update' : '2F 專利公開更新'}</strong>：${c.updatedSaved ? (isEn ? 'Updated device status accurately; preserved undisclosed know-how.' : '已精準更新量測裝置公開狀態，並保留未公開 know-how。') : (isEn ? 'Pending patent publication update.' : '尚未更新專利公開狀態。')}</li>
-            <li>${c.verifiedWithQing ? '✅' : '⬜'} <strong>${isEn ? '2F Xiao-Qing Verification' : '2F 小晴核對'}</strong>：${c.verifiedWithQing ? (isEn ? 'Verified with Xiao-Qing; ready for handover!' : '已與小晴核對完成，可隨時交班！') : (isEn ? 'Pending verification with Xiao-Qing at 2F Office.' : '尚未找 2F 辦公區小晴核對清單。')}</li>
+            <li>${c.m02Linked ? '✅' : '⬜'} <strong>${isEn ? 'Find M-02 Raw Readings' : '找第 02 輪原始檔'}</strong>：${c.m02Linked ? (isEn ? 'Linked M-02 to measurement.csv.' : '已連結 M-02 與 量測.csv。') : (isEn ? 'Talk to A-Wen in 2F Lab to compare notebook & candidate files.' : '請在 2F 實驗區找阿文核對筆記與候選檔案。')}</li>
+            <li>${c.m04Saved ? '✅' : '⬜'} <strong>${isEn ? 'Review M-04 Draft & Keep M-03' : '把關 M-04 筆記與保留 M-03'}</strong>：${c.m04Saved ? (isEn ? 'Saved M-04 concrete settings & raw file; retained M-03.' : '已補齊 M-04 具體數值與原始檔，並保留 M-03。') : (isEn ? 'Review M-04 draft and M-03 retention with A-Wen.' : '請幫阿文把關 M-04 寫法與 M-03 去留。')}</li>
+            <li>${c.organizeCompleted ? '✅' : '⬜'} <strong>${isEn ? 'Organize 4 Records at Duty PC' : '2F 值班電腦整理 4 份資料'}</strong>：${c.organizeCompleted ? (isEn ? 'All 4 records organized and saved! Ready to clear.' : '四份資料皆已分類登記並存檔，可立即交班過關！') : (isEn ? `Saved ${savedCount} / 4 records at 2F Duty PC.` : `目前已完成 ${savedCount} / 4 筆。`)}</li>
           </ul>
         </div>
+
+        ${savedCount > 0 ? `
+        <div class="section-card">
+          <h3>📂 ${isEn ? 'Your Saved Inventory So Far' : '你目前已整理的清單'}</h3>
+          ${renderCh4SavedInventoryTable(c.savedInventory, isEn)}
+        </div>
+        ` : ''}
       `;
       return;
     }
@@ -3605,20 +4200,20 @@
     }
 
     if (result.chapter === 4) {
-      const { banner, sections } = result;
+      const { banner, sections, savedInventory } = result;
       $('handover-title').textContent = isEn
-        ? '📑 Chapter 4 Handover Notes — Include in Inventory?'
-        : '📑 第四章交班紀錄 — 這批資料要列入清單嗎？';
+        ? '📑 Chapter 4 Handover Notes — R&D Records Organization'
+        : '📑 第四章交班紀錄 — 研發資料整理';
       $('handover-body').innerHTML = `
         <div class="ending-banner">
-          <div class="ending-label">${isEn ? 'Chapter 4 "Include in Inventory?" Inventory Handover Notes' : '第四章「這批資料要列入清單嗎？」盤點交班紀錄'}</div>
+          <div class="ending-label">${isEn ? 'Chapter 4 "R&D Records Organization" Summary' : '第四章「研發資料整理」交班紀錄'}</div>
           <h2>${banner.icon} ${banner.title}</h2>
           <p>${banner.desc}</p>
         </div>
 
         <div class="section-card">
           <h3>
-            <span>${isEn ? '1. Data Identification & Cluster Organization' : '1. 資料辨識與群組整理'}</span>
+            <span>${isEn ? '1. Raw File Traceability & Lab Notebook' : '1. 原始檔追溯與實驗筆記補齊'}</span>
             <span class="status-badge ${sections.data.badge.cls}">${sections.data.badge.text}</span>
           </h3>
           <p style="margin:4px 0;">${sections.data.detail}</p>
@@ -3627,7 +4222,7 @@
 
         <div class="section-card">
           <h3>
-            <span>${isEn ? '2. Implementation of 5 Mandatory Fields' : '2. 清單五欄位落實'}</span>
+            <span>${isEn ? '2. Organizing 4 R&D Records into Inventory' : '2. 四份研發資料整理與受控清單'}</span>
             <span class="status-badge ${sections.correction.badge.cls}">${sections.correction.badge.text}</span>
           </h3>
           <p style="margin:4px 0;">${sections.correction.detail}</p>
@@ -3636,7 +4231,7 @@
 
         <div class="section-card">
           <h3>
-            <span>${isEn ? '3. Dynamic Updates & Publication Boundaries' : '3. 動態更新與公開界線'}</span>
+            <span>${isEn ? '3. Public, Patent & Trade Secret Boundaries' : '3. 公開、專利與營業秘密保護界線'}</span>
             <span class="status-badge ${sections.followup.badge.cls}">${sections.followup.badge.text}</span>
           </h3>
           <ul style="margin:4px 0; padding-left:18px;">
@@ -3644,6 +4239,13 @@
           </ul>
           <div class="reminder-quote">💡 ${sections.followup.reminder}</div>
         </div>
+
+        ${Array.isArray(savedInventory) && savedInventory.length > 0 ? `
+        <div class="section-card">
+          <h3>📂 ${isEn ? 'Your Saved StarSky Inventory' : '你本次親手整理的星空計畫清單'}</h3>
+          ${renderCh4SavedInventoryTable(savedInventory, isEn)}
+        </div>
+        ` : ''}
 
         <div class="section-card">
           <h3>${isEn ? '📘 Scenario vs Lab Trade Secret Self-Assessment Checklist' : '📘 本章情境與實驗室營業秘密自評表對照'}</h3>
@@ -3657,19 +4259,19 @@
             </thead>
             <tbody>
               <tr>
-                <td>${isEn ? 'Distinguishing Proprietary Know-how vs Public Replication' : '分辨自研 know-how 與公開重現'}</td>
-                <td>${isEn ? 'Document Classification & Access Control' : '文件分級標示與存取管理'}</td>
-                <td>${isEn ? 'Distinguish routine lab logs, undisclosed proprietary know-how, and patent filings; catalog by cluster while keeping secret parameters in controlled folders.' : '精準區分一般實驗紀錄、未公開自研 know-how 與專利申請資料；以群組建立清單，機密參數留在受控資料夾。'}</td>
+                <td>${isEn ? 'Reviewing M-04 Draft & Retaining M-03' : '把關 M-04 草稿與保留 M-03 試錯紀錄'}</td>
+                <td>${isEn ? 'R&D Recordkeeping & Independent Development Proof' : '研發紀錄留存與獨立研發舉證'}</td>
+                <td>${isEn ? 'Link raw instrument exports via experiment IDs, record concrete settings, and preserve unsuccessful trials (M-03) as evidence of independent R&D.' : '以實驗編號連回原始檔、記下具體設定，並保留改善不明顯的試錯紀錄作為獨立研發憑證。'}</td>
               </tr>
               <tr>
-                <td>${isEn ? 'Implementing All 5 Mandatory Fields' : '落實清單五欄位'}</td>
+                <td>${isEn ? 'Classifying 4 StarSky Records at Duty PC' : '值班電腦分類登記四份資料'}</td>
                 <td>${isEn ? 'Document Classification & Access Control' : '文件分級標示與存取管理'}</td>
-                <td>${isEn ? 'Record Scope, Type, Reason for Protection, Location, and Person Responsible for every entry.' : '每筆資料清楚載明名稱範圍、類型、保護原因、存放位置與負責人，資訊完整明確。'}</td>
+                <td>${isEn ? 'Separate public-method baselines, trade-secret optimization batches, unpublished patent filings, and separately controlled calibration logs; keep full secret values inside controlled folders.' : '區分公開重做基準、自研營業秘密批次、已送件尚未公開之專利申請與另行受控之調校紀錄；完整數值留在受控資料夾。'}</td>
               </tr>
               <tr>
-                <td>${isEn ? 'Dynamic Updates upon Patent Publication' : '專利公開時動態更新'}</td>
-                <td>${isEn ? 'Document Classification & Access Control' : '文件分級標示與存取管理'}</td>
-                <td>${isEn ? 'Upon patent publication, update original application entry in-place; retain unfiled know-how under protected status without creating duplicate entries.' : '專利公開時及時精準更新申請案紀錄，並保留未納入專利的 know-how 繼續受保護，不重複建檔。'}</td>
+                <td>${isEn ? 'Verifying Patent Filing Manifest vs. Internal Know-how' : '核對專利送件清單與內部調校界線'}</td>
+                <td>${isEn ? 'Patent & Trade Secret Boundary Management' : '專利與營業秘密邊界管理'}</td>
+                <td>${isEn ? 'Verify exact filed attachments so unpublished calibration know-how stays separately registered and protected.' : '依送件清單核對實際附件，確保未納入專利申請的內部調校紀錄另行登記並維持受控保護。'}</td>
               </tr>
             </tbody>
           </table>
@@ -4033,14 +4635,16 @@
       pc: $('pc-body'),
       poster: $('poster-body'),
       offboard: $('offboard-body'),
-      checklist: $('checklist-body'),
+      record: $('record-body'),
+      lookup: $('lookup-body'),
+      checklist: $('record-body'),
       marking: $('marking-body'),
       clues: $('clues-body'),
       endings: $('endings-body'),
       characters: $('characters-body'),
       handover: $('handover-body'),
-      dataCards: $('datacards-body'),
-      camera: $('camera-body')
+      dataCards: $('lookup-body'),
+      camera: $('cam-body')
     };
     let target = bodyMap[activeModal];
     if (!target) {
@@ -4081,6 +4685,7 @@
     openRecordModal,
     openDataCardsModal,
     openChecklistModal,
+    openCh4AuditModal,
     openLookupModal,
     openCameraModal,
     openMarkingModal,
