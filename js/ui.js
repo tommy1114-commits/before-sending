@@ -2744,7 +2744,7 @@
         evidenceHtml: `
           <div class="ch4-kv-list">
             <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Exp. ID' : '實驗編號'}</span><span class="ch4-kv-val"><strong>M-01</strong></span></div>
-            <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Source' : '參考來源'}</span><span class="ch4-kv-val">${isEn ? '〈Thickness Measurement Intro〉Sec. 2 (Public Tutorial)' : '〈厚度量測入門〉第 2 節（遊戲內公開教學）'}</span></div>
+            <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Source' : '參考來源'}</span><span class="ch4-kv-val">${isEn ? 'Thickness Measurement Intro, Sec. 2 (Public Tutorial)' : '〈厚度量測入門〉第 2 節（公開教學資料）'}</span></div>
             <div class="ch4-kv-row"><span class="ch4-kv-key">${isEn ? 'Procedure' : '本次操作'}</span><span class="ch4-kv-val">${isEn ? 'Followed tutorial settings, measured standard coupon 3 times' : '沿用教學條件，對一般測試片量三次'}</span></div>
           </div>
         `,
@@ -2759,7 +2759,7 @@
         detailLabel: isEn ? 'Which source info should be recorded?' : '要留下哪項來源資訊？',
         detailOptions: [
           { value: 'project', label: isEn ? 'Project StarSky' : '星空計畫' },
-          { value: 'tutorial', label: isEn ? '〈Thickness Measurement Intro〉Sec. 2 (with ID M-01)' : '〈厚度量測入門〉第 2 節（含實驗編號 M-01）' },
+          { value: 'tutorial', label: isEn ? 'Thickness Measurement Intro, Sec. 2 (with ID M-01)' : '〈厚度量測入門〉第 2 節（含實驗編號 M-01）' },
           { value: 'export', label: isEn ? 'Run 04 instrument export timestamp' : '第 04 輪的儀器匯出時間' }
         ],
         detailAnswer: 'tutorial',
@@ -2767,7 +2767,7 @@
           ? 'Record the exact public tutorial and section A-Wen followed so successors can verify the steps.'
           : '找出阿文當時依據的教學及章節（含實驗編號 M-01），讓接手的人能比對操作步驟。',
         summary: isEn
-          ? 'Baseline record reproduced from 〈Thickness Measurement Intro〉Sec. 2 (Exp. ID: M-01)'
+          ? 'Baseline record reproduced from Thickness Measurement Intro, Sec. 2 (Exp. ID: M-01)'
           : '依〈厚度量測入門〉第 2 節重做的一般基準紀錄（實驗編號 M-01）',
         feedback: isEn
           ? 'Recorded the public tutorial source and baseline ID (M-01). Anyone can verify which published steps this run followed.'
