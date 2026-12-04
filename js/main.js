@@ -620,6 +620,13 @@
 
     // Scroll active modal window with keyboard ArrowUp/Down, W/S, PageUp/Down
     if (modal) {
+      // Allow Space / Enter to skip email typewriter or advance to Step 2 inside Ch1 Duty PC
+      if (modal === 'pc' && (e.key === ' ' || e.key === 'Enter')) {
+        if (window.BS.UI.handlePcActionKey && window.BS.UI.handlePcActionKey()) {
+          e.preventDefault();
+          return;
+        }
+      }
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
         if (window.BS.UI.scrollActiveModal(-80)) {
           e.preventDefault();

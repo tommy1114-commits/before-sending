@@ -11,6 +11,20 @@
   let onDialogueEnd = null;
   let activeModal = null; // 'pc' | 'poster' | 'camera' | 'clues' | 'endings' | 'handover' | null
   let toastTimer = null;
+  let pcTypingTimer = null;
+  let pcTypingPauseTimer = null;
+  let pcActionKeyHandler = null;
+
+  function clearPcTypingTimer() {
+    if (pcTypingTimer) {
+      clearInterval(pcTypingTimer);
+      pcTypingTimer = null;
+    }
+    if (pcTypingPauseTimer) {
+      clearTimeout(pcTypingPauseTimer);
+      pcTypingPauseTimer = null;
+    }
+  }
 
   function isOverlayOpen() {
     return !!(currentLine || activeModal || !$('title-screen').classList.contains('hidden'));
@@ -264,6 +278,8 @@
       const el = $(id);
       if (el) el.classList.add('hidden');
     });
+    clearPcTypingTimer();
+    pcActionKeyHandler = null;
     activeModal = null;
   }
 
@@ -694,10 +710,114 @@
 
     let selectedPayload = state.clues.meetingVersion ? 'charts_only' : 'full_folder';
     let selectedPerm = state.clues.ndaScope ? 'restricted_7d' : 'public_link';
-    let showNdaRegistry = false;
     let ndaQuizFeedback = '';
 
-    function render() {
+    // Remember whether player has finished watching the Step 1 email typewriter
+    if (typeof state.email._pcEmailTyped !== 'boolean') {
+      state.email._pcEmailTyped = false;
+    }
+
+    // Smart initial step:
+    // - First time: Step 1 (Fast RPG typewriter email reader)
+    // - Returning after verifying both NDA & A-Wen: jump directly to Step 3 (Share & Send)
+    let activeStep = 1;
+    if (state.email._pcEmailTyped && state.clues.ndaScope && state.clues.meetingVersion) {
+      activeStep = 3;
+    }
+
+    // Shared fast-typewriter runner matching RPG character dialogue speed & blip feel
+    function runTypewriterLines(boxEl, items, onDone) {
+      clearPcTypingTimer();
+      let lineIdx = 0;
+      let charIdx = 0;
+      let finished = false;
+      const charsPerTick = isEn ? 2 : 1;
+      const blipEvery = isEn ? 7 : 4;
+
+      const liEls = Array.from(boxEl.querySelectorAll('.pc-tw-item'));
+      const textEls = liEls.map((li) => li.querySelector('.pc-tw-text'));
+
+      function paintCursor(targetEl) {
+        boxEl.querySelectorAll('.pc-tw-cursor').forEach((c) => c.remove());
+        if (targetEl) {
+          const cur = document.createElement('span');
+          cur.className = 'pc-tw-cursor';
+          cur.textContent = '▍';
+          targetEl.appendChild(cur);
+        }
+      }
+
+      function finishAll(playConfirm) {
+        if (finished) return;
+        finished = true;
+        clearPcTypingTimer();
+        boxEl.classList.remove('is-typing');
+        boxEl.querySelectorAll('.pc-tw-cursor').forEach((c) => c.remove());
+        items.forEach((item, idx) => {
+          if (liEls[idx]) liEls[idx].classList.remove('hidden-line');
+          if (textEls[idx]) textEls[idx].innerHTML = item.rich;
+        });
+        if (playConfirm) window.BS.Audio.select();
+        if (onDone) onDone();
+      }
+
+      function startLine(idx) {
+        if (finished) return;
+        if (idx >= items.length) {
+          finishAll(false);
+          return;
+        }
+        lineIdx = idx;
+        charIdx = 0;
+        const li = liEls[idx];
+        const tEl = textEls[idx];
+        if (li) li.classList.remove('hidden-line');
+        if (tEl) tEl.textContent = '';
+
+        const fullPlain = items[idx].plain;
+        pcTypingTimer = setInterval(() => {
+          if (finished || activeModal !== 'pc') {
+            clearPcTypingTimer();
+            return;
+          }
+          charIdx += charsPerTick;
+          if (charIdx >= fullPlain.length) {
+            clearInterval(pcTypingTimer);
+            pcTypingTimer = null;
+            if (tEl) tEl.innerHTML = items[idx].rich;
+            if (idx + 1 < items.length) {
+              paintCursor(tEl);
+              pcTypingPauseTimer = setTimeout(() => {
+                pcTypingPauseTimer = null;
+                startLine(idx + 1);
+              }, 220);
+            } else {
+              finishAll(false);
+            }
+          } else {
+            if (tEl) {
+              tEl.textContent = fullPlain.slice(0, charIdx);
+              paintCursor(tEl);
+            }
+            if (charIdx % blipEvery === 0) {
+              window.BS.Audio.blip();
+            }
+          }
+        }, 22);
+      }
+
+      boxEl.classList.add('is-typing');
+      startLine(0);
+
+      return {
+        isFinished: () => finished,
+        skip: () => finishAll(true)
+      };
+    }
+
+    function render(resetScroll = false) {
+      clearPcTypingTimer();
+      pcActionKeyHandler = null;
       const e = state.email;
       const body = $('pc-body');
       const prevScrollTop = body ? body.scrollTop : 0;
@@ -705,29 +825,55 @@
       // Case 1: Active mis-share needing revocation!
       if (e.misshared && !e.linkRevoked) {
         const isFull = e.sentPayload === 'full_folder';
+        const urgentLines = isEn
+          ? (isFull
+              ? [
+                  { plain: '“Hello Xiao-An, received the link! Opening it up, I noticed that beyond the two figures, there are raw measurement data and process notes.”', rich: '“Hello Xiao-An, received the link! Opening it up, I noticed that beyond the two figures, there are raw measurement data and process notes.”', warn: false },
+                  { plain: '“One of our external subcontractors will join the call shortly—can we forward this link directly to them as well?”', rich: '“One of our external subcontractors will join the call shortly—<strong class="pc-tw-em-warn">can we forward this link directly to them as well?</strong>”', warn: true }
+                ]
+              : [
+                  { plain: '“Hello Xiao-An, received the link! It is so convenient that anyone can open it without logging in!”', rich: '“Hello Xiao-An, received the link! It is so convenient that anyone can open it without logging in!”', warn: false },
+                  { plain: '“Our external subcontractor is joining the call shortly—should I forward the link directly to them?”', rich: '“Our external subcontractor is joining the call shortly—<strong class="pc-tw-em-warn">should I forward the link directly to them?</strong>”', warn: true }
+                ])
+          : (isFull
+              ? [
+                  { plain: '「小安您好，收到連結了！點進去發現裡面除了兩張圖之外，還有原始量測數據和製程筆記。」', rich: '「小安您好，收到連結了！點進去發現裡面除了兩張圖之外，還有原始量測數據和製程筆記。」', warn: false },
+                  { plain: '「我們有一家外部協力廠商等等也會進線，請問這個連結可以直接轉給協力廠商一起看嗎？」', rich: '「我們有一家外部協力廠商等等也會進線，<strong class="pc-tw-em-warn">請問這個連結可以直接轉給協力廠商一起看嗎？</strong>」', warn: true }
+                ]
+              : [
+                  { plain: '「小安您好，收到連結了！這個連結免登入誰都能開好方便喔！」', rich: '「小安您好，收到連結了！這個連結免登入誰都能開好方便喔！」', warn: false },
+                  { plain: '「我們有一家外部協力廠商等等也會進線，我就直接把連結轉給協力廠商一起看囉？」', rich: '「我們有一家外部協力廠商等等也會進線，<strong class="pc-tw-em-warn">我就直接把連結轉給協力廠商一起看囉？</strong>」', warn: true }
+                ]);
+
+        const urgentAlreadyTyped = Boolean(e._pcUrgentTyped);
         body.innerHTML = `
           <div class="pc-card" style="border-color:#d95d4c; background:#fff7f6;">
             <h3 style="color:#9e1f1f;">${isEn ? '🚨 New Email Alert: From Ms. Su, Starlight Tech (Urgent)' : '🚨 新郵件通知：來自 星海科技 蘇小姐（急件）'}</h3>
             <div class="email-meta">${isEn ? `From: su@starlight-tech.example | Time: ${window.BS.State.formatClock(state.timeMinutes)}` : `寄件者：su@starlight-tech.example ｜ 時間：${window.BS.State.formatClock(state.timeMinutes)}`}</div>
-            <div class="email-content urgent">
-              ${
-                isEn
-                  ? (isFull
-                      ? '“Hello Xiao-An, received the link! Opening it up, I noticed that beyond the two figures, there are raw measurement data and process notes.<br>One of our external subcontractors will join the call shortly, <strong>can we forward this link directly to them as well?</strong>”'
-                      : '“Hello Xiao-An, received the link! It is so convenient that anyone can open it without logging in!<br>Our external subcontractor is joining the call shortly, <strong>should I forward the link directly to them?</strong>”')
-                  : (isFull
-                      ? '「小安您好，收到連結了！點進去發現裡面除了兩張圖之外，還有原始量測數據和製程筆記。<br>我們有一家外部協力廠商等等也會進線，<strong>請問這個連結可以直接轉給協力廠商一起看嗎？</strong>」'
-                      : '「小安您好，收到連結了！這個連結免登入誰都能開好方便喔！<br>我們有一家外部協力廠商等等也會進線，<strong>我就直接把連結轉給協力廠商一起看囉？</strong>」')
-              }
+            <div class="pc-typewriter-box urgent" id="pc-urgent-tw-box">
+              <ul class="pc-tw-list">
+                ${urgentLines
+                  .map(
+                    (ln, i) => `
+                  <li class="pc-tw-item ${ln.warn ? 'warn-line' : ''} ${!urgentAlreadyTyped && i > 0 ? 'hidden-line' : ''}">
+                    <span class="pc-tw-dot">•</span>
+                    <span class="pc-tw-text">${urgentAlreadyTyped ? ln.rich : ''}</span>
+                  </li>
+                `
+                  )
+                  .join('')}
+              </ul>
             </div>
-            <p style="margin:6px 0; font-size:13px;">
-              <strong>${isEn ? 'Current Cloud Share Status:' : '目前雲端分享狀態：'}</strong>
-              <span class="file-tag secret">${e.sentPermission === 'public_link' ? (isEn ? '⚠ Anyone with link can access (Public link active)' : '⚠ 持連結者皆可存取（公開連結啟用中）') : (isEn ? '⚠ Files exceeding authorized scope shared' : '⚠ 超出授權範圍之檔案分享中')}</span><br>
-              ${isEn ? 'Files Included: ' : '涵蓋檔案：'}${isFull ? (isEn ? 'StarSky_TestData full folder (contains RAW data & unreviewed process notes)' : 'StarSky_TestData 全資料夾（含 RAW 原始數據與未審製程筆記）') : (isEn ? 'StarSky_Meeting_Summary_Figs_v2 (access unrestricted)' : 'StarSky_會議用摘要圖_v2（但連結未限制存取對象）')}
-            </p>
-            <div class="pc-actions">
-              <button class="pixel-btn danger" id="pc-revoke-btn" type="button">${isEn ? '🔒 Revoke / Restrict Link Access Now' : '🔒 立即停用／限制連結存取'}</button>
-              <button class="pixel-btn" id="pc-later-btn" type="button">${isEn ? 'Close Window for Now' : '先關閉視窗'}</button>
+            <div class="pc-step1-after ${urgentAlreadyTyped ? '' : 'hidden'}" id="pc-urgent-after">
+              <p style="margin:6px 0; font-size:13px;">
+                <strong>${isEn ? 'Current Cloud Share Status:' : '目前雲端分享狀態：'}</strong>
+                <span class="file-tag secret">${e.sentPermission === 'public_link' ? (isEn ? '⚠ Anyone with link can access (Public link active)' : '⚠ 持連結者皆可存取（公開連結啟用中）') : (isEn ? '⚠ Files exceeding authorized scope shared' : '⚠ 超出授權範圍之檔案分享中')}</span><br>
+                ${isEn ? 'Files Included: ' : '涵蓋檔案：'}${isFull ? (isEn ? 'StarSky_TestData full folder (contains RAW data & unreviewed process notes)' : 'StarSky_TestData 全資料夾（含 RAW 原始數據與未審製程筆記）') : (isEn ? 'StarSky_Meeting_Summary_Figs_v2 (access unrestricted)' : 'StarSky_會議用摘要圖_v2（但連結未限制存取對象）')}
+              </p>
+              <div class="pc-actions">
+                <button class="pixel-btn danger" id="pc-revoke-btn" type="button">${isEn ? '🔒 Revoke / Restrict Link Access Now' : '🔒 立即停用／限制連結存取'}</button>
+                <button class="pixel-btn" id="pc-later-btn" type="button">${isEn ? 'Close Window for Now' : '先關閉視窗'}</button>
+              </div>
             </div>
           </div>
         `;
@@ -740,6 +886,27 @@
           window.BS.Audio.cancel();
           closeAllModals();
         };
+        if (!urgentAlreadyTyped) {
+          const twBox = $('pc-urgent-tw-box');
+          const afterBox = $('pc-urgent-after');
+          const runner = runTypewriterLines(twBox, urgentLines, () => {
+            e._pcUrgentTyped = true;
+            if (afterBox) {
+              afterBox.classList.remove('hidden');
+              afterBox.classList.add('just-revealed');
+            }
+          });
+          twBox.onclick = () => {
+            if (!runner.isFinished()) runner.skip();
+          };
+          pcActionKeyHandler = () => {
+            if (!runner.isFinished()) {
+              runner.skip();
+              return true;
+            }
+            return false;
+          };
+        }
         return;
       }
 
@@ -793,11 +960,268 @@
         return;
       }
 
-      // Case 3A: Interactive NDA Signing Registry & Verification Check
-      if (showNdaRegistry) {
+      // Helper: Top 3-Step Interactive Wizard Bar
+      const emailDone = Boolean(e._pcEmailTyped);
+      const ndaDone = Boolean(state.clues.ndaScope);
+      const stepBarHtml = `
+        <div class="pc-wizard-bar" role="tablist" aria-label="${isEn ? 'Duty PC Workflow Steps' : '值班電腦操作步驟'}">
+          <button type="button" role="tab" aria-selected="${activeStep === 1}" class="pc-wizard-step ${activeStep === 1 ? 'active' : ''} ${emailDone ? 'done' : ''}" data-pc-step="1">
+            ${emailDone ? '✓ ' : '1. '}${isEn ? 'Read Email' : '閱讀來信'}
+          </button>
+          <button type="button" role="tab" aria-selected="${activeStep === 2}" class="pc-wizard-step ${activeStep === 2 ? 'active' : ''} ${ndaDone ? 'done' : ''}" data-pc-step="2" ${!emailDone ? 'disabled' : ''}>
+            ${ndaDone ? '✓ ' : '2. '}${isEn ? 'NDA Check' : 'NDA 查核'}
+          </button>
+          <button type="button" role="tab" aria-selected="${activeStep === 3}" class="pc-wizard-step ${activeStep === 3 ? 'active' : ''}" data-pc-step="3" ${!emailDone ? 'disabled' : ''}>
+            3. ${isEn ? 'Share & Send' : '分享與寄出'}
+          </button>
+        </div>
+      `;
+
+      function bindStepBar() {
+        body.querySelectorAll('[data-pc-step]').forEach((btn) => {
+          btn.onclick = () => {
+            const targetStep = Number(btn.getAttribute('data-pc-step'));
+            if (!targetStep || targetStep === activeStep || btn.disabled) return;
+            window.BS.Audio.select();
+            activeStep = targetStep;
+            ndaQuizFeedback = '';
+            render(true);
+          };
+        });
+      }
+
+      // ===== STEP 1: Fast RPG Typewriter Email Reader =====
+      if (activeStep === 1) {
+        const emailLines = isEn
+          ? [
+              {
+                plain: '“Hello Xiao-An, our StarSky Project progress meeting starts at 4:00 PM!”',
+                rich: '“Hello Xiao-An, our <strong>StarSky Project progress meeting</strong> starts at <strong>4:00 PM</strong>!”',
+                warn: false
+              },
+              {
+                plain: '“Could you share a cloud link to the entire StarSky_TestData folder with me right away?”',
+                rich: '“Could you share a cloud link to the <strong class="pc-tw-em-warn">entire StarSky_TestData folder</strong> with me right away?”',
+                warn: true
+              },
+              {
+                plain: '“We only need to view the two result figures during the meeting—thank you!”',
+                rich: '“We only need to view the <strong>two result figures</strong> during the meeting—thank you!”',
+                warn: false
+              }
+            ]
+          : [
+              {
+                plain: '「小安您好，下午 4:00 就要開星空計畫進度會議了！」',
+                rich: '「小安您好，下午 <strong>4:00</strong> 就要開<strong>星空計畫進度會議</strong>了！」',
+                warn: false
+              },
+              {
+                plain: '「麻煩把 StarSky_TestData 整個測試資料夾設成雲端連結寄給我，」',
+                rich: '「麻煩把 <strong class="pc-tw-em-warn">StarSky_TestData 整個測試資料夾</strong>設成雲端連結寄給我，」',
+                warn: true
+              },
+              {
+                plain: '「我們開會只需要看裡面的兩張結果圖，謝謝！」',
+                rich: '「我們開會只需要看裡面的 <strong>兩張結果圖</strong>，謝謝！」',
+                warn: false
+              }
+            ];
+
+        const alreadyTyped = Boolean(e._pcEmailTyped);
+        const listItemsHtml = emailLines
+          .map(
+            (ln, i) => `
+              <li class="pc-tw-item ${ln.warn ? 'warn-line' : ''} ${!alreadyTyped && i > 0 ? 'hidden-line' : ''}">
+                <span class="pc-tw-dot">•</span>
+                <span class="pc-tw-text">${alreadyTyped ? ln.rich : ''}</span>
+              </li>
+            `
+          )
+          .join('');
+
         body.innerHTML = `
+          ${stepBarHtml}
+          <div class="pc-card">
+            <div class="pc-email-head-row">
+              <h3 style="margin:0;">${isEn ? '✉ Partner Email (4:00 PM Meeting Urgent)' : '✉ 合作方來信（四點會議急件）'}</h3>
+              <button type="button" class="pc-skip-btn" id="btn-pc-tw-ctrl">
+                ${alreadyTyped ? (isEn ? '↻ Replay Typing' : '↻ 重播打字') : (isEn ? '⏩ Show All' : '⏩ 立即顯示全部')}
+              </button>
+            </div>
+            <div class="email-meta">${isEn ? 'From: Ms. Su, Starlight Tech | Subject: StarSky Project 16:00 Meeting Materials' : '寄件者：星海科技 蘇小姐 ｜ 主旨：星空計畫 16:00 會議資料'}</div>
+
+            <div class="pc-typewriter-box ${alreadyTyped ? '' : 'is-typing'}" id="pc-email-tw-box">
+              <ul class="pc-tw-list">
+                ${listItemsHtml}
+              </ul>
+              <div class="pc-tw-footer-hint ${alreadyTyped ? 'ready' : ''}" id="pc-tw-footer-hint">
+                ${
+                  alreadyTyped
+                    ? `<span>${isEn ? '✓ Email read — review the attachment below, then proceed to Step 2' : '✓ 來信閱讀完畢 — 檢視下方資料夾內容後，按鍵進入步驟二'}</span><span class="pc-tw-next-arrow">▼</span>`
+                    : `<span>${isEn ? '⌨ Reading incoming email… (Click or press Space to finish)' : '⌨ 正在顯示來信內容…（點擊信件或按 空白鍵 立即顯示）'}</span>`
+                }
+              </div>
+            </div>
+
+            <div class="pc-step1-after ${alreadyTyped ? '' : 'hidden'}" id="pc-step1-after">
+              <div class="pc-folder-reveal">
+                <div style="font-size:12.5px;font-weight:800;color:#27344a;margin-bottom:6px;">
+                  📂 ${isEn ? 'StarSky_TestData Folder Contents (4 files):' : 'StarSky_TestData 資料夾內共有 4 個檔案：'}
+                </div>
+                <div class="file-list">
+                  <div class="file-item"><span>${isEn ? '01_Meeting_Summary_FigA.png / 02_Summary_FigB.png' : '01_會議摘要圖A.png / 02_摘要圖B.png'}</span><span class="file-tag safe">${state.clues.meetingVersion ? (isEn ? 'Approved Version' : '已核准版本') : (isEn ? 'Pending Verification' : '待確認版本')}</span></div>
+                  <div class="file-item"><span>${isEn ? '03_Raw_Measurements_RAW.csv' : '03_原始量測數據_RAW.csv'}</span><span class="file-tag secret">${isEn ? 'Internal Confidential' : '內部機密'}</span></div>
+                  <div class="file-item"><span>${isEn ? '04_Process_Notes_Draft.md' : '04_製程筆記_草稿.md'}</span><span class="file-tag unverified">${isEn ? 'Unapproved for External' : '未審核對外'}</span></div>
+                </div>
+
+                <div class="pc-status-chips" style="margin-top:10px; margin-bottom:2px;">
+                  <span class="pc-status-chip ${ndaDone ? 'ok' : 'warn'}">
+                    ${ndaDone ? (isEn ? '✅ NDA: Active NDA-CS-2026' : '✅ NDA 查核：有效 NDA-CS-2026') : (isEn ? '⚠ NDA: Not yet verified' : '⚠ NDA 查核：尚未確認')}
+                  </span>
+                  <span class="pc-status-chip ${state.clues.meetingVersion ? 'ok' : 'warn'}">
+                    ${state.clues.meetingVersion ? (isEn ? '✅ Version: Confirmed with A-Wen' : '✅ 核准版本：已向阿文確認兩張圖') : (isEn ? '⚠ Version: Ask A-Wen in 2F Lab' : '⚠ 核准版本：尚未問過實驗區阿文')}
+                  </span>
+                </div>
+                ${e.usedHoldingReply ? `<div style="font-size:12px;color:#1d6b58;margin-top:6px;">${isEn ? '✅ You replied "Verifying NDA and approved version"; Ms. Su acknowledged.' : '✅ 你已先回覆「正在確認 NDA 與核准版本」，蘇小姐表示沒問題。'}</div>` : ''}
+              </div>
+
+              <div class="pc-actions" style="margin-top:12px;">
+                ${
+                  !ndaDone
+                    ? `<button class="pixel-btn primary" id="btn-pc-goto-nda" type="button">📑 ${isEn ? 'Step 2: Check Lab NDA Registry ▶' : '前往步驟二：查核 NDA 合約清單 ▶'}</button>`
+                    : `<button class="pixel-btn primary" id="btn-pc-goto-share" type="button">🔗 ${isEn ? 'Step 3: Configure Share & Send ▶' : '前往步驟三：設定分享檔案與權限 ▶'}</button>`
+                }
+                ${
+                  !e.usedHoldingReply && (!state.clues.meetingVersion || !ndaDone)
+                    ? `<button class="pixel-btn warn" id="pc-hold-btn" type="button">⏳ ${isEn ? 'Reply "Verifying now"' : '先回覆「正在確認中」'}</button>`
+                    : ''
+                }
+              </div>
+            </div>
+          </div>
+        `;
+
+        bindStepBar();
+
+        function bindPostTypingActions() {
+          pcActionKeyHandler = () => {
+            const focused = document.activeElement;
+            if (focused && focused.tagName === 'BUTTON' && focused.id !== 'btn-pc-goto-nda' && focused.id !== 'btn-pc-goto-share') {
+              return false;
+            }
+            const primaryNext = $('btn-pc-goto-nda') || $('btn-pc-goto-share');
+            if (primaryNext) {
+              primaryNext.click();
+              return true;
+            }
+            return false;
+          };
+        }
+
+        if ($('btn-pc-goto-nda')) {
+          $('btn-pc-goto-nda').onclick = () => {
+            window.BS.Audio.confirm();
+            activeStep = 2;
+            ndaQuizFeedback = '';
+            render(true);
+          };
+        }
+        if ($('btn-pc-goto-share')) {
+          $('btn-pc-goto-share').onclick = () => {
+            window.BS.Audio.select();
+            activeStep = 3;
+            render(true);
+          };
+        }
+        if ($('pc-hold-btn')) {
+          $('pc-hold-btn').onclick = () => {
+            window.BS.Audio.confirm();
+            closeAllModals();
+            callbacks.onHoldingReply();
+          };
+        }
+        if ($('pc-cancel-btn')) {
+          $('pc-cancel-btn').onclick = () => {
+            window.BS.Audio.cancel();
+            closeAllModals();
+          };
+        }
+
+        const ctrlBtn = $('btn-pc-tw-ctrl');
+        const twBox = $('pc-email-tw-box');
+        const afterBox = $('pc-step1-after');
+        const footerHint = $('pc-tw-footer-hint');
+
+        if (!alreadyTyped) {
+          const runner = runTypewriterLines(twBox, emailLines, () => {
+            e._pcEmailTyped = true;
+            // Unlock step 2 & 3 tabs and mark step 1 done
+            const tab1 = body.querySelector('[data-pc-step="1"]');
+            if (tab1) {
+              tab1.classList.add('done');
+              tab1.textContent = `✓ ${isEn ? 'Read Email' : '閱讀來信'}`;
+            }
+            body.querySelectorAll('[data-pc-step="2"], [data-pc-step="3"]').forEach((tab) => {
+              tab.disabled = false;
+            });
+            if (ctrlBtn) {
+              ctrlBtn.textContent = isEn ? '↻ Replay Typing' : '↻ 重播打字';
+              ctrlBtn.onclick = () => {
+                window.BS.Audio.select();
+                e._pcEmailTyped = false;
+                render(true);
+              };
+            }
+            if (footerHint) {
+              footerHint.classList.add('ready');
+              footerHint.innerHTML = `<span>${isEn ? '✓ Email read — review the attachment below, then proceed to Step 2' : '✓ 來信閱讀完畢 — 檢視下方資料夾內容後，按鍵進入步驟二'}</span><span class="pc-tw-next-arrow">▼</span>`;
+            }
+            if (afterBox) {
+              afterBox.classList.remove('hidden');
+              afterBox.classList.add('just-revealed');
+            }
+            bindPostTypingActions();
+          });
+
+          if (twBox) {
+            twBox.onclick = () => {
+              if (!runner.isFinished()) runner.skip();
+            };
+          }
+          if (ctrlBtn) {
+            ctrlBtn.onclick = () => {
+              if (!runner.isFinished()) runner.skip();
+            };
+          }
+          pcActionKeyHandler = () => {
+            if (!runner.isFinished()) {
+              runner.skip();
+              return true;
+            }
+            return false;
+          };
+        } else {
+          if (ctrlBtn) {
+            ctrlBtn.onclick = () => {
+              window.BS.Audio.select();
+              e._pcEmailTyped = false;
+              render(true);
+            };
+          }
+          bindPostTypingActions();
+        }
+
+        if (body) body.scrollTop = resetScroll ? 0 : prevScrollTop;
+        return;
+      }
+
+      // ===== STEP 2: Interactive NDA Signing Registry & Verification Check =====
+      if (activeStep === 2) {
+        body.innerHTML = `
+          ${stepBarHtml}
           <div class="pc-card" style="margin-bottom:10px;">
-            <h3>${isEn ? '📑 External Partner Non-Disclosure Agreement (NDA) Registry' : '📑 實驗室外部合作 NDA（保密協議）簽署清單'}</h3>
+            <h3>${isEn ? '📑 External Partner Non-Disclosure Agreement (NDA) Registry' : '📑 步驟二：實驗室外部合作 NDA（保密協議）簽署清單'}</h3>
             <p style="margin:0 0 8px; font-size:12.5px; color:#4b576d;">
               ${isEn ? 'Before sharing research data with external partners, verify whether an NDA is <strong>signed, currently valid, and its covered parties and data scope</strong>.' : '與外部廠商交流研究資料前，請先確認對方<strong>是否已簽署 NDA、是否仍在效期內，以及涵蓋的對象與資料範圍</strong>。'}
             </p>
@@ -858,9 +1282,17 @@
           </div>
 
           <div class="pc-actions">
-            <button class="pixel-btn" id="btn-nda-back" type="button">${isEn ? '← Back to Email & Share Settings' : '← 返回郵件與分享設定'}</button>
+            <button class="pixel-btn" id="btn-nda-back-email" type="button">${isEn ? '← Back to Email' : '← 返回來信'}</button>
+            ${
+              state.clues.ndaScope && !state.clues.meetingVersion
+                ? `<button class="pixel-btn warn" id="btn-nda-ask-awen" type="button">${isEn ? '🔍 Close PC & Ask A-Wen for 2 Figures' : '🔍 關閉電腦，去問阿文兩張核准圖'}</button>`
+                : ''
+            }
+            <button class="pixel-btn ${state.clues.ndaScope ? 'primary' : ''}" id="btn-nda-next-share" type="button">${isEn ? 'Step 3: Share & Send ▶' : '前往步驟三：分享與寄出 ▶'}</button>
           </div>
         `;
+
+        bindStepBar();
 
         if ($('nda-opt-ok')) {
           $('nda-opt-ok').onclick = () => {
@@ -868,33 +1300,45 @@
             ndaQuizFeedback = '';
             selectedPerm = 'restricted_7d';
             if (callbacks.onVerifyNda) callbacks.onVerifyNda();
-            showNdaRegistry = false;
-            render();
+            render(false);
           };
           $('nda-opt-over').onclick = () => {
             window.BS.Audio.alert();
             ndaQuizFeedback = isEn
               ? '⚠ Incorrect! Signing an NDA does not mean all data can be shared. NDA-CS-2026 only covers "Meeting Summary Charts" for "Ms. Su", excluding raw data, process notes, and subcontractors!'
               : '⚠ 不對喔！有簽 NDA 不代表全部資料都能給。NDA-CS-2026 僅涵蓋「會議用摘要圖表」給「蘇小姐」，不含原始量測數據、製程筆記與協力廠商！';
-            render();
+            render(false);
           };
           $('nda-opt-expired').onclick = () => {
             window.BS.Audio.alert();
             ndaQuizFeedback = isEn
               ? '⚠ Wrong partner! "FarVoyage Precision (NDA-YH-2024)" is expired. Starlight Tech\'s NDA-CS-2026 is valid until 2027/12/31, so it is still active.'
               : '⚠ 看錯廠商囉！已到期的是「遠航精密（NDA-YH-2024）」，星海科技的 NDA-CS-2026 效期至 2027/12/31，仍在有效期間內。';
-            render();
+            render(false);
           };
         }
-        $('btn-nda-back').onclick = () => {
+        $('btn-nda-back-email').onclick = () => {
           window.BS.Audio.select();
-          showNdaRegistry = false;
-          render();
+          activeStep = 1;
+          render(true);
         };
+        if ($('btn-nda-ask-awen')) {
+          $('btn-nda-ask-awen').onclick = () => {
+            window.BS.Audio.confirm();
+            closeAllModals();
+          };
+        }
+        $('btn-nda-next-share').onclick = () => {
+          window.BS.Audio.select();
+          activeStep = 3;
+          render(true);
+        };
+
+        if (body) body.scrollTop = resetScroll ? 0 : prevScrollTop;
         return;
       }
 
-      // Case 3: Normal Compose & Share Panel
+      // ===== STEP 3: Focused File Scope, Permissions & Live Recipient Preview =====
       const isPublic = selectedPerm === 'public_link';
       const isFull = selectedPayload === 'full_folder';
       const missingNda = !state.clues.ndaScope;
@@ -915,95 +1359,66 @@
           : `<strong>👁 收件人視角預覽：</strong>僅蘇小姐可開啟，但資料夾仍包含超出會議需求的 <code>原始量測數據</code> 與 <code>未審製程筆記</code>！`;
       } else if (missingNda) {
         previewHtml = isEn
-          ? `<strong>👁 Recipient Perspective Preview:</strong> Scope is limited to 2 meeting figures for Ms. Su, but <strong>you have not verified if Starlight Tech has an active NDA</strong>! Please check "📑 Check Lab NDA Registry" above or ask Lead.`
-          : `<strong>👁 收件人視角預覽：</strong>檔案已限縮為 2 張會議圖且指定蘇小姐，但<strong>尚未確認星海科技是否已簽署有效 NDA</strong>！請先按上方「📑 查詢 NDA 合約清單」或詢問阿明組長。`;
+          ? `<strong>👁 Recipient Perspective Preview:</strong> Scope is limited to 2 meeting figures for Ms. Su, but <strong>you have not verified if Starlight Tech has an active NDA</strong>! Please switch to Step 2 "NDA Check" above or ask Lead.`
+          : `<strong>👁 收件人視角預覽：</strong>檔案已限縮為 2 張會議圖且指定蘇小姐，但<strong>尚未確認星海科技是否已簽署有效 NDA</strong>！請先點上方「2. NDA 查核」或詢問阿明組長。`;
       } else {
         previewHtml = isEn
           ? `<strong>👁 Recipient Perspective Preview:</strong> Active NDA-CS-2026 confirmed; only Ms. Su can read-only view <strong>2 approved meeting figures</strong>${selectedPerm === 'restricted_7d' ? ', automatically expiring in 7 days' : ' (no expiration set)'}.`
           : `<strong>👁 收件人視角預覽：</strong>已確認有效 NDA-CS-2026；僅星海科技蘇小姐可唯讀檢視 <strong>2 張已核准會議圖</strong>${selectedPerm === 'restricted_7d' ? '，且 7 天後自動失效' : '（未設定到期日）'}。`;
       }
 
-      const ndaStatusBar = state.clues.ndaScope
-        ? `<div class="inline-ok-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <span>${isEn ? '<strong>✅ NDA Check Passed:</strong> Starlight Tech signed active <code>NDA-CS-2026</code> (Ms. Su only | Meeting figures only; no raw data or subcontractors)' : '<strong>✅ NDA 簽署查核通過：</strong>星海科技已簽署有效 <code>NDA-CS-2026</code>（限蘇小姐｜僅會議摘要圖，不含原始數據與協力廠商）'}</span>
-            <button class="pixel-btn" id="btn-open-nda-list" type="button" style="padding:4px 10px; font-size:12px;">${isEn ? '📑 View NDA Registry' : '📑 檢視 NDA 清單'}</button>
-          </div>`
-        : `<div class="inline-warning-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <span>${isEn ? '<strong>❓ Step 0 — NDA Verification:</strong> Have not verified if Starlight Tech has an active Non-Disclosure Agreement (NDA) and its scope!' : '<strong>❓ 步驟 0 — NDA 簽署查核：</strong>尚未確認「星海科技」是否已簽署有效 NDA（保密協議）與適用範圍！'}</span>
-            <button class="pixel-btn warn" id="btn-open-nda-list" type="button" style="padding:5px 10px; font-size:12px;">${isEn ? '📑 Check Lab NDA Registry' : '📑 查詢實驗室 NDA 合約清單'}</button>
-          </div>`;
-
       body.innerHTML = `
-        ${ndaStatusBar}
-        <div class="pc-scroll-hint-bar" id="pc-scroll-hint-top" role="button" tabindex="0">
-          <span class="scroll-arrow">⬇</span>
-          <span>${isEn ? 'Scroll down below to configure share settings & send' : '請往下捲動以設定分享範圍、權限與寄出'}</span>
-          <span class="scroll-arrow">⬇</span>
+        ${stepBarHtml}
+        <div class="pc-status-chips">
+          <span class="pc-status-chip ${ndaDone ? 'ok' : 'warn'}">
+            ${ndaDone ? (isEn ? '✅ NDA-CS-2026 Verified' : '✅ NDA-CS-2026 已確認') : (isEn ? '⚠ NDA Unverified' : '⚠ NDA 尚未確認')}
+          </span>
+          <span class="pc-status-chip ${state.clues.meetingVersion ? 'ok' : 'warn'}">
+            ${state.clues.meetingVersion ? (isEn ? '✅ 2 Approved Figures Ready' : '✅ 已解鎖核准兩張圖') : (isEn ? '🔒 Ask A-Wen for 2 Figures' : '🔒 尚未找阿文確認兩張圖')}
+          </span>
+          ${
+            !ndaDone
+              ? `<button class="pixel-btn warn" id="btn-open-nda-list" type="button" style="padding:3px 9px; font-size:11.5px;">📑 ${isEn ? 'Go to NDA Check' : '去查核 NDA'}</button>`
+              : ''
+          }
         </div>
-        <div class="pc-grid">
-          <div class="pc-card">
-            <h3>${isEn ? '✉ Partner Email (4:00 PM Meeting Urgent)' : '✉ 合作方來信（四點會議急件）'}</h3>
-            <div class="email-meta">${isEn ? 'From: Ms. Su, Starlight Tech | Subject: StarSky Project 16:00 Meeting Materials' : '寄件者：星海科技 蘇小姐 ｜ 主旨：星空計畫 16:00 會議資料'}</div>
-            <div class="email-content">
-              ${isEn ? '“Hello Xiao-An, our progress meeting is at 4:00 PM! Please share a link for the entire <strong>StarSky_TestData folder</strong>. We only need to view the <strong>two result figures</strong> for the meeting, thanks!”' : '「小安您好，四點就要開進度會議了！麻煩把 <strong>StarSky_TestData 整個測試資料夾</strong>設成連結寄給我，我們開會只需要看裡面<strong>兩張結果圖</strong>，謝謝！」'}
-            </div>
-            ${e.usedHoldingReply ? `<div style="font-size:12px;color:#1d6b58;margin-bottom:6px;">${isEn ? '✅ You replied "Verifying NDA and approved version"; Ms. Su acknowledged.' : '✅ 你已先回覆「正在確認 NDA 與核准版本」，蘇小姐表示沒問題。'}</div>` : ''}
-            <div style="font-size:12px;font-weight:700;color:#39465e;margin-bottom:4px;">${isEn ? '📂 StarSky_TestData Folder Contents:' : '📂 StarSky_TestData 資料夾內容：'}</div>
-            <div class="file-list">
-              <div class="file-item"><span>${isEn ? '01_Meeting_Summary_FigA.png / 02_Summary_FigB.png' : '01_會議摘要圖A.png / 02_摘要圖B.png'}</span><span class="file-tag safe">${state.clues.meetingVersion ? (isEn ? 'Approved Version' : '已核准版本') : (isEn ? 'Pending Verification' : '待確認版本')}</span></div>
-              <div class="file-item"><span>${isEn ? '03_Raw_Measurements_RAW.csv' : '03_原始量測數據_RAW.csv'}</span><span class="file-tag secret">${isEn ? 'Internal Confidential' : '內部機密'}</span></div>
-              <div class="file-item"><span>${isEn ? '04_Process_Notes_Draft.md' : '04_製程筆記_草稿.md'}</span><span class="file-tag unverified">${isEn ? 'Unapproved for External' : '未審核對外'}</span></div>
-            </div>
-            <div style="font-size:12px;color:#525f75;margin-top:6px;">
-              <strong>${isEn ? 'Verification Status:' : '核對狀態：'}</strong><br>
-              • ${isEn ? 'NDA Status: ' : 'NDA 簽署：'}${state.clues.ndaScope ? `<span style="color:#1b6e44;font-weight:700;">${isEn ? '✅ Active NDA-CS-2026 verified' : '✅ 已確認有效 NDA-CS-2026'}</span>` : `<span style="color:#9a5b13;">${isEn ? 'Unverified (Check registry above or ask Lead)' : '尚未確認（點上方查詢清單或問阿明組長）'}</span>`}<br>
-              • ${isEn ? 'Approved Version: ' : '核准版本：'}${state.clues.meetingVersion ? `<span style="color:#1b6e44;font-weight:700;">${isEn ? '✅ Confirmed with A-Wen (Found 2 meeting figures)' : '✅ 已問過阿文（找到會議用兩張圖）'}</span>` : `<span style="color:#9a5b13;">${isEn ? 'Unconfirmed (Ask colleague A-Wen in lab)' : '尚未確認（可到實驗區問同事阿文）'}</span>`}
+
+        <div class="pc-card" id="pc-settings-card">
+          <h3>${isEn ? '🔗 Step 3: File Scope & Access Settings' : '🔗 步驟三：設定分享檔案與權限'}</h3>
+          <div class="share-option-group">
+            <label class="group-title">${isEn ? '1. Select Content to Share' : '1. 選擇要分享的內容'}</label>
+            <div class="radio-row">
+              <label class="radio-pill ${selectedPayload === 'full_folder' ? 'active' : ''}">
+                <input type="radio" name="pc-payload" value="full_folder" ${selectedPayload === 'full_folder' ? 'checked' : ''}>
+                <span><strong>${isEn ? 'Entire StarSky_TestData folder' : '整個 StarSky_TestData 資料夾'}</strong>${isEn ? ' (4 files)' : '（含 4 個檔案）'}</span>
+              </label>
+              <label class="radio-pill ${!state.clues.meetingVersion ? 'locked' : selectedPayload === 'charts_only' ? 'active' : ''}">
+                <input type="radio" name="pc-payload" value="charts_only" ${!state.clues.meetingVersion ? 'disabled' : ''} ${selectedPayload === 'charts_only' ? 'checked' : ''}>
+                <span><strong>${isEn ? '2 Meeting Figures only (Fig A & Fig B)' : '僅會議用兩張圖（圖A、圖B）'}</strong>${state.clues.meetingVersion ? (isEn ? ' — A-Wen verified approved version' : ' — 阿文已整理核准版') : (isEn ? ' (🔒 Ask colleague A-Wen in lab first)' : '（🔒 先問實驗區同事阿文才能找到）')}</span>
+              </label>
             </div>
           </div>
 
-          <div class="pc-scroll-divider" id="pc-scroll-divider" role="button" tabindex="0">
-            <span class="scroll-arrow">▼</span>
-            <span>${isEn ? 'Step 2: Configure Share Scope & Access Settings Below' : '步驟二：請在下方設定檔案分享範圍與權限'}</span>
-            <span class="scroll-arrow">▼</span>
+          <div class="share-option-group">
+            <label class="group-title">${isEn ? '2. Link Access Permission & Expiration' : '2. 連結存取權限與期限'}</label>
+            <div class="radio-row">
+              <label class="radio-pill ${selectedPerm === 'public_link' ? 'active' : ''}">
+                <input type="radio" name="pc-perm" value="public_link" ${selectedPerm === 'public_link' ? 'checked' : ''}>
+                <span><strong>${isEn ? 'Anyone with link can access' : '持連結者皆可存取'}</strong>${isEn ? ' (Fastest, no login)' : '（最快速，免登入）'}</span>
+              </label>
+              <label class="radio-pill ${selectedPerm === 'restricted_noexp' ? 'active' : ''}">
+                <input type="radio" name="pc-perm" value="restricted_noexp" ${selectedPerm === 'restricted_noexp' ? 'checked' : ''}>
+                <span><strong>${isEn ? 'Designated recipient (Ms. Su) Read-only' : '指定收件人（蘇小姐）唯讀'}</strong>${isEn ? ' · No expiration' : '・不設期限'}</span>
+              </label>
+              <label class="radio-pill ${selectedPerm === 'restricted_7d' ? 'active' : ''}">
+                <input type="radio" name="pc-perm" value="restricted_7d" ${selectedPerm === 'restricted_7d' ? 'checked' : ''}>
+                <span><strong>${isEn ? 'Designated recipient (Ms. Su) Read-only' : '指定收件人（蘇小姐）唯讀'}</strong>${isEn ? ' · 7-day auto-expire' : '・7 天自動到期'}</span>
+              </label>
+            </div>
           </div>
 
-          <div class="pc-card" id="pc-settings-card">
-            <h3>${isEn ? '🔗 File Scope & Access Settings' : '🔗 設定分享檔案與權限'}</h3>
-            <div class="share-option-group">
-              <label class="group-title">${isEn ? '1. Select Content to Share' : '1. 選擇要分享的內容'}</label>
-              <div class="radio-row">
-                <label class="radio-pill ${selectedPayload === 'full_folder' ? 'active' : ''}">
-                  <input type="radio" name="pc-payload" value="full_folder" ${selectedPayload === 'full_folder' ? 'checked' : ''}>
-                  <span><strong>${isEn ? 'Entire StarSky_TestData folder' : '整個 StarSky_TestData 資料夾'}</strong>${isEn ? ' (4 files)' : '（含 4 個檔案）'}</span>
-                </label>
-                <label class="radio-pill ${!state.clues.meetingVersion ? 'locked' : selectedPayload === 'charts_only' ? 'active' : ''}">
-                  <input type="radio" name="pc-payload" value="charts_only" ${!state.clues.meetingVersion ? 'disabled' : ''} ${selectedPayload === 'charts_only' ? 'checked' : ''}>
-                  <span><strong>${isEn ? '2 Meeting Figures only (Fig A & Fig B)' : '僅會議用兩張圖（圖A、圖B）'}</strong>${state.clues.meetingVersion ? (isEn ? ' — A-Wen verified approved version' : ' — 阿文已整理核准版') : (isEn ? ' (🔒 Ask colleague A-Wen in lab first)' : '（🔒 先問實驗區同事阿文才能找到）')}</span>
-                </label>
-              </div>
-            </div>
-
-            <div class="share-option-group">
-              <label class="group-title">${isEn ? '2. Link Access Permission & Expiration' : '2. 連結存取權限與期限'}</label>
-              <div class="radio-row">
-                <label class="radio-pill ${selectedPerm === 'public_link' ? 'active' : ''}">
-                  <input type="radio" name="pc-perm" value="public_link" ${selectedPerm === 'public_link' ? 'checked' : ''}>
-                  <span><strong>${isEn ? 'Anyone with link can access' : '持連結者皆可存取'}</strong>${isEn ? ' (Fastest, no login)' : '（最快速，免登入）'}</span>
-                </label>
-                <label class="radio-pill ${selectedPerm === 'restricted_noexp' ? 'active' : ''}">
-                  <input type="radio" name="pc-perm" value="restricted_noexp" ${selectedPerm === 'restricted_noexp' ? 'checked' : ''}>
-                  <span><strong>${isEn ? 'Designated recipient (Ms. Su) Read-only' : '指定收件人（蘇小姐）唯讀'}</strong>${isEn ? ' · No expiration' : '・不設期限'}</span>
-                </label>
-                <label class="radio-pill ${selectedPerm === 'restricted_7d' ? 'active' : ''}">
-                  <input type="radio" name="pc-perm" value="restricted_7d" ${selectedPerm === 'restricted_7d' ? 'checked' : ''}>
-                  <span><strong>${isEn ? 'Designated recipient (Ms. Su) Read-only' : '指定收件人（蘇小姐）唯讀'}</strong>${isEn ? ' · 7-day auto-expire' : '・7 天自動到期'}</span>
-                </label>
-              </div>
-            </div>
-
-            <div class="recipient-preview ${previewRisky ? 'risky' : 'safe'}">
-              ${previewHtml}
-            </div>
+          <div class="recipient-preview ${previewRisky ? 'risky' : 'safe'}">
+            ${previewHtml}
           </div>
         </div>
 
@@ -1013,28 +1428,18 @@
               ? `<button class="pixel-btn warn" id="pc-hold-btn" type="button">${isEn ? '⏳ Reply "Verifying now", send later' : '⏳ 先回覆「正在確認中」，等等再寄'}</button>`
               : ''
           }
-          <button class="pixel-btn" id="pc-cancel-btn" type="button">${isEn ? 'Don\'t Send Yet (Investigate first)' : '暫不寄出（先去查證）'}</button>
           <button class="pixel-btn ${previewRisky ? 'danger' : 'primary'}" id="pc-send-btn" type="button">${isEn ? '📤 Confirm & Send Link' : '📤 確認並寄出連結'}</button>
         </div>
       `;
 
-      const scrollToSettings = () => {
-        const target = $('pc-settings-card');
-        if (target) {
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else if (body) {
-          body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
-        }
-      };
-      if ($('pc-scroll-hint-top')) $('pc-scroll-hint-top').onclick = scrollToSettings;
-      if ($('pc-scroll-divider')) $('pc-scroll-divider').onclick = scrollToSettings;
+      bindStepBar();
 
       if ($('btn-open-nda-list')) {
         $('btn-open-nda-list').onclick = () => {
           window.BS.Audio.select();
-          showNdaRegistry = true;
+          activeStep = 2;
           ndaQuizFeedback = '';
-          render();
+          render(true);
         };
       }
 
@@ -1042,14 +1447,14 @@
         inp.onchange = () => {
           selectedPayload = inp.value;
           window.BS.Audio.select();
-          render();
+          render(false);
         };
       });
       body.querySelectorAll('input[name="pc-perm"]').forEach((inp) => {
         inp.onchange = () => {
           selectedPerm = inp.value;
           window.BS.Audio.select();
-          render();
+          render(false);
         };
       });
 
@@ -1060,22 +1465,18 @@
           callbacks.onHoldingReply();
         };
       }
-      $('pc-cancel-btn').onclick = () => {
-        window.BS.Audio.cancel();
-        closeAllModals();
-      };
       $('pc-send-btn').onclick = () => {
         window.BS.Audio.confirm();
         closeAllModals();
         callbacks.onSend({ payload: selectedPayload, permission: selectedPerm });
       };
 
-      if (prevScrollTop > 0 && body) {
-        body.scrollTop = prevScrollTop;
+      if (body) {
+        body.scrollTop = resetScroll ? 0 : prevScrollTop;
       }
     }
 
-    render();
+    render(true);
   }
 
   // ===== Chapter 2: Poster Review, Version Comparison & Submit UI =====
@@ -1083,75 +1484,444 @@
     if (!canvas) return;
     const isEn = window.BS && window.BS.I18n && window.BS.I18n.getLang() === 'en';
     const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    const w = canvas.width;
-    const h = canvas.height;
-    const px = (x, y, rw, rh, c) => {
-      ctx.fillStyle = c;
-      ctx.fillRect(x, y, rw, rh);
-    };
+    ctx.imageSmoothingEnabled = true;
+    const w = canvas.width; // 360
+    const h = canvas.height; // 210
 
-    px(ctx, 0, 0, w, h, '#eef3f8');
+    function rrect(x, y, rw, rh, r) {
+      const rr = Math.min(r, rw / 2, rh / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + rw, y, x + rw, y + rh, rr);
+      ctx.arcTo(x + rw, y + rh, x, y + rh, rr);
+      ctx.arcTo(x, y + rh, x, y, rr);
+      ctx.arcTo(x, y, x + rw, y, rr);
+      ctx.closePath();
+    }
+
+    function drawPill(x, y, text, bg, fg) {
+      ctx.save();
+      ctx.font = 'bold 12px "Segoe UI", "Microsoft JhengHei", sans-serif';
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 18;
+      const ph = 22;
+      rrect(x, y, pw, ph, 11);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.fillStyle = fg;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillText(text, x + 9, y + ph / 2 + 0.5);
+      ctx.restore();
+    }
+
+    function drawGrid(bg, gridColor) {
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1;
+      for (let gx = 24; gx < w; gx += 24) {
+        ctx.beginPath();
+        ctx.moveTo(gx + 0.5, 0);
+        ctx.lineTo(gx + 0.5, h);
+        ctx.stroke();
+      }
+      for (let gy = 24; gy < h; gy += 24) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy + 0.5);
+        ctx.lineTo(w, gy + 0.5);
+        ctx.stroke();
+      }
+    }
 
     if (figKey === 'fig1') {
-      // Equipment layout schematic (public safe)
-      px(ctx, 10, 18, 28, 22, '#2f7d6d');
-      px(ctx, 14, 22, 20, 14, '#a7f3d0');
-      px(ctx, 38, 27, 22, 4, '#475569');
-      px(ctx, 60, 14, 34, 30, '#3b5a8a');
-      px(ctx, 64, 18, 26, 22, '#bfdbfe');
-      px(ctx, 94, 27, 20, 4, '#475569');
-      px(ctx, 114, 20, 26, 18, '#64748b');
-      ctx.fillStyle = '#1e293b';
-      ctx.font = 'bold 8px monospace';
-      ctx.fillText('PUBLIC SCHEMATIC', 26, 56);
+      // Crisp thin-film deposition equipment schematic (Public Safe)
+      drawGrid('#f2f8fc', '#e1edf7');
+
+      // Connecting gas/signal pipes + directional flow arrows
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(96, 98);
+      ctx.lineTo(136, 98);
+      ctx.moveTo(234, 98);
+      ctx.lineTo(268, 98);
+      ctx.stroke();
+
+      // Flow arrowheads
+      const drawArrow = (ax, ay) => {
+        ctx.fillStyle = '#0f766e';
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(ax - 9, ay - 6);
+        ctx.lineTo(ax - 9, ay + 6);
+        ctx.closePath();
+        ctx.fill();
+      };
+      drawArrow(130, 98);
+      drawArrow(263, 98);
+
+      // Module 1: Gas / RF Source Unit
+      rrect(22, 62, 74, 72, 10);
+      ctx.fillStyle = '#1f6f62';
+      ctx.fill();
+      ctx.strokeStyle = '#12463d';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Gauge dial inside Module 1
+      ctx.beginPath();
+      ctx.arc(59, 88, 16, 0, Math.PI * 2);
+      ctx.fillStyle = '#ecfdf5';
+      ctx.fill();
+      ctx.strokeStyle = '#0d9488';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(59, 88);
+      ctx.lineTo(68, 79);
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#d1fae5';
+      ctx.font = 'bold 11px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('RF / GAS', 59, 124);
+
+      // Module 2: Main Vacuum Chamber
+      rrect(136, 46, 98, 104, 14);
+      ctx.fillStyle = '#2c4c7e';
+      ctx.fill();
+      ctx.strokeStyle = '#193054';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Chamber viewport window with glowing plasma + wafer stage
+      rrect(149, 60, 72, 54, 8);
+      const plasmaGrad = ctx.createLinearGradient(149, 60, 149, 114);
+      plasmaGrad.addColorStop(0, '#38bdf8');
+      plasmaGrad.addColorStop(0.55, '#818cf8');
+      plasmaGrad.addColorStop(1, '#1e3a5f');
+      ctx.fillStyle = plasmaGrad;
+      ctx.fill();
+      ctx.strokeStyle = '#bfdbfe';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Substrate wafer & stage inside chamber
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(162, 95, 46, 5);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(174, 100, 22, 12);
+      // Deposition beam lines
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 1.4;
+      [168, 185, 202].forEach((bx) => {
+        ctx.beginPath();
+        ctx.moveTo(bx, 68);
+        ctx.lineTo(bx, 90);
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = '#dbeafe';
+      ctx.font = 'bold 11px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('CHAMBER', 185, 137);
+
+      // Module 3: Optical Monitor
+      rrect(268, 60, 70, 76, 10);
+      ctx.fillStyle = '#334155';
+      ctx.fill();
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Waveform screen
+      rrect(277, 70, 52, 36, 5);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(281, 96);
+      ctx.lineTo(291, 92);
+      ctx.lineTo(298, 78);
+      ctx.lineTo(306, 94);
+      ctx.lineTo(315, 83);
+      ctx.lineTo(325, 91);
+      ctx.stroke();
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'bold 10.5px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SENSOR', 303, 124);
+
+      drawPill(12, 12, isEn ? '✓ PUBLIC SCHEMATIC' : '✓ 公開設備架構圖', '#d1fae5', '#065f46');
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 11.5px "Segoe UI", "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(isEn ? 'Thin-Film System Layout (Verified Public)' : '薄膜沉積系統示意（公開基準架構）', w / 2, 186);
     } else if (figKey === 'fig2') {
       if (slotState === 'alt') {
-        // Replacement self-developed calibration trend chart
-        px(ctx, 0, 0, w, h, '#edf7f4');
-        px(ctx, 14, 48, 122, 2, '#334155');
-        px(ctx, 14, 10, 2, 40, '#334155');
-        const pts = [[22, 42], [44, 34], [66, 28], [88, 22], [110, 16], [128, 14]];
-        pts.forEach(([x, y]) => {
-          px(ctx, x, y, 6, 6, '#2f7d6d');
+        // Replacement self-developed calibration trend chart (Safe)
+        drawGrid('#f0fbf6', '#daf0e6');
+
+        // Plot frame
+        const px0 = 48, py0 = 44, pw = 286, ph = 118;
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.fillRect(px0, py0, pw, ph);
+
+        // Horizontal plot gridlines
+        ctx.strokeStyle = '#d1e9df';
+        ctx.lineWidth = 1;
+        for (let i = 1; i <= 3; i++) {
+          const gy = py0 + (ph / 4) * i;
+          ctx.beginPath();
+          ctx.moveTo(px0, gy);
+          ctx.lineTo(px0 + pw, gy);
+          ctx.stroke();
+        }
+
+        // Data points (smooth ascending calibration curve)
+        const pts = [
+          [70, 144],
+          [116, 128],
+          [162, 108],
+          [208, 90],
+          [254, 72],
+          [304, 56]
+        ];
+
+        // Translucent area fill
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], py0 + ph);
+        pts.forEach(([x, y]) => ctx.lineTo(x, y));
+        ctx.lineTo(pts[pts.length - 1][0], py0 + ph);
+        ctx.closePath();
+        const areaGrad = ctx.createLinearGradient(0, py0, 0, py0 + ph);
+        areaGrad.addColorStop(0, 'rgba(16, 185, 129, 0.32)');
+        areaGrad.addColorStop(1, 'rgba(16, 185, 129, 0.03)');
+        ctx.fillStyle = areaGrad;
+        ctx.fill();
+
+        // Trend line
+        ctx.strokeStyle = '#0f766e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => {
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
         });
-        ctx.fillStyle = '#165935';
-        ctx.font = 'bold 8px monospace';
-        ctx.fillText('ALT CALIBRATION', 30, 59);
+        ctx.stroke();
+
+        // Data dots
+        pts.forEach(([x, y]) => {
+          ctx.beginPath();
+          ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#059669';
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+
+        // Axes
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px0, py0);
+        ctx.lineTo(px0, py0 + ph);
+        ctx.lineTo(px0 + pw, py0 + ph);
+        ctx.stroke();
+
+        // R^2 callout
+        ctx.fillStyle = '#065f46';
+        ctx.font = 'bold 12px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('R² = 0.994', px0 + pw - 8, py0 + 18);
+
+        drawPill(12, 10, isEn ? '✓ LAB CALIBRATION' : '✓ 自研校準替代圖', '#d1fae5', '#065f46');
+        ctx.fillStyle = '#14532d';
+        ctx.font = 'bold 11.5px "Segoe UI", "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isEn ? 'Normalized Calibration Trend (No Partner Data)' : '校準趨勢示意曲線（不含合作方資料）', w / 2, 190);
       } else {
-        // Original partner measurement chart
-        px(ctx, 0, 0, w, h, '#fdf2f2');
-        px(ctx, 14, 48, 122, 2, '#7f1d1d');
-        px(ctx, 14, 10, 2, 40, '#7f1d1d');
-        px(ctx, 22, 34, 16, 14, '#e05252');
-        px(ctx, 44, 22, 16, 26, '#e05252');
-        px(ctx, 66, 28, 16, 20, '#f59e0b');
-        px(ctx, 88, 16, 16, 32, '#e05252');
-        px(ctx, 110, 24, 16, 24, '#f59e0b');
+        // Original partner measurement bar chart (Risky)
+        drawGrid('#fff5f5', '#f7dfdf');
+
+        const px0 = 48, py0 = 44, pw = 286, ph = 118;
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.fillRect(px0, py0, pw, ph);
+
+        // Gridlines
+        ctx.strokeStyle = '#f3d2d2';
+        ctx.lineWidth = 1;
+        for (let i = 1; i <= 3; i++) {
+          const gy = py0 + (ph / 4) * i;
+          ctx.beginPath();
+          ctx.moveTo(px0, gy);
+          ctx.lineTo(px0 + pw, gy);
+          ctx.stroke();
+        }
+
+        // Subtle diagonal partner watermark
+        ctx.save();
+        ctx.translate(195, 105);
+        ctx.rotate(-0.22);
+        ctx.fillStyle = 'rgba(185, 28, 28, 0.11)';
+        ctx.font = '900 22px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('STARLIGHT DATA', 0, 0);
+        ctx.restore();
+
+        // Grouped bar pairs + error bars
+        const bars = [
+          { x: 68, h1: 54, h2: 68 },
+          { x: 126, h1: 86, h2: 72 },
+          { x: 184, h1: 64, h2: 96 },
+          { x: 242, h1: 98, h2: 82 },
+          { x: 294, h1: 74, h2: 60 }
+        ];
+        bars.forEach((b) => {
+          // Crimson bar
+          ctx.fillStyle = '#dc2626';
+          rrect(b.x, py0 + ph - b.h1, 16, b.h1, 3);
+          ctx.fill();
+          // Amber partner comparison bar
+          ctx.fillStyle = '#f59e0b';
+          rrect(b.x + 19, py0 + ph - b.h2, 16, b.h2, 3);
+          ctx.fill();
+          // Error bar on first bar
+          ctx.strokeStyle = '#7f1d1d';
+          ctx.lineWidth = 1.6;
+          const ex = b.x + 8;
+          const ey = py0 + ph - b.h1;
+          ctx.beginPath();
+          ctx.moveTo(ex, ey - 7);
+          ctx.lineTo(ex, ey + 7);
+          ctx.moveTo(ex - 4, ey - 7);
+          ctx.lineTo(ex + 4, ey - 7);
+          ctx.stroke();
+        });
+
+        // Axes
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px0, py0);
+        ctx.lineTo(px0, py0 + ph);
+        ctx.lineTo(px0 + pw, py0 + ph);
+        ctx.stroke();
+
+        drawPill(12, 10, isEn ? '⚠ PARTNER DATA' : '⚠ 合作方量測資料', '#fee2e2', '#991b1b');
         ctx.fillStyle = '#991b1b';
-        ctx.font = 'bold 8px monospace';
-        ctx.fillText('PARTNER DATA', 36, 59);
+        ctx.font = 'bold 11.5px "Segoe UI", "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isEn ? 'Starlight Meeting Dataset (Unverified Release)' : '合作會議量測比較圖（來源授權待確認）', w / 2, 190);
       }
     } else if (figKey === 'fig3') {
       if (slotState === 'removed') {
-        px(ctx, 0, 0, w, h, '#eceef2');
+        // Clean removed placeholder
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        rrect(16, 16, w - 32, h - 32, 12);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fill();
         ctx.strokeStyle = '#94a3b8';
-        ctx.setLineDash([4, 3]);
-        ctx.strokeRect(8, 8, w - 16, h - 16);
-        ctx.setLineDash([]);
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]);
+        ctx.stroke();
+        ctx.restore();
+
+        // Shield / check badge icon
+        ctx.beginPath();
+        ctx.arc(w / 2, 76, 26, 0, Math.PI * 2);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fill();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('✕', w / 2, 77);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = 'bold 16px "Segoe UI", "Microsoft JhengHei", sans-serif';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(isEn ? 'Removed from Public Version' : '已從公開海報版本移除', w / 2, 134);
+
         ctx.fillStyle = '#64748b';
-        ctx.font = 'bold 10px sans-serif';
-        ctx.fillText(isEn ? 'Removed from Public' : '已從公開版移除', isEn ? 22 : 38, 36);
+        ctx.font = '12.5px "Segoe UI", "Microsoft JhengHei", sans-serif';
+        ctx.fillText(isEn ? 'Retained internally pending patent filing review' : '保留於內部研究檔案，避免影響專利申請安排', w / 2, 160);
       } else {
-        // Patent-pending test conditions table
-        px(ctx, 0, 0, w, h, '#fffbeb');
-        px(ctx, 12, 10, 126, 10, '#d97706');
-        px(ctx, 12, 22, 126, 8, '#fde68a');
-        px(ctx, 12, 32, 126, 8, '#fef3c7');
-        px(ctx, 12, 42, 126, 8, '#fde68a');
-        ctx.fillStyle = '#78350f';
-        ctx.font = 'bold 8px monospace';
-        ctx.fillText('PATENT PENDING?', 30, 60);
+        // Patent-pending test conditions & results table (Risky)
+        drawGrid('#fffcf0', '#f7ecc9');
+
+        // Crisp mini parameter table
+        const tx = 20, ty = 44, tw = 320, rowH = 27;
+        rrect(tx, ty, tw, rowH * 4, 8);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Table Header
+        ctx.save();
+        rrect(tx, ty, tw, rowH, 7);
+        ctx.fillStyle = '#b45309';
+        ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = '#fffbeb';
+        ctx.font = 'bold 12px "Segoe UI", "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(isEn ? 'Recipe ID' : '配方編號', tx + 12, ty + 18);
+        ctx.fillText(isEn ? 'Temp / Press' : '溫度／壓力', tx + 112, ty + 18);
+        ctx.fillText(isEn ? 'Yield' : '良率結果', tx + 236, ty + 18);
+
+        const rows = [
+          ['SS-04A', '420°C / 2.5mT', '96.2%'],
+          ['SS-04B', '445°C / 2.0mT', '98.8%'],
+          ['SS-04C ★', '455°C / 1.8mT', '99.4%']
+        ];
+        rows.forEach((r, idx) => {
+          const ry = ty + rowH * (idx + 1);
+          ctx.fillStyle = idx === 2 ? '#fef3c7' : idx % 2 === 0 ? '#fffdf7' : '#fff7e0';
+          ctx.fillRect(tx + 1, ry, tw - 2, rowH - 1);
+          ctx.fillStyle = idx === 2 ? '#92400e' : '#334155';
+          ctx.font = (idx === 2 ? 'bold ' : '') + '12px monospace';
+          ctx.fillText(r[0], tx + 12, ry + 18);
+          ctx.fillText(r[1], tx + 112, ry + 18);
+          ctx.fillText(r[2], tx + 236, ry + 18);
+        });
+
+        // Angled PATENT PENDING? stamp
+        ctx.save();
+        ctx.translate(256, 118);
+        ctx.rotate(-0.18);
+        rrect(-78, -16, 156, 32, 6);
+        ctx.fillStyle = 'rgba(254, 226, 226, 0.92)';
+        ctx.fill();
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.fillStyle = '#b91c1c';
+        ctx.font = '900 12.5px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isEn ? 'PATENT PENDING?' : '專利申請待確認？', 0, 1);
+        ctx.restore();
+
+        drawPill(12, 10, isEn ? '⚠ PATENT REVIEW' : '⚠ 關鍵參數／專利待確認', '#fef3c7', '#92400e');
+        ctx.fillStyle = '#92400e';
+        ctx.font = 'bold 11.5px "Segoe UI", "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isEn ? 'Undisclosed Process Recipe & Peak Yield Table' : '未公開製程條件與最佳參數摘要表', w / 2, 190);
       }
     }
   }
@@ -1344,37 +2114,53 @@
               <span class="poster-sheet-title">${isEn ? '2026 Materials Symposium Poster — StarSky Thin Film Process Progress' : '2026 材料研討會海報 — 星空薄膜製程進度'}</span>
               <span class="poster-sheet-meta">${isViewingOrig ? (isEn ? 'View Mode: Original Draft (Read-only compare)' : '檢視模式：原始草稿（唯讀對照）') : (isEn ? 'View Mode: Current Editing Version' : '檢視模式：目前編輯版本')}</span>
             </div>
+            <div class="poster-click-guide">
+              <span>👆</span>
+              <span>${isEn ? 'Click any figure card below (Fig 1 / Fig 2 / Fig 3) to inspect its source and replace or remove it below.' : '點擊下方任一張圖卡（圖一／圖二／圖三），即可在下方檢視來源並進行「替換／移除」操作'}</span>
+            </div>
             <div class="poster-fig-grid">
               <button class="fig-card ${selectedFig === 'fig1' ? 'selected' : ''}" data-fig="fig1" type="button">
-                <canvas class="fig-thumb" id="thumb-fig1" width="150" height="64"></canvas>
+                <canvas class="fig-thumb" id="thumb-fig1" width="360" height="210"></canvas>
                 <div class="fig-title">${isEn ? 'Fig 1: Equipment Layout' : '圖一：設備配置示意'}</div>
                 <div class="fig-badges">
                   <span class="diff-badge keep">${isEn ? 'Keep' : '保留'}</span>
                   <span class="diff-badge safe">${isEn ? 'Verified Public' : '已確認可公開'}</span>
                 </div>
+                <div class="fig-select-cue">
+                  ${selectedFig === 'fig1' ? (isEn ? '👁 Inspecting Below' : '👁 目前檢視中') : (isEn ? '👆 Click to Inspect' : '👆 點擊切換檢視')}
+                </div>
               </button>
 
-              <button class="fig-card ${selectedFig === 'fig2' ? 'selected' : ''}" data-fig="fig2" type="button">
-                <canvas class="fig-thumb" id="thumb-fig2" width="150" height="64"></canvas>
+              <button class="fig-card ${selectedFig === 'fig2' ? 'selected' : ''} ${!f2Alt ? 'needs-action' : ''}" data-fig="fig2" type="button">
+                <canvas class="fig-thumb" id="thumb-fig2" width="360" height="210"></canvas>
                 <div class="fig-title">${f2Title}</div>
                 <div class="fig-badges">
                   ${f2DiffBadge}
                   ${f2StatusBadge}
                 </div>
+                <div class="fig-select-cue">
+                  ${selectedFig === 'fig2' ? (isEn ? '👁 Inspecting Below' : '👁 目前檢視中') : !f2Alt ? (isEn ? '👆 Click to Edit ▶' : '👆 點擊檢視與處理 ▶') : (isEn ? '👆 Click to Inspect' : '👆 點擊切換檢視')}
+                </div>
               </button>
 
-              <button class="fig-card ${selectedFig === 'fig3' ? 'selected' : ''}" data-fig="fig3" type="button">
-                <canvas class="fig-thumb" id="thumb-fig3" width="150" height="64"></canvas>
+              <button class="fig-card ${selectedFig === 'fig3' ? 'selected' : ''} ${f3Removed ? 'removed' : 'needs-action'}" data-fig="fig3" type="button">
+                <canvas class="fig-thumb" id="thumb-fig3" width="360" height="210"></canvas>
                 <div class="fig-title">${isEn ? 'Fig 3: Test Conditions & Results' : '圖三：測試條件與結果摘要'}</div>
                 <div class="fig-badges">
                   ${f3DiffBadge}
                   ${f3StatusBadge}
+                </div>
+                <div class="fig-select-cue">
+                  ${selectedFig === 'fig3' ? (isEn ? '👁 Inspecting Below' : '👁 目前檢視中') : !f3Removed ? (isEn ? '👆 Click to Edit ▶' : '👆 點擊檢視與處理 ▶') : (isEn ? '👆 Click to Inspect' : '👆 點擊切換檢視')}
                 </div>
               </button>
             </div>
           </div>
 
           <div class="fig-inspector">
+            <div class="fig-inspector-kicker">
+              🔍 ${isEn ? `Selected Figure Details & Actions (${selectedFig === 'fig1' ? 'Fig 1' : selectedFig === 'fig2' ? 'Fig 2' : 'Fig 3'})` : `目前選取圖片詳情與處理（${selectedFig === 'fig1' ? '圖一' : selectedFig === 'fig2' ? '圖二' : '圖三'}）`}
+            </div>
             ${inspectorHtml}
           </div>
 
@@ -4680,6 +5466,7 @@
     openClearScreen,
     renderClearFx,
     openComputerModal,
+    handlePcActionKey: () => (pcActionKeyHandler ? pcActionKeyHandler() : false),
     openPosterModal,
     openOffboardModal,
     openRecordModal,
