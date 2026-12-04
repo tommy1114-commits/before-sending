@@ -4055,3 +4055,38 @@ html[lang="en"] .pixel-hero-title {
     transform: translateY(0);
   }
 }
+
+/* ===== Bluetooth / Xbox Gamepad Support ===== */
+.gamepad-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(25, 92, 58, 0.92);
+  border: 1.5px solid #5eeaa0;
+  color: #e6fff2;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.gamepad-badge.hidden {
+  display: none !important;
+}
+
+.gp-focus {
+  outline: 2.5px solid #ffd166 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(255, 209, 102, 0.36) !important;
+  position: relative;
+  z-index: 2;
+}
+
+label.gp-focus {
+  border-radius: 8px;
+  background-color: rgba(255, 209, 102, 0.16);
+}

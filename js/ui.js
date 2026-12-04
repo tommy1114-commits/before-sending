@@ -207,6 +207,14 @@
     showNextLine();
   }
 
+  function skipDialogueTyping() {
+    if (currentLine && typingTimer) {
+      finishTyping();
+      return true;
+    }
+    return false;
+  }
+
   function closeDialogue() {
     if (typingTimer) {
       clearInterval(typingTimer);
@@ -5456,6 +5464,7 @@
     showToast,
     startDialogue,
     advanceDialogue,
+    skipDialogueTyping,
     handleDialogueKey,
     setTitleCursor,
     moveTitleCursor,

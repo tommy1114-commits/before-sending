@@ -1729,6 +1729,11 @@
     // Reference: 60 FPS => 16.6667ms per frame
     const timeScale = dt > 0 ? (dt / 16.6667) : 1;
 
+    // Poll Bluetooth / USB Gamepad (Xbox layout) every frame
+    if (window.BS.Gamepad && window.BS.Gamepad.poll) {
+      window.BS.Gamepad.poll(now);
+    }
+
     update(timeScale);
     render();
     requestAnimationFrame(loop);
@@ -1765,6 +1770,26 @@
 
   setupButtons();
   setupGBAControls();
+  if (window.BS.Gamepad && window.BS.Gamepad.init) {
+    window.BS.Gamepad.init({
+      isTitleVisible,
+      isFading: () => fade.active,
+      pushDir,
+      releaseDir,
+      triggerA,
+      triggerB,
+      togglePauseMenu,
+      toggleSelectNotes,
+      toggleLanguage: () => {
+        if (!window.BS.I18n) return;
+        const nextLang = window.BS.I18n.getLang() === 'en' ? 'zh' : 'en';
+        window.BS.Audio.confirm();
+        window.BS.I18n.setLang(nextLang);
+        applyLanguageUI();
+        refreshHUD();
+      }
+    });
+  }
   setupTitleBgm();
   refreshHUD();
   requestAnimationFrame(loop);
