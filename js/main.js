@@ -29,6 +29,7 @@
     active: false,
     alpha: 0,
     phase: 'in',
+    mode: 'curtain',
     pending: null
   };
 
@@ -93,6 +94,7 @@
     fade.active = true;
     fade.alpha = 0;
     fade.phase = 'out';
+    fade.mode = goingUp ? 'iris' : 'pixel';
     fade.pending = { floor: targetFloor, x: spawnX, y: spawnY, dir: spawnDir || 'down', onDone: onDone || null };
   }
 
@@ -107,6 +109,7 @@
     fade.active = true;
     fade.alpha = 0;
     fade.phase = 'out';
+    fade.mode = 'curtain';
     fade.pending = { onMidpoint: onMidpoint || null, onDone: onDone || null };
   }
 
@@ -306,20 +309,20 @@
     } else if (currentChapter === 4 && state.ch4) {
       const c = state.ch4;
       statusPill.classList.remove('hidden');
-      if (!c.m02Linked) {
-        statusPill.textContent = isEn ? 'Goal: Find M-02 raw file' : '目標：找阿文對 M-02 原始檔';
-      } else if (!c.m04Saved) {
-        statusPill.textContent = isEn ? 'Goal: Review M-04 & M-03' : '目標：把關 M-04 與 M-03';
+      if (c.experimentsCompleted < 3) {
+        statusPill.textContent = c.talkedToAwen
+          ? (isEn ? 'Goal: Use the annealing furnace' : '目標：操作退火爐')
+          : (isEn ? 'Goal: Talk to A-Wen' : '目標：找阿文');
       } else if (!c.organizeCompleted) {
         const savedCount = Array.isArray(c.savedInventory) ? c.savedInventory.length : 0;
         statusPill.textContent = isEn
-          ? `Goal: 2F PC (${savedCount}/4)`
-          : `目標：2F 電腦整理資料 (${savedCount}/4)`;
+          ? `Goal: 2F PC (${savedCount}/3)`
+          : `目標：2F 電腦整理資料 (${savedCount}/3)`;
       } else {
         statusPill.textContent = isEn ? '✨ Done! Hand over on 2F' : '✨ 整理完成！可交班過關';
         if (!handoverToastShown) {
           handoverToastShown = true;
-          window.BS.UI.showToast(isEn ? '🎉 All 4 records organized! Complete handover at 2F Duty Desk.' : '🎉 四份資料已整理分類完成！可至 2F 值班桌完成交班過關。', false, 5200);
+          window.BS.UI.showToast(isEn ? '🎉 All 3 records organized! Complete handover at 2F Duty Desk.' : '🎉 三份資料已整理分類完成！可至 2F 值班桌完成交班過關。', false, 5200);
         }
       }
     } else if (readyToastNow) {
@@ -357,7 +360,11 @@
     }
 
     refreshHUD();
-    story.playIntro();
+    fade.active = true;
+    fade.alpha = 1;
+    fade.phase = 'in';
+    fade.mode = 'curtain';
+    fade.pending = { onDone: () => story.playIntro() };
   }
 
   function restartChapter() {
@@ -547,7 +554,7 @@
     if (isTitleVisible() && (e.key === 'Tab' || e.target.closest?.('.title-feedback'))) return;
     if (fade.active) return;
 
-    if (e.target.closest?.('#offboard-share-figures summary, .ch3-figure-share-form, .ch4-evidence summary') ||
+    if (e.target.closest?.('#offboard-share-figures summary, .ch3-figure-share-form, .ch4-evidence summary, .furnace-form select, .furnace-form button') ||
         (e.key === 'Tab' && ['offboard', 'lookup', 'record'].includes(window.BS.UI.getActiveModal()))) return;
 
     // GBA START (Esc / P)
@@ -995,6 +1002,40 @@
     const t = window.BS.I18n ? window.BS.I18n.t : (k, fallback) => fallback || k;
 
     document.title = t('pageTitle');
+    const englishLabels = {
+      "#game-canvas": "Game screen",
+      "#micro-hud": "Game status",
+      ".title-menu-box": "Chapter menu",
+      "#btn-pause-close": "Resume game",
+      "#btn-pc-close": "Close duty PC",
+      "#btn-poster-close": "Close poster system",
+      "#btn-marking-close": "Close document labeling",
+      "#btn-record-close": "Close records window",
+      "#btn-lookup-close": "Close window",
+      "#btn-offboard-close": "Close offboarding checklist",
+      "#btn-cam-close": "Cancel preview",
+      "#btn-clues-close": "Close duty notes",
+      "#btn-endings-close": "Close endings gallery",
+      "#btn-characters-close": "Close character profiles",
+      "#btn-handover-close": "Back to clear screen",
+      ".controls-bar.gba-deck": "GBA controls",
+      "#chapter-progress-pill": "Task progress and notes",
+      ".dpad": "Directional buttons",
+      ".dpad-btn.up": "Up",
+      ".dpad-btn.down": "Down",
+      ".dpad-btn.left": "Left",
+      ".dpad-btn.right": "Right",
+      "#btn-select-gba": "SELECT notes",
+      "#btn-start-gba": "START menu",
+      "#touch-a": "A Action",
+      "#touch-b": "B Back",
+    };
+    for (const [selector, label] of Object.entries(englishLabels)) {
+      const el = document.querySelector(selector);
+      if (!el) continue;
+      el.dataset.zhAriaLabel ??= el.getAttribute("aria-label");
+      el.setAttribute("aria-label", isEn ? label : el.dataset.zhAriaLabel);
+    }
     const kicker = document.querySelector('.title-kicker');
     if (kicker) kicker.textContent = t('kicker');
     const heading = $('title-heading');
@@ -1219,7 +1260,7 @@
 
   function updateFade(timeScale = 1) {
     if (!fade.active) return;
-    const fadeSpeed = 0.14 * timeScale;
+    const fadeSpeed = (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0.075) * timeScale;
     if (fade.phase === 'out') {
       fade.alpha += fadeSpeed;
       if (fade.alpha >= 1) {
@@ -1408,14 +1449,12 @@
           $('nearby-hint').textContent = isEn
             ? '1F Lobby · ▲ Take stairs on the left up to 2F'
             : '目前在 1F 大廳 · ▲ 請走左側樓梯上 2F';
-        } else if (!c.labRecordsCompleted) {
-          $('nearby-hint').textContent = isEn
-            ? '2F Measurement Lab · Talk to A-Wen to locate M-02 raw file & complete M-04'
-            : '2F 量測實驗區 · 請走到阿文身邊對話，找原始檔並補完實驗筆記';
+        } else if (c.experimentsCompleted < 3) {
+          $('nearby-hint').textContent = isEn ? '2F Lab · Run experiments with A-Wen' : '2F 量測實驗區 · 找阿文一起做實驗';
         } else if (!c.organizeCompleted) {
           $('nearby-hint').textContent = isEn
-            ? '2F Office · Head to Duty PC (top-left) to organize the 4 StarSky records'
-            : '2F 辦公區 · 請至左上方值班電腦整理 4 份研發資料並建進清單';
+            ? '2F Office · Head to Duty PC (top-left) to organize the 3 StarSky records'
+            : '2F 辦公區 · 請至左上方值班電腦整理 3 份研發資料並建進清單';
         } else {
           $('nearby-hint').textContent = isEn
             ? '2F Office · Complete handover at Duty Desk'
@@ -1606,11 +1645,10 @@
         drawQuestBubble(2.5, 2.5, '▲', '#22c55e', '#ffffff');
       } else {
         // Floor 2: 2F Lab & Office
-        if (!c.labRecordsCompleted) {
-          const wen = npcs.find((n) => n.id === 'npc_colleague');
-          if (wen && wen.floor === 2) {
-            drawNpcBubble(wen, '!', '#38bdf8', '#0f172a');
-          }
+        if (c.experimentsCompleted < 3) {
+          const wen = npcs.find((npc) => npc.id === 'npc_colleague');
+          if (c.talkedToAwen) drawQuestBubble(12, 1.65, '!', '#f59e0b', '#1e293b');
+          else if (wen) drawNpcBubble(wen, '!', '#38bdf8', '#0f172a');
         } else if (!c.organizeCompleted) {
           drawQuestBubble(3, 8.5, '!', '#f59e0b', '#1e293b');
         } else if (allDone) {
@@ -1712,9 +1750,35 @@
       ctx.fillText(label, bx + 6, by + 9.5);
     }
 
-    if (fade.active || fade.alpha > 0) {
-      ctx.fillStyle = `rgba(15, 21, 32, ${Math.min(1, Math.max(0, fade.alpha))})`;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (fade.alpha > 0) drawInkTransition();
+  }
+
+  function drawInkTransition() {
+    const { width, height } = canvas;
+    const p = Math.min(1, fade.alpha);
+    ctx.fillStyle = "#0b1220";
+    if (p === 1) {
+      ctx.fillRect(0, 0, width, height);
+    } else if (fade.mode === "iris") {
+      const radius = Math.hypot(width, height) / 2 * (1 - p);
+      ctx.beginPath();
+      ctx.rect(0, 0, width, height);
+      ctx.moveTo(width / 2 + radius, height / 2);
+      ctx.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);
+      ctx.fill("evenodd");
+    } else if (fade.mode === "pixel") {
+      const size = 16;
+      for (let y = 0; y < height; y += size) {
+        for (let x = 0; x < width; x += size) {
+          const order = (((x / size) * 37 + (y / size) * 17) % 100) / 100;
+          if (order < p) ctx.fillRect(x, y, size, size);
+        }
+      }
+    } else {
+      const stripeHeight = height / 12;
+      for (let row = 0; row < 12; row++) {
+        ctx.fillRect(0, row * stripeHeight, width, Math.ceil(stripeHeight * p));
+      }
     }
   }
 

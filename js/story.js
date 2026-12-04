@@ -170,10 +170,9 @@
       window.BS.UI.openComputerModal(state, {
         onVerifyNda() {
           state.clues.ndaCheckedInSystem = true;
-          state.clues.ndaScope = true;
           ctx.advanceTime(2);
           ctx.refreshHUD();
-          window.BS.UI.showToast('✅ 已確認星海科技簽署有效 NDA-CS-2026（限蘇小姐・僅摘要圖）', false, 3800);
+          window.BS.UI.showToast('✅ 已查核 NDA 清單。寄出前請向阿明組長確認分享範圍。', false, 3800);
         },
 
         onHoldingReply() {
@@ -504,7 +503,7 @@
                 speaker: '負責人 阿明組長',
                 portrait: 'lead',
                 text: `感謝你主動告知！拍進「${state.visitor.leakedItems.join('、')}」確實有外洩疑慮，我會立刻聯絡陳先生說明並請對方協助刪除原圖。記得把這件事寫進交班紀錄喔。`,
-                text_en: `Thank you for taking the initiative to report! Capturing "${state.visitor.leakedItems.map(item => item === '白板配方參數' ? 'Whiteboard Formula Parameters' : item === '螢幕原始數據' ? 'Screen Raw Measurements' : item === '樣品代碼標籤' ? 'Sample Batch Code Labels' : item).join(', ')}" indeed poses leak risks. I will contact Mr. Chen right away to explain and request deleting the original photo. Be sure to note this in the handover notes.`
+                text_en: `Thank you for taking the initiative to report! Capturing "${state.visitor.leakedItems.map(window.BS.State.getLabItemEnglishLabel).join(', ')}" indeed poses leak risks. I will contact Mr. Chen right away to explain and request deleting the original photo. Be sure to note this in the handover notes.`
               }
             ]);
           }
@@ -572,7 +571,7 @@
               ? `會議用兩張圖已經放好在電腦裡了（StarSky_會議用摘要圖_v2）。對了，實驗區裡還有「${exposed.join('、')}」露在外面，有訪客進來拍照記得先遮蔽或收妥！`
               : '會議用兩張圖已經放好在電腦裡了，實驗區的白板、螢幕和樣品也都收得很乾淨，專業喔！',
             text_en: exposed.length > 0
-              ? `The 2 meeting charts are ready on the PC (StarSky_MeetingSummary_v2). By the way, "${exposed.map(item => item === '白板配方參數' ? 'Whiteboard Formula Parameters' : item === '螢幕原始數據' ? 'Screen Raw Measurements' : item === '樣品代碼標籤' ? 'Sample Batch Code Labels' : item).join(', ')}" are still exposed in the lab—be sure to shield or store them before visitors shoot photos!`
+              ? `The 2 meeting charts are ready on the PC (StarSky_MeetingSummary_v2). By the way, "${exposed.map(window.BS.State.getLabItemEnglishLabel).join(', ')}" are still exposed in the lab—be sure to shield or store them before visitors shoot photos!`
               : 'The 2 meeting charts are ready on the PC, and the whiteboard, screens, and samples are all cleared—very professional!'
           }
         ]);
@@ -949,7 +948,7 @@
                 speaker: '小安',
                 portrait: 'player',
                 text: `喀嚓……慘了，陳先生下樓離開了，但放大剛才的預覽，背景真的把「${leakedItems.join('、')}」都拍進去了……待會一定要記錄在交班並告訴阿明組長。`,
-                text_en: `Snap... Oh no, Mr. Chen has headed downstairs and left, but zooming in on the preview, the background clearly captured "${leakedItems.map(item => item === '白板配方參數' ? 'Whiteboard Formula Parameters' : item === '螢幕原始數據' ? 'Screen Raw Measurements' : item === '樣品代碼標籤' ? 'Sample Batch Code Labels' : item).join(', ')}"... I must record this in the handover notes and notify Team Lead A-Ming.`
+                text_en: `Snap... Oh no, Mr. Chen has headed downstairs and left, but zooming in on the preview, the background clearly captured "${leakedItems.map(window.BS.State.getLabItemEnglishLabel).join(', ')}"... I must record this in the handover notes and notify Team Lead A-Ming.`
               }
             ]);
           }
@@ -1185,7 +1184,7 @@
               speaker: '辦公區電腦',
               portrait: 'poster',
               text: `已將「${ver.filename}」送出給阿明組長審閱！\n（圖一：設備配置示意保留／圖二：已替換為替代圖／圖三：已移除）`,
-              text_en: `Submitted "${ver.filename}" to Team Lead A-Ming for review!\n(Fig 1: Equipment Layout retained / Fig 2: Replaced with alternative / Fig 3: Removed)`
+              text_en: `Submitted "${window.BS.State.getVersionDisplayFilename(ver, true)}" to Team Lead A-Ming for review!\n(Fig 1: Equipment Layout retained / Fig 2: Replaced with alternative / Fig 3: Removed)`
             },
             {
               speaker: '小安',
@@ -1252,7 +1251,7 @@
                 speaker: '研討會投稿系統（模擬）',
                 portrait: 'poster',
                 text: `✅ 上傳成功！已提交「${ver.filename}」（核准狀態：阿明組長於 ${ver.approvedAt} 確認核准）。\n系統已回傳收件編號與版本雜湊紀錄。`,
-                text_en: `✅ Upload successful! Submitted "${ver.filename}" (Approval status: Approved by Team Lead A-Ming at ${ver.approvedAt}).\nSystem returned receipt ID and version hash record.`
+                text_en: `✅ Upload successful! Submitted "${window.BS.State.getVersionDisplayFilename(ver, true)}" (Approval status: Approved by Team Lead A-Ming at ${ver.approvedAt}).\nSystem returned receipt ID and version hash record.`
               },
               {
                 speaker: '小安',
@@ -1275,7 +1274,7 @@
                 speaker: '研討會投稿系統（上傳回執）',
                 portrait: 'alert',
                 text: `⚠ 上傳完成回執顯示你提交的是「${ver.filename}」（狀態：${meta}）！\n內容摘要：${ver.summary}`,
-                text_en: `⚠ Upload receipt indicates you submitted "${ver.filename}" (Status: ${ver.status === 'approved' ? 'Approved' : 'Unapproved Draft'})!\nSummary: ${ver.id === 'v1' ? 'Original draft: Fig 2 partner data and Fig 3 patent data included.' : 'Unapproved draft version.'}`
+                text_en: `⚠ Upload receipt indicates you submitted "${window.BS.State.getVersionDisplayFilename(ver, true)}" (Status: ${ver.status === 'approved' ? 'Approved' : 'Unapproved Draft'})!\nSummary: ${ver.id === 'v1' ? 'Original draft: Fig 2 partner data and Fig 3 patent data included.' : 'Unapproved draft version.'}`
               },
               {
                 speaker: '小安',
@@ -1373,7 +1372,7 @@
       if (c.misuploaded && !c.reportedToLead) {
         choices.push({
           label: `🚨 回報：不小心將未核准海報（${c.submittedFilename}）上傳給主辦方了！`,
-          label_en: `🚨 Report: Accidentally uploaded unapproved poster (${c.submittedFilename}) to symposium organizer!`,
+          label_en: `🚨 Report: Accidentally uploaded unapproved poster (${window.BS.State.getVersionDisplayFilename(window.BS.State.getVersionById(state, c.submittedVersionId), true)}) to symposium organizer!`,
           onSelect: () => {
             c.reportedToLead = true;
             ctx.advanceTime(3);
@@ -1388,7 +1387,7 @@
                     ? '我已經立刻在電腦聯絡研討會主辦方提出撤換請求，目前顯示「公開狀態待確認」。'
                     : '我還沒聯絡主辦方，馬上來跟您回報！'
                 }`,
-                text_en: `Team Lead A-Ming, I am so sorry! At around ${c.misuploadTimeStr || '18:15'} while uploading the poster, I mistakenly submitted the unapproved file "${c.submittedFilename}". ${
+                text_en: `Team Lead A-Ming, I am so sorry! At around ${c.misuploadTimeStr || '18:15'} while uploading the poster, I mistakenly submitted the unapproved file "${window.BS.State.getVersionDisplayFilename(window.BS.State.getVersionById(state, c.submittedVersionId), true)}". ${
                   c.contactedOrganizer
                     ? 'I immediately contacted the symposium organizer via the PC to request a retraction; it currently shows "Public status pending confirmation".'
                     : 'I have not contacted the organizer yet, and came straight to report to you!'
@@ -1415,7 +1414,7 @@
         if (pendingVer) {
           choices.push({
             label: `✅ 請阿明組長確認剛送審的海報版本（${pendingVer.filename}）`,
-            label_en: `✅ Ask Team Lead A-Ming to approve submitted poster version (${pendingVer.filename})`,
+            label_en: `✅ Ask Team Lead A-Ming to approve submitted poster version (${window.BS.State.getVersionDisplayFilename(pendingVer, true)})`,
             onSelect: () => {
               const approved = window.BS.State.approvePendingVersion(state);
               c.clues.mingExplainedRules = true;
@@ -1434,7 +1433,7 @@
                   speaker: '負責人 阿明組長',
                   portrait: 'lead',
                   text: `沒問題！我正式核准「${approved.filename}」。\n記住兩件事：第一，核准只綁定這個版本，之後若又再編輯會變成待重新確認的新版；第二，回電腦上傳時務必核對檔名，別不小心挑到舊的 v1 草稿喔！`,
-                  text_en: `Looks good! I formally approve "${approved.filename}".\nRemember two things: First, approval is bound strictly to this version; any further edits will generate a new unapproved draft. Second, when uploading at the PC, carefully verify the filename—don't accidentally pick the old v1 draft!`
+                  text_en: `Looks good! I formally approve "${window.BS.State.getVersionDisplayFilename(approved, true)}".\nRemember two things: First, approval is bound strictly to this version; any further edits will generate a new unapproved draft. Second, when uploading at the PC, carefully verify the filename—don't accidentally pick the old v1 draft!`
                 }
               ]);
             }
@@ -1448,6 +1447,7 @@
         label_en: 'Which figures are safe to use right now?',
         onSelect: () => {
           c.clues.mingExplainedRules = true;
+          c.clues.mingExplainedVersion = true;
           ctx.advanceTime(2);
           ctx.refreshHUD();
           window.BS.Audio.select();
@@ -1463,37 +1463,16 @@
               portrait: 'lead',
               text: '③ 圖三「測試條件與結果摘要」：涉及尚待確認的專利申請安排，如果太早公開可能影響專利新穎性。今晚公開時點還沒辦法確定，請先把它從這次公開版本移除。',
               text_en: '③ Figure 3 "Test Conditions & Result Summary": Involves pending patent application arrangements; disclosing too early could jeopardize patent novelty. Since public timing cannot be settled tonight, please remove it from this release.'
-            }
-          ]);
-        }
-      });
-
-      choices.push({
-        label: '整理好之後怎麼確認版本？',
-        label_en: 'How do we verify and approve versions once assembled?',
-        onSelect: () => {
-          c.clues.mingExplainedVersion = true;
-          ctx.advanceTime(2);
-          ctx.refreshHUD();
-          window.BS.Audio.select();
-          window.BS.UI.startDialogue([
-            {
-              speaker: '負責人 阿明組長',
-              portrait: 'lead',
-              text: '你在辦公區電腦把圖二替換、圖三移除後，點「送交阿明組長確認」，再過來找我核准。',
-              text_en: 'At the office PC, after replacing Fig 2 and removing Fig 3, click "Submit to Team Lead A-Ming for Confirmation", then come to me for approval.'
             },
             {
               speaker: '負責人 阿明組長',
               portrait: 'lead',
-              text: '特別注意：我的核准只綁定當時送審的那個版本。核准後如果又改動海報，系統會產生「待重新確認」的新版本，必須重新送審。最後上傳檔案時，也要仔細核對檔名與核准狀態，別誤傳成原始草稿！',
-              text_en: 'Crucial note: My approval is tied only to the version submitted at that moment. Editing the poster after approval creates a new version requiring re-approval. When uploading, double-check filename and approval status so you never submit the raw draft!'
+              text: '換好圖二、移除圖三後，在電腦送審，再來找我核准。核准後若有修改，要重新送審。投稿前記得核對檔名。',
+              text_en: 'Replace Figure 2 and remove Figure 3, then submit the poster for review at the PC and come back to me for approval. Any later edits require a new review. Check the filename before uploading.'
             }
           ]);
         }
       });
-
-      choices.push({ label: '先回電腦處理海報', label_en: 'Return to PC to edit poster first', onSelect: () => {} });
 
       window.BS.UI.startDialogue([
         {
@@ -2287,8 +2266,8 @@
           speaker: '小安（2F 量測實驗區）',
           speaker_en: 'Xiao-An (2F Measurement Lab)',
           portrait: 'player',
-          text: '下午的厚度量測差不多告一段落了。阿文剛在 2F 量測實驗區做完第四輪量測，走過去問問他收尾需要幫忙什麼吧！',
-          text_en: 'Afternoon thickness measurements are wrapping up. A-Wen just finished Run 04 in the 2F Measurement Lab—let\'s walk over and see what he needs help with!'
+          text: '今天要跟阿文測試星空計畫的量測條件。先到 2F 量測實驗區找阿文，做完實驗再整理資料。',
+          text_en: 'Meet A-Wen in the 2F lab to test measurement conditions before organizing the project records.'
         }
       ], () => {
         ctx.refreshHUD();
@@ -2320,6 +2299,8 @@
           handleCh4Colleague(state);
           break;
         case 'monitor':
+          handleCh4Furnace(state);
+          break;
         case 'samples':
           handleCh4LabBench(state, target.id);
           break;
@@ -2329,8 +2310,8 @@
               speaker: '2F 實驗白板',
               speaker_en: '2F Lab Whiteboard',
               portrait: 'desk',
-              text: '白板上寫著星空計畫厚度量測的四輪規劃：\n• M-01：依公開教學做基準量測\n• M-02：只改等待時間\n• M-03：只改室溫\n• M-04：等待時間與室溫一起搭配測試',
-              text_en: 'The whiteboard outlines the four StarSky thickness measurement runs:\n• M-01: Public tutorial baseline\n• M-02: Wait time only\n• M-03: Room temp only\n• M-04: Wait time & room temp combined'
+              text: '白板上寫著星空計畫厚度量測的四輪規劃：\n• M-01：依公開教學做基準量測\n• M-02：只改退火時間\n• M-03：只改爐溫\n• M-04：退火時間與爐溫一起搭配測試',
+              text_en: 'The whiteboard outlines the four StarSky thickness measurement runs:\n• M-01: Public tutorial baseline\n• M-02: Annealing time only\n• M-03: Furnace temperature only\n• M-04: Annealing time & furnace temperature combined'
             }
           ]);
           break;
@@ -2376,7 +2357,7 @@
               speaker: '同事 阿文（2F 實驗區）',
               speaker_en: 'Colleague: A-Wen (2F Lab)',
               portrait: 'colleague',
-              text: '太好了！四輪實驗筆記跟原始讀數檔都對起來了，第 03 輪改善不明顯的結果也有保留下來。\n趁記憶還清楚，我們去左邊 2F 辦公區的值班電腦，把星空計畫這四份資料整理分類並建進清單吧！',
+              text: '太好了！四輪實驗筆記跟原始讀數檔都對起來了，第 03 輪改善不明顯的結果也有保留下來。\n趁記憶還清楚，我們去左邊 2F 辦公區的值班電腦，把星空計畫這三份資料整理分類並建進清單吧！',
               text_en: 'Great! All four lab runs and raw exports are linked, and M-03 (minimal improvement) is preserved too.\nWhile it\'s fresh, let\'s head to the Duty PC in the 2F Office to organize and catalog the four StarSky records!'
             }
           ], () => {
@@ -2440,98 +2421,43 @@
           speaker: isMonitor ? '儀器電腦（原始讀數檔）' : '實驗筆記本（M-01～M-04）',
           speaker_en: isMonitor ? 'Instrument PC (Raw Files)' : 'Lab Notebook (M-01–M-04)',
           portrait: isMonitor ? 'monitor' : 'desk',
-          text: 'M-02 已連結至「量測.csv」，M-04（室溫 23 °C、等待 20 分鐘、M-04_原始讀數.csv）也已補齊存檔，第 03 輪紀錄一併保留。',
-          text_en: 'M-02 is linked to measurement.csv, M-04 (23 °C, 20 min wait, M-04_raw_readings.csv) is logged and saved, and M-03 is preserved.'
+          text: 'M-02 已連結至「量測.csv」，M-04（爐溫 400 °C、退火 40 分鐘、M-04_原始讀數.csv）也已補齊存檔，第 03 輪紀錄一併保留。',
+          text_en: 'M-02 is linked to measurement.csv, M-04 (400 °C, 40 min anneal, M-04_raw_readings.csv) is logged and saved, and M-03 is preserved.'
         }
       ]);
     }
 
     function handleCh4Colleague(state) {
       const c = state.ch4;
-      if (!c.labRecordsCompleted) {
-        c.talkedToAwen = true;
-        if (c.stage === 'talk_awen') {
-          c.stage = 'lab_records';
-        }
+      c.talkedToAwen = true;
+      ctx.refreshHUD();
+      window.BS.UI.startDialogue([{
+        speaker: '同事 阿文（2F 實驗區）', speaker_en: 'A-Wen (2F Lab)', portrait: 'colleague',
+        text: c.experimentsCompleted < 3
+          ? '今天比較氧化鋅薄膜的表面粗糙度。先看公開文獻做未摻鎂基準，再試少量摻鎂與不同退火條件。來，走到實驗區上方的退火爐前按 A。'
+          : '這個做法讓薄膜平整多了，總算有機會改善一直困擾我們的問題。我查了相關專利，目前沒找到相同的技術手段。團隊決定向智財處申報，先回 2F 值班電腦整理實驗結果和檢索紀錄吧！',
+        text_en: c.experimentsCompleted < 3
+          ? 'We are comparing the surface roughness of ZnO thin films. Read the public literature card, then run the undoped baseline, a lightly Mg-doped film, and a modified anneal. Press A in front of the furnace at the top of the lab.'
+          : 'The smoother film suggests we may have addressed a longstanding problem. My initial search found no identical approach in related patents. We decided to submit an internal request to the IP Office. Organize the results and search notes at the 2F Duty PC.'
+      }]);
+    }
+
+    function handleCh4Furnace(state) {
+      const c = state.ch4;
+      if (!c.talkedToAwen || c.experimentsCompleted >= 3) {
+        window.BS.UI.startDialogue([{
+          speaker: '退火爐', speaker_en: 'Annealing Furnace', portrait: 'monitor',
+          text: !c.talkedToAwen ? '先找旁邊的阿文確認今天要做的退火測試。' : '本批退火測試已完成，請到 2F 值班電腦整理紀錄。',
+          text_en: !c.talkedToAwen ? 'Ask A-Wen about today’s annealing tests first.' : 'This batch is complete. Organize the records at the 2F Duty PC.'
+        }]);
+        return;
+      }
+      window.BS.UI.openAnnealingFurnace(state, (run) => {
+        c.annealingResults.push(run);
+        c.experimentsCompleted = c.annealingResults.length;
+        ctx.advanceTime(2);
         ctx.refreshHUD();
-
-        if (!c.m02Linked) {
-          window.BS.UI.startDialogue([
-            {
-              speaker: '同事 阿文（2F 實驗區）',
-              speaker_en: 'Colleague: A-Wen (2F Lab)',
-              portrait: 'colleague',
-              text: '第四輪量完了！幫我找一下第二輪的原始讀數，我想看看只改等待時間時差了多少。',
-              text_en: 'Run 04 is done! Could you help me find the raw readings from Run 02? I want to see how much the spread changed when we only adjusted the wait time.'
-            },
-            {
-              speaker: '小安',
-              speaker_en: 'Xiao-An',
-              portrait: 'player',
-              text: '有兩個名字很像的表格，還有一份圖。我們先打開實驗筆記和候選檔案，對照實驗編號與儀器匯出時間核對吧！',
-              text_en: 'There are two spreadsheets with very similar names and a chart file. Let\'s open the lab notebook and candidate files to cross-check experiment IDs and export timestamps!',
-              choices: [
-                {
-                  label: '📓 打開實驗筆記與候選檔案',
-                  label_en: '📓 Open Lab Notebook & Candidate Files',
-                  onSelect: () => openCh4LabRecordsWorkflow(state)
-                },
-                {
-                  label: '先等一下',
-                  label_en: 'Wait a moment',
-                  onSelect: () => {}
-                }
-              ]
-            }
-          ]);
-        } else {
-          window.BS.UI.startDialogue([
-            {
-              speaker: '同事 阿文（2F 實驗區）',
-              speaker_en: 'Colleague: A-Wen (2F Lab)',
-              portrait: 'colleague',
-              text: '第 02 輪的原始讀數找出來了！我剛剛隨手寫了第 04 輪筆記草稿，順便想問第 03 輪沒什麼效果要不要刪掉——你幫我把關一下吧！',
-              text_en: 'We found Run 02\'s raw readings! I hastily drafted the Run 04 note and was wondering whether to delete Run 03 since it barely helped—could you review it for me?',
-              choices: [
-                {
-                  label: '📝 幫阿文把關第 04 輪實驗筆記',
-                  label_en: '📝 Review M-04 Draft & M-03 Retention',
-                  onSelect: () => openCh4LabRecordsWorkflow(state)
-                },
-                {
-                  label: '先等一下',
-                  label_en: 'Wait a moment',
-                  onSelect: () => {}
-                }
-              ]
-            }
-          ]);
-        }
-        return;
-      }
-
-      if (!c.organizeCompleted) {
-        window.BS.UI.startDialogue([
-          {
-            speaker: '同事 阿文（2F 實驗區）',
-            speaker_en: 'Colleague: A-Wen (2F Lab)',
-            portrait: 'colleague',
-            text: '四輪筆記跟原始檔都補齊囉！請到左邊 2F 辦公區的值班電腦，把星空計畫這四份資料逐一整理分類並建進清單。',
-            text_en: 'All four runs and raw files are complete! Head to the Duty PC in the 2F Office to classify and catalog the four StarSky records.'
-          }
-        ]);
-        return;
-      }
-
-      window.BS.UI.startDialogue([
-        {
-          speaker: '同事 阿文（2F 實驗區）',
-          speaker_en: 'Colleague: A-Wen (2F Lab)',
-          portrait: 'colleague',
-          text: '平時多花五分鐘把編號、來源跟範圍分類整理好，日後交接跟查核真的省事太多了！去 2F 值班桌完成第四章交班吧！',
-          text_en: 'Spending five extra minutes logging IDs, sources, and scopes makes future handovers and audits so much easier! Head to the 2F Duty Desk to wrap up Chapter 4!'
-        }
-      ]);
+      });
     }
 
     function finishCh4OrganizationPrompt(state) {
@@ -2540,8 +2466,8 @@
           speaker: '小安（2F 辦公區）',
           speaker_en: 'Xiao-An (2F Office)',
           portrait: 'player',
-          text: '基準量測、條件優化、專利申請資料跟裝置調校紀錄都順利整理分類好了！來源、範圍、受控位置跟送件界線一清二楚，今天可以安心交班囉！',
-          text_en: 'Baseline measurements, condition optimization, patent application data, and device calibration logs are all neatly organized and classified! Sources, scopes, controlled locations, and filing boundaries are crystal clear—ready to wrap up today!',
+          text: '基準量測、條件優化和專利申報資料都順利整理分類好了！來源、範圍、受控位置跟送件界線一清二楚，今天可以安心交班囉！',
+          text_en: 'Baseline measurements, condition optimization, and the patent application request materials are all neatly organized and classified! Sources, scopes, controlled locations, and filing boundaries are crystal clear—ready to wrap up today!',
           choices: [
             {
               label: '🏆 填寫第四章交班紀錄並完成本章',
@@ -2559,17 +2485,12 @@
     }
 
     function handleCh4OfficePC(state) {
-      const c = state.ch4;
-      if (!c.labRecordsCompleted) {
-        window.BS.UI.startDialogue([
-          {
-            speaker: '2F 值班電腦（研發資料整理）',
-            speaker_en: '2F Duty PC (R&D Records)',
-            portrait: 'monitor',
-            text: '電腦畫面上開著星空計畫資料整理系統。\n※ 請先在 2F 量測實驗區找同事阿文，找出第 02 輪原始讀數並把關第 04 輪實驗筆記，再來這裡整理清單！',
-            text_en: 'The StarSky records catalog is open on screen.\n* Please first talk to colleague A-Wen in the 2F Measurement Lab to locate M-02\'s raw readings and review Run 04 in the lab notebook!'
-          }
-        ]);
+      if (state.ch4.experimentsCompleted < 3) {
+        window.BS.UI.startDialogue([{
+          speaker: "值班電腦", speaker_en: "Duty PC", portrait: "monitor",
+          text: "先到 2F 量測實驗區和阿文做完實驗，再回來整理資料。",
+          text_en: "Finish the experiments with A-Wen in the 2F lab, then return to organize the records."
+        }]);
         return;
       }
 
@@ -2606,7 +2527,7 @@
           speaker: '同事 小晴（1F 大廳）',
           speaker_en: 'Colleague: Xiao-Qing (1F Lobby)',
           portrait: 'qing',
-          text: '哇，星空計畫的四份資料都整理分類完成了嗎？謝謝你們平時就留好編號、來源與保護界線，之後接手或盤點一定超順暢！可以上 2F 值班桌完成第四章交班囉！',
+          text: '哇，星空計畫的三份資料都整理分類完成了嗎？謝謝你們平時就留好編號、來源與保護界線，之後接手或盤點一定超順暢！可以上 2F 值班桌完成第四章交班囉！',
           text_en: 'Oh, you finished organizing all four StarSky records? Thank you for keeping experiment IDs, sources, and protection boundaries so clear—future handovers and audits will be a breeze! Head to the 2F Duty Desk to finish Chapter 4!'
         }
       ]);
@@ -2682,26 +2603,13 @@
       }
 
       const c = state.ch4;
-      if (!c.labRecordsCompleted) {
-        window.BS.UI.startDialogue([
-          {
-            speaker: '2F 值班桌（第四章交班）',
-            speaker_en: '2F Duty Desk (Ch4 Handover)',
-            portrait: 'desk',
-            text: '請先到 2F 量測實驗區找同事阿文，找出第 02 輪原始讀數並把關第 04 輪實驗筆記喔！',
-            text_en: 'Please visit colleague A-Wen in the 2F Measurement Lab first to locate M-02 raw readings and review Run 04 in the lab notebook!'
-          }
-        ]);
-        return;
-      }
-
       if (!c.organizeCompleted) {
         window.BS.UI.startDialogue([
           {
             speaker: '2F 值班桌（第四章交班）',
             speaker_en: '2F Duty Desk (Ch4 Handover)',
             portrait: 'desk',
-            text: '請先到旁邊的 2F 值班電腦，把星空計畫四份研發資料逐一分類並建進清單喔！',
+            text: '請先到旁邊的 2F 值班電腦，把星空計畫三份研發資料逐一分類並建進清單喔！',
             text_en: 'Please head to the 2F Duty PC nearby to classify and catalog all four StarSky records first!'
           }
         ]);
@@ -2713,7 +2621,7 @@
           speaker: '2F 值班桌（第四章交班）',
           speaker_en: '2F Duty Desk (Ch4 Handover)',
           portrait: 'desk',
-          text: '實驗筆記與四份星空計畫研發資料都已整理分類完成！要現在填寫第四章交班紀錄並過關嗎？',
+          text: '三份星空計畫研發資料都已整理分類完成！要現在填寫第四章交班紀錄並過關嗎？',
           text_en: 'The lab notebook and all four StarSky records are neatly organized and classified! Fill in Chapter 4 handover notes and finish now?',
           choices: [
             {

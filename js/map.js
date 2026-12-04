@@ -622,27 +622,40 @@
     drawDesk(ctx, 11, 3, 3, '#9fb3c2', '#6d8291');
     const monX = 12 * TILE;
     const monY = 3 * TILE - 4;
-    px(ctx, monX, monY, 16, 11, '#253142');
-    if (isCh3) {
-      // Lab Record Terminal in Ch4 (internal 3)
-      px(ctx, monX + 2, monY + 2, 12, 7, '#12314a');
-      px(ctx, monX + 3, monY + 3, 9, 1, '#7dd3fc');
-      px(ctx, monX + 3, monY + 6, state.ch3.rawLogLocation === 'project' ? 10 : 5, 2, state.ch3.rawLogLocation === 'project' ? '#4ade80' : '#fbbf24');
-    } else if (isCh4) {
-      // Instrument PC in Ch4 (internal 4)
-      px(ctx, monX + 2, monY + 2, 12, 7, '#132d42');
-      px(ctx, monX + 3, monY + 3, 10, 1, '#93c5fd');
-      px(ctx, monX + 3, monY + 6, state.ch4.labRecordsCompleted ? 10 : 6, 2, state.ch4.labRecordsCompleted ? '#4ade80' : '#f59e0b');
-    } else if (!isCh1 || state.labItems.monitor) {
-      px(ctx, monX + 2, monY + 2, 12, 7, '#1e293b');
-      px(ctx, monX + 6, monY + 4, 4, 3, '#64748b');
+    if (isCh4) {
+      const x = monX - 9;
+      const y = monY - 13;
+      px(ctx, x + 4, y, 29, 4, '#d0dae1');
+      px(ctx, x + 29, y + 4, 5, 23, '#566a7a');
+      px(ctx, x, y + 4, 29, 25, '#8d9eac');
+      px(ctx, x + 3, y + 7, 18, 17, '#273445');
+      px(ctx, x + 5, y + 9, 14, 13, '#17202a');
+      px(ctx, x + 7, y + 15, 10, 5, tick % 36 < 18 ? '#fbbf24' : '#f97316');
+      px(ctx, x + 7, y + 20, 10, 2, '#854d33');
+      px(ctx, x + 19, y + 11, 3, 9, '#cbd5e1');
+      px(ctx, x + 23, y + 8, 4, 7, '#183541');
+      px(ctx, x + 24, y + 9, 2, 2, state.ch4.experimentsCompleted === 3 ? '#4ade80' : '#fbbf24');
+      px(ctx, x + 23, y + 18, 3, 3, '#dce7ee');
+      px(ctx, x + 3, y + 28, 4, 2, '#344454');
+      px(ctx, x + 23, y + 28, 4, 2, '#344454');
     } else {
-      px(ctx, monX + 2, monY + 2, 12, 7, '#112233');
-      px(ctx, monX + 3, monY + 6, 3, 1, '#4ade80');
-      px(ctx, monX + 6, monY + 4, 3, 1, '#facc15');
-      px(ctx, monX + 9, monY + 3, 4, 1, '#f87171');
+      px(ctx, monX, monY, 16, 11, '#253142');
+      if (isCh3) {
+        // Lab Record Terminal in Ch4 (internal 3)
+        px(ctx, monX + 2, monY + 2, 12, 7, '#12314a');
+        px(ctx, monX + 3, monY + 3, 9, 1, '#7dd3fc');
+        px(ctx, monX + 3, monY + 6, state.ch3.rawLogLocation === 'project' ? 10 : 5, 2, state.ch3.rawLogLocation === 'project' ? '#4ade80' : '#fbbf24');
+      } else if (!isCh1 || state.labItems.monitor) {
+        px(ctx, monX + 2, monY + 2, 12, 7, '#1e293b');
+        px(ctx, monX + 6, monY + 4, 4, 3, '#64748b');
+      } else {
+        px(ctx, monX + 2, monY + 2, 12, 7, '#112233');
+        px(ctx, monX + 3, monY + 6, 3, 1, '#4ade80');
+        px(ctx, monX + 6, monY + 4, 3, 1, '#facc15');
+        px(ctx, monX + 9, monY + 3, 4, 1, '#f87171');
+      }
+      px(ctx, monX + 6, monY + 11, 4, 2, '#475569');
     }
-    px(ctx, monX + 6, monY + 11, 4, 2, '#475569');
 
     // Tall Lab Cabinet (14, 2..3)
     px(ctx, 14 * TILE + 1, 2 * TILE, 14, 30, '#7c90a1');
@@ -852,7 +865,7 @@
       if (obj.id === 'duty_desk') return isEn ? 'Duty Desk (Ch3 Handover)' : '值班桌（第三章交班）';
     } else if (chapter === 4) {
       if (obj.id === 'pc') return isEn ? 'Duty PC (Organize Records)' : '值班電腦（整理資料與清單）';
-      if (obj.id === 'monitor') return isEn ? 'Instrument PC (Raw Files)' : '儀器電腦（原始讀數檔）';
+      if (obj.id === 'monitor') return isEn ? 'Annealing Furnace' : '金屬氧化物退火爐';
       if (obj.id === 'samples') return isEn ? 'Lab Notebook (M-01–M-04)' : '實驗筆記本（M-01～M-04）';
       if (obj.id === 'duty_desk') return isEn ? 'Duty Desk (Ch4 Handover)' : '值班桌（第四章交班）';
     } else if (chapter === 3) {

@@ -299,12 +299,28 @@
     osc.stop(now + duration + 0.02);
   }
 
+  const inkEffects = new Map();
+  const effectVolumes = { confirm: 0.20, warning: 0.22, pickup: 0.20, stamp: 0.23 };
+
+  function playInkEffect(name) {
+    if (muted) return;
+    let effect = inkEffects.get(name);
+    if (!effect) {
+      effect = new Audio(`assets/inkstudio/sfx/rcci-${name}.wav`);
+      effect.volume = effectVolumes[name];
+      inkEffects.set(name, effect);
+    }
+    effect.currentTime = 0;
+    effect.play().catch(() => {});
+  }
+
   window.BS.Audio = {
     isMuted() {
       return muted;
     },
     toggleMute() {
       muted = !muted;
+      if (muted) inkEffects.forEach((effect) => effect.pause());
       return muted;
     },
     startTitleBgm,
@@ -327,8 +343,7 @@
       playTone(620, 0.05, 'triangle', 0.05);
     },
     confirm() {
-      playTone(523.25, 0.07, 'square', 0.045, 0);
-      playTone(783.99, 0.09, 'square', 0.045, 0.06);
+      playInkEffect('confirm');
     },
     cancel() {
       playTone(330, 0.08, 'triangle', 0.045);
@@ -337,14 +352,10 @@
       playTone(135 + Math.random() * 20, 0.03, 'triangle', 0.02);
     },
     success() {
-      playTone(523.25, 0.09, 'square', 0.045, 0);
-      playTone(659.25, 0.09, 'square', 0.045, 0.08);
-      playTone(783.99, 0.14, 'square', 0.05, 0.16);
+      playInkEffect('pickup');
     },
     alert() {
-      playTone(880, 0.09, 'sawtooth', 0.045, 0);
-      playTone(622.25, 0.09, 'sawtooth', 0.045, 0.11);
-      playTone(880, 0.12, 'sawtooth', 0.045, 0.22);
+      playInkEffect('warning');
     },
     shutter() {
       playTone(1100, 0.025, 'square', 0.05, 0);
@@ -353,6 +364,9 @@
     stairs(goingUp = true) {
       const notes = goingUp ? [330, 392, 494] : [494, 392, 330];
       notes.forEach((n, i) => playTone(n, 0.06, 'triangle', 0.045, i * 0.06));
+    },
+    stamp() {
+      playInkEffect('stamp');
     },
     fanfare() {
       const notes = [523.25, 659.25, 783.99, 1046.5];

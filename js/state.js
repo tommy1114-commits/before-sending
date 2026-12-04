@@ -202,8 +202,8 @@
 
   const CH4_PATHS = {
     reference: '一般實驗紀錄／基準量測',
-    optimize: '受控資料夾／量測條件優化',
-    application: '申請文件區／量測裝置',
+    optimize: '受控資料夾／退火條件優化',
+    application: '申請文件區／退火裝置',
     calibrate: '受控資料夾／裝置調校'
   };
 
@@ -216,6 +216,9 @@
       ch4: {
         stage: 'talk_awen', // 'talk_awen' | 'lab_records' | 'organize_pc' | 'time_skip_audit' | 'audit_done'
         talkedToAwen: false,
+        experimentsCompleted: 0,
+        annealingResults: [],
+        annealingReferenceRead: false,
 
         // Step 2: 找第 02 輪原始檔 ＋ 把關第 04 輪實驗筆記（方案 A：實務取捨）
         labStep: 0, // 0 = find M-02 raw file, 1 = review M-04 draft & decide M-03 retention
@@ -230,13 +233,12 @@
         m04FeedbackOk: false,
         labRecordsCompleted: false,
 
-        // Step 3: 2F 值班電腦整理 4 份資料並建進清單
+        // Step 3: 2F 值班電腦整理 3 份資料並建進清單
         currentStudyIdx: 0,
         studies: {
           baseline: { tag: '', place: '', detail: '', saved: false, feedback: '', isCorrect: false },
           optimization: { tag: '', place: '', detail: '', saved: false, feedback: '', isCorrect: false },
           patent: { tag: '', place: '', detail: '', saved: false, feedback: '', isCorrect: false },
-          tuning: { tag: '', place: '', detail: '', saved: false, feedback: '', isCorrect: false }
         },
         // 實際儲存的清單紀錄（供盤點階段直接讀取）
         savedInventory: [],
@@ -572,6 +574,17 @@
     return list;
   }
 
+  function getLabItemEnglishLabel(item) {
+    switch (item) {
+      case '白板研究參數':
+      case '白板配方參數': return 'Whiteboard Research Parameters';
+      case '實驗螢幕原始數據':
+      case '螢幕原始數據': return 'Screen Raw Measurements';
+      case '樣品代碼標籤': return 'Sample Batch Code Labels';
+      default: return item;
+    }
+  }
+
   function getExposedLabItems(state) {
     if (state.chapter !== 1) return [];
     const exposed = [];
@@ -613,7 +626,7 @@
     }
     if (state.chapter === 4) {
       const c = state.ch4;
-      return Boolean(c.labRecordsCompleted && c.organizeCompleted);
+      return Boolean(c.organizeCompleted);
     }
     if (state.chapter === 5) {
       const c = state.ch5;
@@ -643,7 +656,7 @@
   function isCh4FullyComplete(state) {
     if (state.chapter !== 4 || !state.ch4) return false;
     const c = state.ch4;
-    return Boolean(c.labRecordsCompleted && c.organizeCompleted);
+    return Boolean(c.organizeCompleted);
   }
 
   function isCh5FullyComplete(state) {
@@ -699,10 +712,10 @@
         nextHint = on2F
           ? (isEn ? 'Check partner urgent email at Duty PC' : '至值班電腦查看星海科技合作方的緊急來信')
           : (isEn ? 'Take stairs to 2F Duty PC to check partner urgent email' : '走樓梯上 2F 至值班電腦查看星海科技合作方的緊急來信');
-      } else if (!c.ndaScope && !c.ndaCheckedInSystem && !e.usedHoldingReply) {
+      } else if (!c.ndaScope) {
         nextHint = on2F
-          ? (isEn ? 'Verify NDA list at Duty PC or consult Team Lead A-Ming' : '在值班電腦查核 NDA 簽署清單，或詢問辦公區阿明組長')
-          : (isEn ? 'Take stairs to 2F to verify NDA list at Duty PC or consult Lead A-Ming' : '走樓梯上 2F 在值班電腦查核 NDA 簽署清單，或詢問阿明組長');
+          ? (isEn ? 'Ask Team Lead A-Ming in the office to confirm the NDA scope' : '找辦公區阿明組長確認 NDA 涵蓋範圍')
+          : (isEn ? 'Go to the 2F office to confirm the NDA scope with Lead A-Ming' : '走樓梯上 2F 找辦公區阿明組長確認 NDA 涵蓋範圍');
       } else if (!c.meetingVersion) {
         nextHint = on2F
           ? (isEn ? 'Ask colleague A-Wen in lab area for approved meeting charts' : '到實驗區找阿文確認會議用圖版本（勿傳未核准原始資料夾）')
@@ -878,33 +891,23 @@
     // Chapter 4: 研發資料的整理與盤點 (internal 4)
     if (state.chapter === 4) {
       const c = state.ch4 || {};
-      let done = 0;
-      if (c.m02Linked) done++;
-      if (c.m04Saved) done++;
-      if (c.organizeCompleted) done++;
-
-      const isAllDone = done === 3;
+      const done = c.savedInventory.length;
+      const isAllDone = c.organizeCompleted;
       let nextHint = '';
       const floor = state.currentFloor || 2;
       const on1F = floor === 1;
 
       if (isAllDone) {
         nextHint = on1F
-          ? (isEn ? '✨ All 4 records organized! Take stairs to 2F Duty Desk to finish handover' : '✨ 四份資料都整理分類完成了！走樓梯上 2F 值班桌完成交班過關')
-          : (isEn ? '✨ All 4 records organized! Complete handover at 2F Duty Desk' : '✨ 四份資料都整理分類完成了！請至 2F 值班桌完成交班過關');
-      } else if (!c.m02Linked) {
-        nextHint = on1F
-          ? (isEn ? 'Take stairs to 2F Lab and talk to A-Wen to locate M-02 raw readings' : '走樓梯上 2F 量測實驗區找同事阿文，一起找出第 02 輪原始讀數')
-          : (isEn ? 'Walk to A-Wen in 2F Lab to locate M-02 raw readings' : '在 2F 量測實驗區找同事阿文對話，找出第 02 輪原始讀數');
-      } else if (!c.m04Saved) {
-        nextHint = on1F
-          ? (isEn ? 'Take stairs to 2F Lab to review M-04 draft & M-03 retention with A-Wen' : '走樓梯上 2F 量測實驗區，幫阿文把關第 04 輪筆記與第 03 輪留存')
-          : (isEn ? 'Review M-04 draft & M-03 retention with A-Wen (or at Lab Notebook)' : '找阿文（或查看實驗筆記本）把關第 04 輪筆記與第 03 輪留存');
+          ? (isEn ? '✨ All 3 records organized! Take stairs to 2F Duty Desk to finish handover' : '✨ 三份資料都整理分類完成了！走樓梯上 2F 值班桌完成交班過關')
+          : (isEn ? '✨ All 3 records organized! Complete handover at 2F Duty Desk' : '✨ 三份資料都整理分類完成了！請至 2F 值班桌完成交班過關');
+      } else if (c.experimentsCompleted < 3) {
+        nextHint = isEn ? 'Meet A-Wen in the 2F lab and finish the experiments' : '到 2F 量測實驗區找阿文，一起完成實驗';
       } else {
         const savedCount = Array.isArray(c.savedInventory) ? c.savedInventory.length : 0;
         nextHint = on1F
-          ? (isEn ? `Take stairs to 2F Duty PC to organize the 4 StarSky records (${savedCount}/4)` : `走樓梯上 2F 辦公區值班電腦，整理 4 份研發資料並建進清單（${savedCount}/4）`)
-          : (isEn ? `Go to 2F Duty PC to organize and catalog the 4 StarSky records (${savedCount}/4)` : `至 2F 辦公區值班電腦，整理 4 份研發資料並建進清單（${savedCount}/4）`);
+          ? (isEn ? `Take stairs to 2F Duty PC to organize the 3 StarSky records (${savedCount}/3)` : `走樓梯上 2F 辦公區值班電腦，整理 3 份研發資料並建進清單（${savedCount}/3）`)
+          : (isEn ? `Go to 2F Duty PC to organize and catalog the 3 StarSky records (${savedCount}/3)` : `至 2F 辦公區值班電腦，整理 3 份研發資料並建進清單（${savedCount}/3）`);
       }
 
       return {
@@ -912,7 +915,7 @@
         title: isEn ? 'R&D Records Organization' : '研發資料整理與建檔',
         done,
         total: 3,
-        unit: isEn ? 'Steps' : '項',
+        unit: isEn ? 'Records' : '份',
         isAllDone,
         nextHint,
         nextHintAlert: false
@@ -1112,7 +1115,7 @@
     } else {
       visitorBadge = isEn ? { text: 'Sensitive Data in Frame', cls: 'danger' } : { text: '敏感資訊入鏡', cls: 'danger' };
       visitorDetail = isEn
-        ? `Accompanied photo captured unshielded sensitive data: ${v.leakedItems.join(', ')}. Visitor noted photo will be published in public visit report—leakage risk exists.`
+        ? `Accompanied photo captured unshielded sensitive data: ${v.leakedItems.map(getLabItemEnglishLabel).join(', ')}. Visitor noted photo will be published in public visit report—leakage risk exists.`
         : `陪同陳先生在實驗區拍照時，畫面拍入了未遮蔽的敏感資訊：${v.leakedItems.join('、')}。訪客表示照片將用於對外參訪報告，存在外洩風險。`;
       visitorReminder = isEn
         ? '“When research data or labels appear in frame, politely pause and shield them first—the best protection for both parties.”'
@@ -1143,7 +1146,7 @@
 
     if (v.status === 'done_lab_leaked') {
       trackBadge = isEn ? { text: 'Photo Anomaly Needs Follow-up', cls: 'danger' } : { text: '異常照片需追蹤', cls: 'danger' };
-      trackItems.push(isEn ? `[Photo Leakage] Visitor photo captured "${v.leakedItems.join(', ')}". Must notify Lead immediately and coordinate photo deletion.` : `【拍攝外洩】訪客照片拍入「${v.leakedItems.join('、')}」，須立刻向阿明組長通報並協調訪客刪除原檔。`);
+      trackItems.push(isEn ? `[Photo Leakage] Visitor photo captured "${v.leakedItems.map(getLabItemEnglishLabel).join(', ')}". Must notify Lead immediately and coordinate photo deletion.` : `【拍攝外洩】訪客照片拍入「${v.leakedItems.join('、')}」，須立刻向阿明組長通報並協調訪客刪除原檔。`);
     }
 
     if (trackItems.length === 0) {
@@ -1637,7 +1640,7 @@
 
   function evaluateCh4Lookup(state) {
     const c = state.ch4;
-    const allOk = Boolean(c.labRecordsCompleted && c.organizeCompleted);
+    const allOk = Boolean(c.organizeCompleted);
     return {
       allOk,
       dangerCount: allOk ? 0 : 1,
@@ -1651,7 +1654,7 @@
         },
         {
           cls: c.organizeCompleted ? 'ok' : 'warn',
-          badge: c.organizeCompleted ? '✅ 四份資料分類建檔' : '⬜ 清單尚未整理完成',
+          badge: c.organizeCompleted ? '✅ 三份資料分類建檔' : '⬜ 清單尚未整理完成',
           title: '2. 研發資料分類與受控清單建檔',
           detail: '依來源、用途與送件狀態分區存放，將優化試驗成批登記，並把裝置調校紀錄與專利送件範圍清楚區分。'
         }
@@ -1662,7 +1665,7 @@
   function evaluateChapter4Handover(state) {
     const isEn = window.BS && window.BS.I18n && window.BS.I18n.getLang() === 'en';
     const c = state.ch4;
-    const isPerfect = Boolean(c.labRecordsCompleted && c.organizeCompleted);
+    const isPerfect = Boolean(c.organizeCompleted);
     const endingId = isPerfect ? 'ch4_perfect_list' : 'ch4_incomplete_list';
     unlockCh4Ending(endingId);
 
@@ -1671,8 +1674,8 @@
           icon: '🏅',
           title: isEn ? 'R&D Records Organization Paradigm' : '研發資料整理與分類典範',
           desc: isEn
-            ? 'Linked raw files via experiment IDs, preserved complete trial history, and cleanly classified all 4 StarSky records with clear protection boundaries!'
-            : '用實驗編號連回原始讀數、完整保留各輪試錯歷程，並將四份星空計畫資料清楚分類建檔、劃清保護界線！'
+            ? 'Classified all three records and documented their sources, storage locations, and protection boundaries.'
+            : '已依資料來源、用途和保護範圍，將星空計畫的三份資料分類建檔。'
         }
       : {
           icon: '⚠️',
@@ -1685,32 +1688,34 @@
     // Section 1: 找原始檔與把關實驗筆記
     const labBadge = c.labRecordsCompleted
       ? { text: isEn ? 'Traceable & Complete' : '編號可追溯', cls: 'ok' }
-      : { text: isEn ? 'Pending Notebook' : '尚未補齊', cls: 'warn' };
-    const labDetail = isEn
-      ? 'Matched M-02 to measurement.csv (14:20 export, header M-02), upgraded A-Wen\'s brief M-04 draft with concrete parameters (23 °C, 20 min wait) and raw file link (M-04_raw_readings.csv), and retained M-03 (minimal improvement) to document the team\'s independent R&D trial history.'
-      : '透過實驗編號與匯出時間將 M-02 連回量測.csv（14:20 匯出），將阿文原本簡略的 M-04 草稿補上實際數值（室溫 23 °C、等待 20 分鐘）與儀器原始檔（M-04_原始讀數.csv），並保留改善不明顯的 M-03 留下完整試錯歷程。';
+      : { text: isEn ? 'Pending Notebook' : '選做練習', cls: 'warn' };
+    const labDetail = !c.labRecordsCompleted
+      ? (isEn ? "Optional practice: link raw readings to notebook entries and retain trial records." : "選做練習：將原始讀數連回實驗筆記，並保留各輪試驗紀錄。")
+      : isEn
+      ? 'Matched M-02 to measurement.csv (14:20 export, header M-02), upgraded A-Wen\'s brief M-04 draft with concrete parameters (400 °C, 40 min anneal) and raw file link (M-04_raw_readings.csv), and retained M-03 (minimal improvement) to document the team\'s independent R&D trial history.'
+      : '透過實驗編號與匯出時間將 M-02 連回量測.csv（14:20 匯出），將阿文原本簡略的 M-04 草稿補上實際數值（爐溫 400 °C、退火 40 分鐘）與儀器原始檔（M-04_原始讀數.csv），並保留改善不明顯的 M-03 留下完整試錯歷程。';
     const labReminder = isEn
       ? '“Trade secrets have no registration certificate—linking raw instrument files, recording concrete parameters, and keeping unsuccessful trials (M-03) make future handovers repeatable and document independent R&D.”'
       : '「營業秘密沒有註冊證書——連回儀器原始檔、寫明實際參數並保留無效試錯（M-03），讓接手同事能重現，也能在日後清楚說明團隊獨立研發經過。」';
 
-    // Section 2: 值班電腦整理 4 份資料
+    // Section 2: 值班電腦整理 3 份資料
     const orgBadge = c.organizeCompleted
-      ? { text: isEn ? '4 Records Organized' : '四份資料歸檔齊備', cls: 'ok' }
+      ? { text: isEn ? '3 Records Organized' : '三份資料歸檔齊備', cls: 'ok' }
       : { text: isEn ? 'Pending Organization' : '尚未整理完成', cls: 'warn' };
     const orgDetail = isEn
-      ? 'Cataloged 4 records across distinct zones: baseline measurement with public tutorial source & M-01 ID; condition optimization grouped as one trade secret entry (scope, location, owner A-Wen, full parameters in controlled folder); filed patent application (unpublished, structure & principle only); and separate controlled entry for internal device tuning.'
-      : '將四份資料分區登記完成：① 基準量測留存公開教學來源與 M-01 編號（一般實驗紀錄）；② 量測條件優化整批登記為一筆營業秘密管理項目（記下範圍、受控位置與負責人阿文，完整數值留存受控資料夾）；③ 專利申請資料核對「已送件、尚未公開」及範圍「裝置結構與運作原理」；④ 未納入申請的裝置調校紀錄另行登記並維持受控。';
+      ? 'Cataloged 3 records across distinct zones: baseline Z-01 with the public literature reference; Z-02 and Z-03 grouped as one controlled optimization entry (scope, location, owner A-Wen, full parameters in controlled folder); ZnO internal patent request (not filed; technical approach, AFM results, and patent search comparison).'
+      : '將三份資料分區登記完成：① 基準組 Z-01 留存公開文獻來源（一般實驗紀錄）；② 退火條件優化整批登記為一筆營業秘密管理項目（記下範圍、受控位置與負責人阿文，完整數值留存受控資料夾）；③ ZnO 退火製程資料標記為「準備向智財處申報，尚未正式送件」，並登記技術結果與專利檢索比對。';
     const orgReminder = isEn
       ? '“An inventory is a map of source, scope, location, and owner—keep full secret parameters inside controlled folders and clearly separate filed patent scope from internal know-how.”'
-      : '「清單用來記下來源、範圍、存放位置與負責人；完整機密數值留在受控資料夾，並把專利送件範圍與未納入申請的內部調校清楚分開。」';
+      : '「清單用來記下來源、範圍、存放位置與負責人；完整機密數值留在受控資料夾，並區分供智財處審閱的申報摘要與受控的完整配方及原始檔。」';
 
     // Section 3: 日後查核示範與保護界線
     const boundaryBadge = c.organizeCompleted
       ? { text: isEn ? 'Clear Boundaries' : '保護界線明確', cls: 'ok' }
       : { text: isEn ? 'Pending Classification' : '尚未完成分類', cls: 'warn' };
     const boundaryDetail = isEn
-      ? 'How to use these records later: during a future audit to check patent filing scope, trace directly from "Measurement Device Patent Application Data" back to its filing manifest attachments; to review unpublished optimization trials, follow the catalog to "Controlled Folder / Condition Optimization" and contact owner A-Wen.'
-      : '日後查核示範：下次盤點要核對專利送件範圍，直接從「量測裝置專利申請資料」這筆紀錄回查送件清單附件即可確認不含校準步驟；若接手同事要查優化條件細節，依清單指引至「受控資料夾／量測條件優化」並洽負責人阿文，就能透過 M-02～M-04 編號一路追回原始檔。';
+      ? 'Trace the AFM comparison back to baseline Z-01 and optimization runs Z-02 and Z-03. Contact A-Wen for the controlled formulations and raw files.'
+      : '下次盤點可由申報摘要回查基準組 Z-01 和優化試驗 Z-02、Z-03。完整配方與原始檔可向負責人阿文查詢。';
     const boundaryReminder = isEn
       ? '“Consistent daily documentation—experiment IDs, sources, scope summaries, and filing boundaries—turns future audits and handovers into quick lookups.”'
       : '「平時就把實驗編號、參考來源、資料範圍與送件界線記清楚，日後盤點與交接就能直接從清單回查依據。」';
@@ -1878,6 +1883,7 @@
     loadUnlockedEndings,
     unlockEnding,
     getExposedLabItems,
+    getLabItemEnglishLabel,
     isEmailResolved,
     isVisitorResolved,
     canHandover,

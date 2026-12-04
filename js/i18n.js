@@ -32,11 +32,11 @@
       ch4Title: '第四章　研發資料整理',
       ch5Title: '第五章　阿文的最後一天',
       timeTag: '時間',
-      timeCh1: '約 4 分鐘',
-      timeCh2: '約 5 分鐘',
-      timeCh3: '約 3 分鐘',
-      timeCh4: '約 5 分鐘',
-      timeCh5: '約 6 分鐘',
+      timeCh1: '約 6–9 分鐘',
+      timeCh2: '約 7–10 分鐘',
+      timeCh3: '約 4–6 分鐘',
+      timeCh4: '約 6–9 分鐘',
+      timeCh5: '約 8–12 分鐘',
       charactersTitle: '👥 登場人物介紹',
       charactersCount: '全 6 位',
       charactersTag: '圖鑑',
@@ -92,11 +92,11 @@
       ch4Title: 'Chapter 4: R&D Records Organization',
       ch5Title: 'Chapter 5: A-Wen\'s Last Day',
       timeTag: 'Time',
-      timeCh1: 'Est. 4 mins',
-      timeCh2: 'Est. 5 mins',
-      timeCh3: 'Est. 3 mins',
-      timeCh4: 'Est. 5 mins',
-      timeCh5: 'Est. 6 mins',
+      timeCh1: 'Est. 6–9 min',
+      timeCh2: 'Est. 7–10 min',
+      timeCh3: 'Est. 4–6 min',
+      timeCh4: 'Est. 6–9 min',
+      timeCh5: 'Est. 8–12 min',
       charactersTitle: '👥 Character Profiles',
       charactersCount: '6 Characters',
       charactersTag: 'Profiles',
@@ -484,6 +484,10 @@
   }
 
   const TOASTS_MAP = {
+    "✅ 已查核 NDA 清單。寄出前請向阿明組長確認分享範圍。": "✅ NDA registry checked. Confirm the sharing scope with Team Lead A-Ming before sending.",
+    "🎉 三份文件標示已完成！請找辦公區的小晴接手文件。": "🎉 All three documents have been marked. Hand them over to Xiao-Qing in the office.",
+    "⚠️ 海報尚未經阿明組長核准！請先完成圖片整理（替換圖二、移除圖三）並送交組長確認。": "⚠️ Team Lead A-Ming has not approved the poster. Replace Figure 2, remove Figure 3, and submit the draft for review.",
+    "🎉 三份資料已整理分類完成！可至 2F 值班桌完成交班過關。": "🎉 All three records are organized. Complete the handover at the 2F duty desk.",
     '✅ 已確認星海科技簽署有效 NDA-CS-2026（限蘇小姐・僅摘要圖）': '✅ Verified Starlight Tech active NDA-CS-2026 (Ms. Su only · Summary charts only)',
     '🚨 叮咚！合作方蘇小姐立刻回信了，請查看值班電腦！': '🚨 Ding! Partner Ms. Su replied immediately. Check duty PC!',
     '✅ 已解鎖新選項：電腦可選擇「僅會議用兩張圖（已核准版）」': '✅ Unlocked option: PC can select "2 Meeting Summary Charts Only (Approved)"',
@@ -505,24 +509,26 @@
     '✅ 清單更新儲存完成！請找 2F 辦公區的盤點同事小晴核對。': '✅ Inventory update saved! Please verify with inventory colleague Xiao-Qing at 2F Office.'
   };
 
+  function translatePosterFilename(filename) {
+    return filename.replace('原始草稿', 'Original_Draft').replace('送審版', 'For_Review')
+      .replace('核准版', 'Approved').replace('編輯版', 'Edited').replace('待重新確認版', 'Needs_Reapproval');
+  }
+
   function translateToast(msg) {
     if (currentLang !== 'en' || !msg) return msg;
     if (TOASTS_MAP[msg]) return TOASTS_MAP[msg];
     if (msg.includes('照片已拍入')) {
       let items = msg.replace(/^.*?「(.*?)」.*?$/, '$1');
-      items = items.replace(/白板配方參數/g, 'Whiteboard Formula Parameters')
-                   .replace(/螢幕原始數據/g, 'Screen Raw Measurements')
-                   .replace(/樣品代碼標籤/g, 'Sample Batch Code Labels')
-                   .replace(/、/g, ', ');
+      items = items.split('、').map(window.BS.State.getLabItemEnglishLabel).join(', ');
       return `⚠ Warning: Photo captured "${items}"!`;
     }
     if (msg.includes('已建立新版本')) {
       const fn = msg.replace(/^.*?新版本\s*(\S+)\s*（.*$/, '$1');
-      return `⚠ Created new version ${fn} (pending re-verification); original approved record preserved!`;
+      return `⚠ Created new version ${translatePosterFilename(fn)} (pending re-verification); original approved record preserved!`;
     }
     if (msg.includes('誤傳了未核准檔案')) {
       const fn = msg.replace(/^.*?「(.*?)」.*?$/, '$1');
-      return `🚨 Oh no! Mistakenly uploaded unapproved file "${fn}"! Remediate immediately!`;
+      return `🚨 Oh no! Mistakenly uploaded unapproved file "${translatePosterFilename(fn)}"! Remediate immediately!`;
     }
     return msg;
   }
