@@ -46,6 +46,39 @@
     return !$('title-screen').classList.contains('hidden');
   }
 
+  function isLangScreenVisible() {
+    const el = $('lang-screen');
+    return !!(el && !el.classList.contains('hidden'));
+  }
+
+  let langCursorIdx = 0;
+
+  function getLangButtons() {
+    return [$('btn-lang-zh'), $('btn-lang-en')].filter(Boolean);
+  }
+
+  function setLangCursor(idx) {
+    const btns = getLangButtons();
+    if (!btns.length) return;
+    langCursorIdx = ((idx % btns.length) + btns.length) % btns.length;
+    btns.forEach((btn, i) => {
+      btn.classList.toggle('selected', i === langCursorIdx);
+      btn.setAttribute('aria-selected', i === langCursorIdx ? 'true' : 'false');
+    });
+  }
+
+  function moveLangCursor(delta) {
+    setLangCursor(langCursorIdx + delta);
+    window.BS.Audio.select();
+  }
+
+  function confirmLangCursor() {
+    const btns = getLangButtons();
+    if (btns[langCursorIdx]) {
+      btns[langCursorIdx].click();
+    }
+  }
+
   function resetPlayer(floor, spawnX, spawnY, dir) {
     let sx = spawnX;
     let sy = spawnY;
@@ -195,9 +228,11 @@
   function refreshHUD() {
     const microHud = $('micro-hud');
     const progressStrip = $('chapter-progress-strip');
+    const nextHintWrap = $('mission-next-hint');
     if (isTitleVisible()) {
       microHud.classList.add('hidden');
       if (progressStrip) progressStrip.classList.add('hidden');
+      if (nextHintWrap) nextHintWrap.classList.add('hidden');
       return;
     }
     microHud.classList.remove('hidden');
@@ -206,6 +241,7 @@
 
     if (progressStrip) {
       progressStrip.classList.remove('hidden');
+      if (nextHintWrap) nextHintWrap.classList.remove('hidden');
       if (player && typeof player.floor === 'number') {
         state.currentFloor = player.floor;
       }
@@ -388,6 +424,10 @@
 
   function togglePauseMenu() {
     if (fade.active) return;
+    if (isLangScreenVisible()) {
+      confirmLangCursor();
+      return;
+    }
     const modal = window.BS.UI.getActiveModal();
 
     // On Title Screen, pressing START confirms the selected menu item (classic GBA!)
@@ -430,6 +470,10 @@
 
   function toggleSelectNotes() {
     if (fade.active) return;
+    if (isLangScreenVisible()) {
+      moveLangCursor(1);
+      return;
+    }
     const modal = window.BS.UI.getActiveModal();
 
     if (isTitleVisible()) {
@@ -500,6 +544,10 @@
 
   function triggerA() {
     if (fade.active) return;
+    if (isLangScreenVisible()) {
+      confirmLangCursor();
+      return;
+    }
     const modal = window.BS.UI.getActiveModal();
 
     if (isTitleVisible() && !modal) {
@@ -537,6 +585,13 @@
 
   function triggerB() {
     if (fade.active) return;
+    if (isLangScreenVisible()) {
+      if (sessionStorage.getItem('before_sending_session_lang_confirmed')) {
+        window.BS.Audio.cancel();
+        $('lang-screen').classList.add('hidden');
+      }
+      return;
+    }
     const modal = window.BS.UI.getActiveModal();
     if (modal === 'handover') {
       $('btn-handover-close').click();
@@ -551,8 +606,29 @@
   let lastMenuNavTime = 0;
 
   window.addEventListener('keydown', (e) => {
-    if (isTitleVisible() && (e.key === 'Tab' || e.target.closest?.('.title-feedback'))) return;
     if (fade.active) return;
+
+    // Language Selection Screen intercepts all navigation & confirmation keys
+    if (isLangScreenVisible()) {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        e.preventDefault();
+        moveLangCursor(-1);
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S' || e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' || e.key === 'Tab') {
+        e.preventDefault();
+        moveLangCursor(1);
+        return;
+      }
+      if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        confirmLangCursor();
+        return;
+      }
+      return;
+    }
+
+    if (isTitleVisible() && (e.key === 'Tab' || e.target.closest?.('.title-feedback'))) return;
 
     if (e.target.closest?.('#offboard-share-figures summary, .ch3-figure-share-form, .ch4-evidence summary, .furnace-form select, .furnace-form button') ||
         (e.key === 'Tab' && ['offboard', 'lookup', 'record'].includes(window.BS.UI.getActiveModal()))) return;
@@ -724,7 +800,7 @@
       if (!dir) return;
       if (btn) btn.classList.add('pressed');
       const modal = window.BS.UI.getActiveModal();
-      const inMenu = (isTitleVisible() && !modal) || (modal === 'pause') || window.BS.UI.isOverlayOpen();
+      const inMenu = isLangScreenVisible() || (isTitleVisible() && !modal) || (modal === 'pause') || window.BS.UI.isOverlayOpen();
 
       if (inMenu) {
         // Enforce discrete 1-tap = 1-step latching for any touch/pointer to prevent skipping
@@ -735,6 +811,11 @@
           menuLatchedPointers.add(pointerId);
         }
 
+        if (isLangScreenVisible()) {
+          if (dir === 'up' || dir === 'left') moveLangCursor(-1);
+          if (dir === 'down' || dir === 'right') moveLangCursor(1);
+          return;
+        }
         if (isTitleVisible() && !modal) {
           if (dir === 'up') window.BS.UI.moveTitleCursor(-1);
           if (dir === 'down') window.BS.UI.moveTitleCursor(1);
@@ -1155,10 +1236,12 @@
     // Show language selection screen on first entry or when not yet confirmed in current session
     if (!sessionStorage.getItem('before_sending_session_lang_confirmed')) {
       $('lang-screen').classList.remove('hidden');
+      setLangCursor(window.BS.I18n && window.BS.I18n.getLang() === 'en' ? 1 : 0);
     }
 
     const btnLangZh = $('btn-lang-zh');
     if (btnLangZh) {
+      btnLangZh.addEventListener('mouseenter', () => setLangCursor(0));
       btnLangZh.addEventListener('click', () => {
         sessionStorage.setItem('before_sending_session_lang_confirmed', 'true');
         window.BS.Audio.confirm();
@@ -1172,6 +1255,7 @@
 
     const btnLangEn = $('btn-lang-en');
     if (btnLangEn) {
+      btnLangEn.addEventListener('mouseenter', () => setLangCursor(1));
       btnLangEn.addEventListener('click', () => {
         sessionStorage.setItem('before_sending_session_lang_confirmed', 'true');
         window.BS.Audio.confirm();
@@ -1213,6 +1297,7 @@
       titleLangLabel.addEventListener('click', () => {
         window.BS.Audio.select();
         $('lang-screen').classList.remove('hidden');
+        setLangCursor(window.BS.I18n && window.BS.I18n.getLang() === 'en' ? 1 : 0);
       });
     }
 
@@ -1362,6 +1447,11 @@
     updateFade(timeScale);
 
     const isEn = window.BS && window.BS.I18n && window.BS.I18n.getLang() === 'en';
+
+    if (isLangScreenVisible()) {
+      $('nearby-hint').textContent = '↑↓ 選擇語言 Select Language · 按 A / Enter 確認';
+      return;
+    }
 
     if (isTitleVisible()) {
       $('nearby-hint').textContent = isEn
@@ -1683,6 +1773,7 @@
       const need1F =
         !c.clues.mingConfirmedScope ||
         !c.badgeReturned ||
+        (!c.ndaRemindedToAwen && c.awenAt1F) ||
         (c.interruptedByEarlyRevoke && c.rawLogLocation !== 'project');
       const need2F =
         !c.openedChecklist ||
@@ -1690,7 +1781,7 @@
         !c.qingConfirmedOpen ||
         c.awenOrigAccess !== 'revoked' ||
         !c.awenPaperGrant ||
-        !c.ndaRemindedToAwen ||
+        (!c.ndaRemindedToAwen && !c.awenAt1F) ||
         allDone;
 
       if (player.floor === 2) {
@@ -1717,8 +1808,12 @@
       } else {
         // On 1F in Ch3
         const lead = npcs.find((n) => n.id === 'npc_lead');
-        if (lead && lead.floor === 1 && (!c.clues.mingConfirmedScope || (c.interruptedByEarlyRevoke && c.rawLogLocation !== 'project'))) {
+        if (lead && lead.floor === 1 && (!c.clues.mingConfirmedScope || !c.ndaRemindedToAwen || (c.interruptedByEarlyRevoke && c.rawLogLocation !== 'project'))) {
           drawNpcBubble(lead, '!', c.interruptedByEarlyRevoke && c.rawLogLocation !== 'project' ? '#ef4444' : '#f59e0b', '#ffffff');
+        }
+        const wen = npcs.find((n) => n.id === 'npc_colleague');
+        if (wen && wen.floor === 1 && (!c.ndaRemindedToAwen || !c.badgeReturned)) {
+          drawNpcBubble(wen, '!', '#38bdf8', '#0f172a');
         }
         if (!c.badgeReturned) {
           drawQuestBubble(7, 9.5, '!', '#38bdf8', '#0f172a');

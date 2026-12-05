@@ -9,10 +9,10 @@
       icon: '🏆',
       title: '滴水不漏值班員',
       title_en: 'Flawless Duty Officer',
-      desc: '先確認核准版本與保密約定、以最小範圍與限時權限分享，且安全完成訪客拍攝。',
-      desc_en: 'Verified approval and NDA, shared minimal scope with expiring link, and completed visitor photography safely.',
-      hint: '找阿文與阿明組長確認後，只分享核准的兩張會議圖並設定限定對象與期限；訪客也安全完成拍照。',
-      hint_en: 'Confirm with A-Wen & A-Ming, share only approved figures with restricted expiring access, and guide visitor safely.'
+      desc: '先確認核准版本與保密約定、以最小範圍並指定收件人唯讀分享，且安全完成訪客拍攝。',
+      desc_en: 'Verified approval and NDA, shared minimal scope with designated recipient read-only access, and completed visitor photography safely.',
+      hint: '找阿文與阿明組長確認後，只分享核准的兩張會議圖並設定指定收件人唯讀；訪客也安全完成拍照。',
+      hint_en: 'Confirm with A-Wen & A-Ming, share only approved figures with designated recipient read-only access, and guide visitor safely.'
     },
     {
       id: 'steady_confirm',
@@ -67,13 +67,14 @@
         ndaCheckedInSystem: false, // Verified NDA signing list on PC
         ndaScope: false,           // Confirmed NDA signing & scope (via PC NDA check or 阿明組長)
         visitorLog: false,         // Checked 接待處 logbook -> knows approved scope
+        visitorNdaForm: false,     // Reminded visitor to submit Center website Confidentiality Pledge form
         visitorPurpose: false      // Asked 陳先生 why he wants the photo
       },
       email: {
         status: 'unread',        // 'unread' | 'read' | 'holding' | 'sent_safe' | 'sent_unverified' | 'misshared_active' | 'misshared_remediated'
         usedHoldingReply: false,
         sentPayload: null,       // 'charts_only' | 'full_folder'
-        sentPermission: null,    // 'restricted_7d' | 'restricted_noexp' | 'public_link'
+        sentPermission: null,    // 'restricted' | 'public_link' (legacy: 'restricted_7d' | 'restricted_noexp')
         sentWithNdaCheck: false,
         misshared: false,
         followupArrived: false,
@@ -99,6 +100,13 @@
   }
 
   function describeVersionSlots(slots) {
+    const isEn = window.BS && window.BS.I18n && window.BS.I18n.getLang() === 'en';
+    if (isEn) {
+      const p1 = 'Fig 1: Equipment Layout (Kept)';
+      const p2 = slots.fig2 === 'alt' ? 'Fig 2: Proprietary Calibration Schematic (Replaced)' : 'Fig 2: Partner Measurement Chart (Original)';
+      const p3 = slots.fig3 === 'removed' ? 'Fig 3: Test Conditions & Summary (Removed)' : 'Fig 3: Test Conditions & Summary (Original)';
+      return `${p1} / ${p2} / ${p3}`;
+    }
     const p1 = '圖一：設備配置示意（保留）';
     const p2 = slots.fig2 === 'alt' ? '圖二：自研校準趨勢示意圖（已替換）' : '圖二：合作方量測圖（原圖保留）';
     const p3 = slots.fig3 === 'removed' ? '圖三：測試條件與結果摘要（已移除）' : '圖三：測試條件與結果摘要（原圖保留）';
@@ -184,9 +192,10 @@
         everKeptExplicit: false,
         awenPaperGrant: false,
         awenApprovedEmail: 'awen@starsky.example',
-        awenSharedFigures: { A: false, B: false },
+        awenSharedFigures: { A: false },
 
 
+        awenAt1F: false,               // A-Wen walked down to 1F Lobby to handle exit interview & personal badge return
         awenGaveBadge: false,
         badgeReturned: false,
         ndaRemindedToAwen: false,
@@ -746,8 +755,8 @@
         }
       } else if (!emailTouched) {
         nextHint = on2F
-          ? (isEn ? 'Return to Duty PC: select 2 approved charts with 7-day read-only link' : '回值班電腦選擇「僅會議用兩張圖」並設定 7 天唯讀權限寄出')
-          : (isEn ? 'Take stairs to 2F Duty PC: send 2 approved charts with 7-day read-only link' : '走樓梯上 2F 回值班電腦，選擇「僅會議用兩張圖」並設定 7 天唯讀權限寄出');
+          ? (isEn ? 'Return to Duty PC: select 2 approved charts with designated recipient read-only access' : '回值班電腦選擇「僅會議用兩張圖」並設定指定收件人唯讀寄出')
+          : (isEn ? 'Take stairs to 2F Duty PC: send 2 approved charts with designated recipient read-only access' : '走樓梯上 2F 回值班電腦，選擇「僅會議用兩張圖」並設定指定收件人唯讀寄出');
       } else {
         nextHint = on2F
           ? (isEn ? 'Proceed to Duty Desk to complete handover' : '請前往值班桌完成交班')
@@ -943,44 +952,42 @@
           ? (isEn ? '🚨 Revoked early! Take stairs to 1F Lead A-Ming for admin transfer assistance' : '🚨 提前停權！請走樓梯下樓至 1F 找阿明組長安排管理員單獨移交紀錄！')
           : (isEn ? '🚨 Revoked early! Ask Lead A-Ming at 1F for admin transfer assistance' : '🚨 提前停權！請在 1F 找阿明組長安排管理員單獨移交紀錄！');
         nextHintAlert = true;
-      } else if (isAllDone) {
+      } else if (isAllDone && c.awenPaperGrant) {
         nextHint = on2F
-          ? (isEn ? '✨ All 5 handover items done! Clock out at Duty Desk or with Xiao-Qing' : '✨ 5 項交接全數完成！向小晴或回值班桌完成交班')
-          : (isEn ? '✨ All 5 handover items done! Take stairs to 2F Duty Desk' : '✨ 5 項交接全數完成！走樓梯上 2F 向小晴或回值班桌完成交班');
+          ? (isEn ? '✨ All offboarding clearances verified! File final handover at 2F Duty Desk' : '✨ 離職關卡全數覆核完成！請至 2F 值班桌完成結案交班')
+          : (isEn ? '✨ All offboarding clearances verified! Take stairs to 2F Duty Desk' : '✨ 離職關卡全數覆核完成！走樓梯上 2F 值班桌完成結案交班');
       } else if (c.rawLogLocation !== 'project') {
         nextHint = on2F
-          ? (isEn ? 'Ask colleague A-Wen in lab area to transfer raw measurements to project folder' : '至實驗區找阿文，將原始紀錄移交至專案指定位置')
-          : (isEn ? 'Take stairs to 2F Lab: ask A-Wen to transfer raw measurements to project folder' : '走樓梯上 2F 實驗區找阿文，將原始紀錄移交至專案指定位置');
+          ? (isEn ? 'Confirm with A-Wen in 2F Lab that he transferred raw logs to the project folder' : '到 2F 實驗區確認阿文自行將原始紀錄移交至專案指定位置')
+          : (isEn ? 'Take stairs to 2F Lab to verify A-Wen transferred raw logs' : '走樓梯上 2F 實驗區，確認阿文自行移交原始紀錄至專案資料夾');
       } else if (!c.qingHasProjectAccess) {
         nextHint = on2F
-          ? (isEn ? 'Grant Xiao-Qing access to the project folder at Duty PC' : '至值班電腦為小晴開通專案資料夾權限')
-          : (isEn ? 'Take stairs to 2F Duty PC to grant Xiao-Qing access to the project folder' : '走樓梯上 2F 至值班電腦為小晴開通專案資料夾權限');
+          ? (isEn ? 'At 2F Duty PC (Step 1), grant successor Xiao-Qing project folder access' : '至 2F 值班電腦（步驟 1）為接手人小晴開通專案資料夾權限')
+          : (isEn ? 'Take stairs to 2F Duty PC (Step 1) to grant Xiao-Qing project folder access' : '走樓梯上 2F 值班電腦（步驟 1），為接手人小晴開通專案資料夾權限');
       } else if (!c.qingConfirmedOpen) {
         nextHint = on2F
-          ? (isEn ? 'Ask Xiao-Qing in lab area to test opening transferred records' : '至實驗區找小晴實測開啟原始紀錄，確認接收無誤')
-          : (isEn ? 'Take stairs to 2F Lab: ask Xiao-Qing to test opening transferred records' : '走樓梯上 2F 實驗區找小晴實測開啟原始紀錄，確認接收無誤');
+          ? (isEn ? 'Ask Xiao-Qing in 2F Lab to test opening the transferred record' : '請 2F 實驗區小晴實測開啟原始紀錄並簽認接收')
+          : (isEn ? 'Take stairs to 2F Lab for Xiao-Qing to verify opening the record' : '走樓梯上 2F 實驗區，請小晴實測開啟原始紀錄並簽認接收');
+      } else if (!c.clues.mingConfirmedScope) {
+        nextHint = on2F
+          ? (isEn ? 'Go to 1F Lobby: audit A-Wen\'s exit interview & Lead A-Ming\'s Figure A approval' : '下樓至 1F 大廳找阿明組長，確認離職面談核簽與論文用圖 A 授權範圍')
+          : (isEn ? 'Consult 1F Lead A-Ming for Figure A approval & exit confidentiality sign-off' : '在 1F 找阿明組長確認論文用圖 A 核簽與離職保密簽署');
       } else if (!c.ndaRemindedToAwen) {
         nextHint = on2F
-          ? (isEn ? 'Remind A-Wen in lab area of post-employment trade secret obligations' : '向實驗區阿文提醒離職保密義務，確認個人設備無留存機密')
-          : (isEn ? 'Take stairs to 2F Lab to remind A-Wen of trade secret obligations' : '走樓梯上 2F 實驗區向阿文提醒離職保密義務，確認個人設備無留存機密');
+          ? (isEn ? 'Go to 1F Lobby to audit A-Wen\'s post-departure confidentiality sign-off' : '下樓至 1F 大廳（找阿明組長或阿文）覆核離職保密義務簽署確認')
+          : (isEn ? 'Audit A-Wen\'s post-departure confidentiality sign-off with A-Ming or A-Wen on 1F' : '於 1F 大廳（找阿明組長或阿文）覆核離職保密義務簽署確認');
       } else if (!c.badgeReturned) {
-        if (!c.awenGaveBadge) {
-          nextHint = on2F
-            ? (isEn ? 'Ask A-Wen for his physical badge, then take stairs to 1F Reception' : '向阿文索取實體門禁卡，再走樓梯下樓至 1F 大門接待處登記收回')
-            : (isEn ? 'Take stairs to 2F to ask A-Wen for physical badge' : '走樓梯上 2F 實驗區向阿文索取實體門禁卡，再回 1F 接待處登記收回');
-        } else {
-          nextHint = on2F
-            ? (isEn ? 'Take stairs down to 1F Main Reception Desk to register badge return' : '走樓梯下樓至 1F 大門接待櫃台，完成阿文門禁卡收回與註銷登記')
-            : (isEn ? 'Register badge return and cancellation at 1F Main Reception Desk' : '在 1F 大門接待櫃台，完成阿文門禁卡收回與註銷登記');
-        }
-      } else if (c.awenOrigAccess !== 'revoked') {
         nextHint = on2F
-          ? (isEn ? 'Revoke original access and share Figures A and B individually at the duty PC' : '回值班電腦終止原專案權限，逐一設定圖 A、圖 B 的共用')
-          : (isEn ? 'Go to the 2F duty PC to revoke original access and share both figures individually' : '上 2F 找值班電腦終止原專案權限，逐一設定兩張圖的共用');
+          ? (isEn ? 'Go to 1F Reception to witness A-Wen returning his own access badge & log it' : '下樓至 1F 大門櫃台，覆核阿文本人親自繳回實體門禁卡與註銷登記')
+          : (isEn ? 'Witness A-Wen returning his own access badge at 1F Main Reception & verify log' : '在 1F 大門櫃台覆核阿文本人親自繳回實體門禁卡與註銷登記');
+      } else if (c.awenOrigAccess !== 'revoked' || !c.awenPaperGrant) {
+        nextHint = on2F
+          ? (isEn ? 'At 2F Duty PC (Steps 2–3), share Figure A & revoke A-Wen\'s original access' : '回 2F 值班電腦（步驟 2–3）設定圖 A 共用並終止阿文原專案權限')
+          : (isEn ? 'Take stairs to 2F Duty PC (Steps 2–3) to share Figure A & revoke original access' : '走樓梯上 2F 值班電腦（步驟 2–3），完成圖 A 共用與終止阿文原權限');
       } else {
         nextHint = on2F
-          ? (isEn ? 'Proceed to Duty Desk to complete handover' : '請前往值班桌完成交班')
-          : (isEn ? 'Take stairs to 2F Duty Desk to complete handover' : '走樓梯上 2F 前往值班桌完成交班');
+          ? (isEn ? 'Proceed to 2F Duty Desk to close out offboarding handover' : '請前往 2F 值班桌完成離職稽核結案')
+          : (isEn ? 'Take stairs to 2F Duty Desk to close out offboarding handover' : '走樓梯上 2F 值班桌完成離職稽核結案');
       }
 
       return {
@@ -1070,16 +1077,14 @@
           : '「公開連結一旦發出，任何收到連結的人都可能開啟或轉傳；發現異常務必立即撤銷權限並通報。」';
       }
     } else if (e.status === 'sent_safe') {
-      const expText = e.sentPermission === 'restricted_7d'
-        ? (isEn ? 'Designated recipient read-only, 7-day expiration' : '指定收件人唯讀、7 天效期')
-        : (isEn ? 'Designated recipient read-only (expiration recommended)' : '指定收件人唯讀（建議加設效期）');
+      const permText = isEn ? 'Designated recipient (Ms. Su) read-only' : '指定收件人（蘇小姐）唯讀';
       emailBadge = isEn ? { text: 'Verified NDA & Compliant Share', cls: 'ok' } : { text: '已確認NDA並合規分享', cls: 'ok' };
       emailDetail = isEn
-        ? `Verified that Starlight Tech has an active Non-Disclosure Agreement (NDA-CS-2026, currently valid), matched approved version (Figs A & B only), and restricted access to Ms. Su (${expText}) without raw data or process notes.` + (e.usedHoldingReply ? ' Sent a holding reply earlier to avoid hasty sending.' : '')
-        : `寄出前已確認星海科技已簽署有效保密協議（NDA-CS-2026，仍在效期內），並核對核准版本（僅圖A、圖B），限定分享給星海科技蘇小姐（權限：${expText}），未夾帶原始量測數據或製程筆記。` + (e.usedHoldingReply ? ' 期間並先回覆確認中，避免倉促寄出。' : '');
-      emailReminder = e.sentPermission === 'restricted_7d'
-        ? (isEn ? '“Before sharing data with external partners, first verify active NDA and scope, then grant minimum necessary files with expiration—the safest safeguard.”' : '「與廠商交流資料前，第一步先確認是否已簽署有效 NDA 與涵蓋範圍，再僅給最小必要檔案並設效期，就是最穩妥的防護。」')
-        : (isEn ? '“Verifying NDA and designating recipients is great! Adding an expiration date prevents links from lingering indefinitely.”' : '「已先確認 NDA 簽署並指定收件人很好！若能順手加上分享期限，就能避免會議結束後連結長期有效。」');
+        ? `Verified that Starlight Tech has an active Non-Disclosure Agreement (NDA-CS-2026, currently valid), matched approved version (Figs A & B only), and restricted access to Ms. Su (${permText}) without raw data or process notes.` + (e.usedHoldingReply ? ' Sent a holding reply earlier to avoid hasty sending.' : '')
+        : `寄出前已確認星海科技已簽署有效保密協議（NDA-CS-2026，仍在效期內），並核對核准版本（僅圖A、圖B），限定分享給星海科技蘇小姐（權限：${permText}），未夾帶原始量測數據或製程筆記。` + (e.usedHoldingReply ? ' 期間並先回覆確認中，避免倉促寄出。' : '');
+      emailReminder = isEn
+        ? '“Before sharing data with external partners, first verify active NDA and scope, then share only minimum necessary files with designated recipient read-only access.”'
+        : '「與廠商交流資料前，第一步先確認是否已簽署有效 NDA 與涵蓋範圍，再僅提供最小必要檔案並限定指定收件人唯讀，就是最穩妥的防護。」';
     } else {
       emailBadge = isEn ? { text: 'Unverified NDA Status', cls: 'warn' } : { text: '未確認NDA簽署', cls: 'warn' };
       emailDetail = isEn
@@ -1150,9 +1155,9 @@
     }
 
     if (trackItems.length === 0) {
-      trackItems.push(isEn ? 'Both tasks completed compliantly today. Preserved version/recipient/expiration logs and visitor log. No anomalies to track.' : '今日兩項任務皆依規範完成，已留存分享版本／對象／效期紀錄與訪客接待紀錄，無異常事件須追蹤。');
-      if (e.status === 'sent_safe' && e.sentPermission === 'restricted_7d') {
-        trackItems.push(isEn ? '[Routine Note] Link automatically expires in 7 days; review project folder access list then.' : '【例行提醒】7 天後分享連結將自動失效，屆時可再確認專案資料夾授權名單。');
+      trackItems.push(isEn ? 'Both tasks completed compliantly today. Preserved version/recipient access logs and visitor log. No anomalies to track.' : '今日兩項任務皆依規範完成，已留存分享版本／對象與權限紀錄及訪客接待紀錄，無異常事件須追蹤。');
+      if (!state.clues.visitorNdaForm) {
+        trackItems.push(isEn ? '[Practical Reminder] In actual lab visits, always remind visitors to fill out the online Confidentiality Pledge form on the Center\'s official website beforehand.' : '【實務提醒】實際接待外部訪客時，記得提前提醒訪客先至中心官網填寫線上保密切結書表單。');
       }
     }
 
@@ -1399,8 +1404,8 @@
       },
       {
         title: isEn
-          ? '2. Two Conference Figures Needed for Manuscript (StarSky_Conference_Summary_Fig_v2)'
-          : '2. 後續論文需要的兩張會議用圖（StarSky_會議用摘要圖_v2）',
+          ? '2. Conference Summary Figure A Needed for Manuscript (StarSky_Summary_FigA_v2)'
+          : '2. 後續論文需要的會議用摘要圖 A（StarSky_會議用摘要圖A_v2）',
         canOpen: c.qingHasProjectAccess,
         cls: c.qingHasProjectAccess ? 'ok' : 'warn',
         badge: c.qingHasProjectAccess
@@ -1408,8 +1413,8 @@
           : (isEn ? '⚠ Project Access Unconfirmed' : '⚠ 尚未確認專案權限'),
         detail: c.qingHasProjectAccess
           ? (isEn
-              ? 'Xiao-Qing has project folder access to StarSky Project and can cross-check figures with A-Wen for manuscript revision at any time.'
-              : '小晴已具備星空計畫專案資料夾權限，可隨時對照會議用兩張圖與阿文合作修改論文。')
+              ? 'Xiao-Qing has project folder access to StarSky Project and can cross-check Figure A with A-Wen for manuscript revision at any time.'
+              : '小晴已具備星空計畫專案資料夾權限，可隨時對照會議用摘要圖 A 與阿文合作修改論文。')
           : (isEn
               ? 'Can view after confirming Xiao-Qing\'s required access permissions for StarSky Project.'
               : '為小晴確認星空計畫工作所需存取權限後即可檢視。')
@@ -1457,13 +1462,13 @@
       pending.push(isEn ? 'A-Wen\'s original project folder permissions remain open (can access raw logs and unrelated project data; must terminate original access).' : '阿文的原專案資料夾權限仍開放中（可存取原始紀錄與無關專案資料，須終止原權限）');
     }
     if (!c.awenPaperGrant) {
-      pending.push(isEn ? 'Share both approved figures separately with A-Wen as a Viewer using Restricted access.' : '尚未完成兩張圖的個別共用。請設為受限制，並將阿文的核准帳號設為檢視者。');
+      pending.push(isEn ? 'Share approved Figure A with A-Wen as a Viewer using Restricted access.' : '尚未完成會議用摘要圖 A 的受限制共用設定（核准帳號設為檢視者）。');
     }
     if (!c.badgeReturned) {
-      pending.push(isEn ? 'A-Wen\'s physical access badge not yet collected and logged at 1F Main Reception Desk.' : '尚未於 1F 大門接待櫃台收回阿文的實體門禁卡並完成登記');
+      pending.push(isEn ? 'A-Wen\'s personal return of his physical access badge has not yet been verified at 1F Main Reception Desk.' : '尚未於 1F 大門接待櫃台覆核阿文本人繳回實體門禁卡與註銷登記');
     }
     if (!c.ndaRemindedToAwen) {
-      pending.push(isEn ? 'Ongoing post-departure confidentiality obligations and data removal restrictions not yet reminded to A-Wen in handover dialogue.' : '尚未透過交接對話提醒阿文離開後仍須遵守的保密義務與資料攜出限制');
+      pending.push(isEn ? 'Exit interview & post-departure confidentiality obligation sign-off with A-Wen/Lead A-Ming not yet verified.' : '尚未覆核阿文完成離職面談之離職後保密義務與零機密攜出簽署');
     }
     return pending;
   }
@@ -1480,8 +1485,8 @@
       icon: '🏅',
       title: isEn ? 'Flawless Offboarding Handover & Scoped Grant' : '完美離職交接與受限制共用',
       desc: isEn
-        ? 'Xiao-Qing verified the data transfer. Original access was revoked, each approved figure was shared with A-Wen as a Viewer, and the badge return and confidentiality reminder were completed.'
-        : '小晴已實測確認資料交接，阿文原專案權限已終止，兩張核准圖均以受限制方式授予檢視權，並完成門禁卡回收與保密提醒。'
+        ? 'Xiao-Qing verified the data transfer. Original access was revoked, approved Figure A was shared with A-Wen as a Viewer, and personal badge return & exit confidentiality sign-off were verified.'
+        : '小晴已實測確認資料交接，阿文原專案權限已終止，核准的會議用摘要圖 A 已設為受限制檢視共用，並完成本人親繳門禁卡與離職保密簽署覆核。'
     };
 
     if (!complete) {
@@ -1563,17 +1568,17 @@
     }
 
     const accessDetail = isEn
-      ? `Original Project Access: ${origOpen ? '🚨 Still active! A-Wen can still access Raw Measurement Logs, Two Conference Figures, and Unrelated Lab Secrets.' : '✅ Revoked; A-Wen can no longer access raw records or unrelated project data.'} ` +
+      ? `Original Project Access: ${origOpen ? '🚨 Still active! A-Wen can still access Raw Measurement Logs, Meeting Summary Figure A, and Unrelated Lab Secrets.' : '✅ Revoked; A-Wen can no longer access raw records or unrelated project data.'} ` +
         `Manuscript Collab Grant: ${
           c.awenPaperGrant
-            ? `✅ Figures A and B: Restricted. Viewer: ${c.awenApprovedEmail}. Purpose: manuscript revisions.`
-            : '⬜ restricted sharing for 2 conference figures not yet configured.'
+            ? `✅ Figure A: Restricted. Viewer: ${c.awenApprovedEmail}. Purpose: manuscript revisions.`
+            : '⬜ Restricted sharing for Figure A not yet configured.'
         }`
-      : `原專案權限：${origOpen ? '🚨 仍開放中！阿文目前仍可存取「原始量測紀錄」、「兩張會議圖」以及「與後續論文無關的其他專案機密資料」。' : '✅ 已終止，阿文已無法存取原始紀錄與無關專案資料。'}` +
+      : `原專案權限：${origOpen ? '🚨 仍開放中！阿文目前仍可存取「原始量測紀錄」、「會議用摘要圖 A」以及「與後續論文無關的其他專案機密資料」。' : '✅ 已終止，阿文已無法存取原始紀錄與無關專案資料。'}` +
         ` 後續論文合作授權：${
           c.awenPaperGrant
-            ? `✅ 圖 A、圖 B 均設為受限制。檢視者：${c.awenApprovedEmail}。用途：論文修訂。`
-            : '⬜ 尚未設定僅含兩張會議圖的受限制共用。'
+            ? `✅ 會議用摘要圖 A 已設為受限制。檢視者：${c.awenApprovedEmail}。用途：論文修訂。`
+            : '⬜ 尚未設定會議用摘要圖 A 的受限制共用。'
         }`;
 
     const accessReminder = isEn
@@ -1587,12 +1592,12 @@
 
     const complianceItems = isEn
       ? [
-          `[1F Physical Access Badge] ${c.badgeReturned ? '✅ Collected and recorded at 1F Main Reception Desk (governed separately from electronic access).' : '❌ Physical access badge not yet collected and recorded at 1F Main Reception Desk!'}`,
-          `[Offboarding Confidentiality Reminder] ${c.ndaRemindedToAwen ? '✅ Reminded A-Wen via handover dialogue of ongoing post-employment confidentiality obligations and research data removal restrictions.' : '❌ Ongoing confidentiality obligations not yet confirmed with A-Wen!'}`
+          `[1F Physical Access Badge] ${c.badgeReturned ? '✅ A-Wen personally returned his badge at 1F Main Reception Desk and coordinator verified deactivation (governed separately from electronic access).' : '❌ A-Wen\'s personal badge return at 1F Main Reception Desk has not yet been verified!'}`,
+          `[Exit Confidentiality Sign-off] ${c.ndaRemindedToAwen ? '✅ Verified A-Wen\'s post-departure confidentiality obligation & zero-data-removal confirmation during offboarding.' : '❌ Post-departure confidentiality sign-off with A-Wen / Lead A-Ming not yet verified!'}`
         ]
       : [
-          `【1F 實體門禁卡】${c.badgeReturned ? '✅ 已於 1F 大門接待櫃台收回阿文的門禁卡並完成登記（與電子權限分開管制）。' : '❌ 尚未於 1F 大門接待櫃台收回並登記門禁卡！'}`,
-          `【離職保密義務提醒】${c.ndaRemindedToAwen ? '✅ 已透過交接對話向阿文再次提醒離職後仍適用之保密約定與研究資料攜出限制。' : '❌ 尚未向阿文確認保密約定並提醒離職後保密義務！'}`
+          `【1F 實體門禁卡親繳覆核】${c.badgeReturned ? '✅ 已於 1F 大門接待櫃台見證阿文本人繳回實體門禁卡並覆核註銷登記（與電子權限分開管制）。' : '❌ 尚未於 1F 大門接待櫃台覆核阿文本人繳回門禁卡與註銷登記！'}`,
+          `【離職面談與保密義務簽署】${c.ndaRemindedToAwen ? '✅ 已覆核阿文完成離職後持續保密義務與個人設備零機密留存確認簽署。' : '❌ 尚未覆核阿文完成離職後保密義務簽署確認！'}`
         ];
 
     if (pending.length > 0) {
@@ -1600,8 +1605,8 @@
     } else {
       complianceItems.push(
         isEn
-          ? '[Follow-up] Remove access to both figures when the manuscript collaboration ends.'
-          : '【後續追蹤】論文合作結束時，逐一移除阿文對兩張圖的檢視權。'
+          ? '[Follow-up] Remove A-Wen\'s Viewer access to Figure A when the manuscript collaboration ends.'
+          : '【後續追蹤】論文合作結束時，移除阿文對會議用摘要圖 A 的檢視權。'
       );
     }
 
@@ -1639,6 +1644,7 @@
   }
 
   function evaluateCh4Lookup(state) {
+    const isEn = window.BS && window.BS.I18n && window.BS.I18n.getLang() === 'en';
     const c = state.ch4;
     const allOk = Boolean(c.organizeCompleted);
     return {
@@ -1648,15 +1654,23 @@
       steps: [
         {
           cls: c.labRecordsCompleted ? 'ok' : 'warn',
-          badge: c.labRecordsCompleted ? '✅ 原始檔與筆記完整' : '⬜ 尚未把關實驗筆記',
-          title: '1. 連結第 02 輪原始讀數並把關第 04 輪筆記',
-          detail: '以實驗編號連回原始檔，將具體設定與原始檔寫入 M-04，並保留改善不明顯的第 03 輪試錯歷程。'
+          badge: c.labRecordsCompleted
+            ? (isEn ? '✅ Raw File & Notebook Complete' : '✅ 原始檔與筆記完整')
+            : (isEn ? '⬜ Notebook Pending' : '⬜ 尚未把關實驗筆記'),
+          title: isEn ? '1. Link Run M-02 Raw Readings & Verify Run M-04 Notes' : '1. 連結第 02 輪原始讀數並把關第 04 輪筆記',
+          detail: isEn
+            ? 'Link raw data via experiment ID, log exact parameters and raw file in M-04, and retain M-03 trial history.'
+            : '以實驗編號連回原始檔，將具體設定與原始檔寫入 M-04，並保留改善不明顯的第 03 輪試錯歷程。'
         },
         {
           cls: c.organizeCompleted ? 'ok' : 'warn',
-          badge: c.organizeCompleted ? '✅ 三份資料分類建檔' : '⬜ 清單尚未整理完成',
-          title: '2. 研發資料分類與受控清單建檔',
-          detail: '依來源、用途與送件狀態分區存放，將優化試驗成批登記，並把裝置調校紀錄與專利送件範圍清楚區分。'
+          badge: c.organizeCompleted
+            ? (isEn ? '✅ 3 Records Cataloged' : '✅ 三份資料分類建檔')
+            : (isEn ? '⬜ Inventory Pending' : '⬜ 清單尚未整理完成'),
+          title: isEn ? '2. Classify R&D Records & Build Controlled Inventory' : '2. 研發資料分類與受控清單建檔',
+          detail: isEn
+            ? 'Store by source, purpose, and filing status; group optimization runs into one entry and separate calibration records from patent scope.'
+            : '依來源、用途與送件狀態分區存放，將優化試驗成批登記，並把裝置調校紀錄與專利送件範圍清楚區分。'
         }
       ]
     };

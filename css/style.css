@@ -336,11 +336,18 @@ html[lang="en"] .pixel-hero-title {
   transition: all 0.15s ease;
 }
 
-.lang-select-btn:hover, .lang-select-btn:focus-visible {
+.lang-select-btn:hover,
+.lang-select-btn:focus-visible,
+.lang-select-btn.selected {
   background: #23436a;
   border-color: #ffd166;
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(255, 209, 102, 0.25);
+  box-shadow: 0 4px 12px rgba(255, 209, 102, 0.28);
+}
+
+.lang-select-btn.selected .lang-btn-name::before {
+  content: '▶ ';
+  color: #ffd166;
 }
 
 .lang-btn-name {
@@ -1654,50 +1661,46 @@ html[lang="en"] .pixel-hero-title {
   border-color: rgba(52, 211, 153, 0.5);
 }
 
-/* ===== Mission Next Step Guidance ===== */
+/* ===== Mission Next Step Guidance (Row 1 — Prominent) ===== */
 .mission-next-hint {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  margin-top: 3px;
-  height: 22px;
-  min-height: 22px;
-  max-height: 22px;
+  gap: 6px;
+  margin-bottom: 1px;
+  min-height: 28px;
   box-sizing: border-box;
-  font-size: 11px;
-  font-weight: 600;
-  color: #cbd5e1;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8fafc;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
   letter-spacing: 0.02em;
   text-align: center;
   max-width: 98%;
-  line-height: 1;
-  background: rgba(15, 23, 42, 0.6);
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  line-height: 1.3;
+  background: rgba(15, 28, 48, 0.84);
+  padding: 4px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   transition: all 0.2s ease;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   flex-shrink: 0;
 }
 
+.mission-next-hint.hidden {
+  display: none !important;
+}
+
 .next-hint-icon {
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1;
   flex-shrink: 0;
   filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.7));
 }
 
 .next-hint-text {
-  color: #f1f5f9;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1;
+  color: #f8fafc;
+  line-height: 1.3;
 }
 
 .mission-next-hint.alert {
@@ -2546,20 +2549,17 @@ html[lang="en"] .pixel-hero-title {
     padding: 0.5px 5px;
   }
   .mission-next-hint {
-    font-size: clamp(8.5px, 2.5vw, 10px);
-    gap: 3.5px;
-    margin-top: 2px;
-    padding: 0 7px;
-    height: 19px;
-    min-height: 19px;
-    max-height: 19px;
-    line-height: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: clamp(11px, 3.1vw, 12.5px);
+    gap: 5px;
+    margin-bottom: 2px;
+    padding: 3px 10px;
+    min-height: 25px;
+    line-height: 1.28;
+    max-width: 98%;
+    white-space: normal;
   }
   .next-hint-icon {
-    font-size: 10px;
+    font-size: 12.5px;
   }
   .gba-mid-btns {
     gap: 12px;
@@ -2685,10 +2685,53 @@ html[lang="en"] .pixel-hero-title {
     letter-spacing: 0.02em;
     padding: 0 4px;
   }
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: rgba(10, 15, 24, 0.86);
+  }
+  .modal-window {
+    width: 100%;
+    max-width: 100%;
+    max-height: 95dvh;
+    border-width: 2px;
+    border-radius: 12px;
+  }
+  .modal-header {
+    padding: 8px 11px;
+    font-size: 13.5px;
+    gap: 8px;
+  }
+  .modal-close {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
   .modal-body {
     padding: 10px 11px;
     font-size: 13px;
+    line-height: 1.5;
     overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-body .pc-card {
+    padding: 10px 11px;
+  }
+  .modal-body .offboard-step-banner {
+    padding: 7px 10px;
+    font-size: 12.5px;
+    margin-bottom: 8px;
+  }
+  .modal-body .offboard-wizard-bar {
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .modal-body .offboard-wizard-bar .pc-wizard-step {
+    padding: 6px 4px;
+    font-size: 11.5px;
   }
   .dpad {
     grid-template-columns: repeat(3, clamp(36px, 10vw, 42px));
@@ -3494,10 +3537,11 @@ html[lang="en"] .pixel-hero-title {
     height: auto;
     min-height: 54px;
     max-height: none;
-    padding: 6px 10px;
+    padding: 7px 11px;
     border-radius: 10px;
+    font-size: 13.5px;
     white-space: normal;
-    line-height: 1.4;
+    line-height: 1.42;
     text-align: left;
     align-items: flex-start;
     justify-content: flex-start;
@@ -3676,7 +3720,7 @@ html[lang="en"] .pixel-hero-title {
   }
 
   .controls-bar.gba-deck .mission-next-hint {
-    font-size: 12px;
+    font-size: 14px;
   }
 }
 
@@ -3773,9 +3817,9 @@ html[lang="en"] .pixel-hero-title {
   }
 
   .controls-bar.gba-deck .mission-next-hint {
-    min-height: 32px;
-    padding: 4px 8px;
-    font-size: 10.5px;
+    min-height: 36px;
+    padding: 5px 9px;
+    font-size: 12px;
   }
 
   .controls-bar.gba-deck .dpad {
@@ -3851,6 +3895,194 @@ html[lang="en"] .pixel-hero-title {
 .pc-wizard-step:disabled {
   opacity: 0.48;
   cursor: not-allowed;
+}
+
+/* ===== Chapter 5 Guided 4-Step Offboarding PC Wizard ===== */
+.offboard-wizard-bar {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.offboard-wizard-bar .pc-wizard-step {
+  font-size: 11.5px;
+  padding: 7px 4px;
+  gap: 3px;
+}
+
+.offboard-step-banner {
+  margin-bottom: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.offboard-status-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.offboard-status-item {
+  background: #faf6eb;
+  border: 1.5px solid #d5cab0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.offboard-status-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #5b5340;
+}
+
+.offboard-preview-block {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #d5cab0;
+}
+
+.offboard-preview-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #274b67;
+  margin-bottom: 6px;
+}
+
+.offboard-fig-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.offboard-fig-card {
+  background: #faf6eb;
+  border: 1.5px solid #cfc3a6;
+  border-radius: 8px;
+  padding: 9px 11px;
+}
+
+.offboard-fig-card.done {
+  background: #effaf4;
+  border-color: #3a9667;
+}
+
+.offboard-fig-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 3px;
+}
+
+.offboard-fig-summary {
+  font-weight: 800;
+  font-size: 13px;
+  color: #1f3b54;
+  cursor: pointer;
+  list-style: none;
+  padding: 2px 0;
+}
+
+.offboard-fig-form {
+  margin-top: 8px;
+}
+
+.offboard-fig-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.offboard-fig-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #38465d;
+}
+
+.offboard-fig-fields select {
+  width: 100%;
+  padding: 6px 7px;
+  border: 1.5px solid #bfb395;
+  border-radius: 6px;
+  background: #ffffff;
+  font-size: 12.5px;
+}
+
+.offboard-form-status {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #b91c1c;
+}
+
+.offboard-revoke-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.offboard-clearance-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.offboard-clearance-item {
+  background: #fffdf7;
+  border: 1.5px solid #d5cab0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.offboard-clearance-item.done {
+  background: #effaf4;
+  border-color: #3a9667;
+}
+
+.offboard-clearance-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 3px;
+  font-size: 12.5px;
+}
+
+.offboard-nav-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .offboard-wizard-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .offboard-status-row,
+  .offboard-fig-fields {
+    grid-template-columns: 1fr;
+  }
+  .offboard-revoke-actions {
+    flex-direction: column;
+  }
+  .offboard-revoke-actions .pixel-btn {
+    width: 100%;
+  }
 }
 
 .pc-email-head-row {

@@ -60,8 +60,8 @@
             speaker: '2F 營業秘密宣導布告欄',
             speaker_en: '2F Trade Secret Notice Board',
             portrait: 'desk',
-            text: '【實驗室營業秘密三提醒】\n① 對外給廠商資料：先確認有效 NDA、最小範圍與連結效期。\n② 訪客接待與拍照：一樓登記、全程陪同、拍前巡視白板螢幕樣品。\n③ 論文與海報公開：確認合作授權與專利安排，核准綁定版本。',
-            text_en: '【Three Lab Trade Secret Reminders】\n① Sharing data with vendors: verify active NDA, minimal scope, and link expiry.\n② Visitor escort & photos: 1F sign-in, continuous escort, inspect whiteboards & screens before shooting.\n③ Papers & posters: verify partner consent and patent status; bind approval to exact version.'
+            text: '【實驗室營業秘密三提醒】\n① 對外給廠商資料：先確認有效 NDA、最小範圍與指定收件人權限。\n② 訪客接待與拍照：提醒先上中心官網填寫保密切結書、一樓登記、全程陪同、拍前巡視白板螢幕樣品。\n③ 論文與海報公開：確認合作授權與專利安排，核准綁定版本。',
+            text_en: '【Three Lab Trade Secret Reminders】\n① Sharing data with vendors: verify active NDA, minimal scope, and designated recipient access.\n② Visitor escort & photos: remind visitors to submit the Center website Confidentiality Pledge form, 1F sign-in, continuous escort, inspect whiteboards & screens before shooting.\n③ Papers & posters: verify partner consent and patent status; bind approval to exact version.'
           }
         ]);
         return true;
@@ -244,8 +244,8 @@
               {
                 speaker: '值班電腦',
                 portrait: 'pc',
-                text: `已寄出「StarSky_會議用摘要圖_v2（僅圖A、圖B）」給星海科技蘇小姐。\n權限：指定收件人唯讀${permission === 'restricted_7d' ? '、7 天後自動到期' : '（未設定到期日）'}。`,
-                text_en: `Sent "StarSky_Meeting_Summary_Figs_v2 (Fig A & Fig B only)" to Ms. Su of Starlight Tech.\nPermission: Designated recipient read-only${permission === 'restricted_7d' ? ', expires automatically in 7 days' : ' (no expiration set)'}.`
+                text: `已寄出「StarSky_會議用摘要圖_v2（僅圖A、圖B）」給星海科技蘇小姐。\n權限：指定收件人（蘇小姐）唯讀。`,
+                text_en: `Sent "StarSky_Meeting_Summary_Figs_v2 (Fig A & Fig B only)" to Ms. Su of Starlight Tech.\nPermission: Designated recipient (Ms. Su) read-only.`
               },
               {
                 speaker: '小安',
@@ -298,8 +298,8 @@
             {
               speaker: '值班電腦',
               portrait: 'pc',
-              text: '已補寄核准的「StarSky_會議用摘要圖_v2（僅圖A、圖B）」，限定星海科技蘇小姐唯讀且 7 天自動到期。',
-              text_en: 'Resent the approved "StarSky_Meeting_Summary_Figs_v2 (Fig A & Fig B only)", restricted to Ms. Su of Starlight Tech with a 7-day automatic expiration.'
+              text: '已補寄核准的「StarSky_會議用摘要圖_v2（僅圖A、圖B）」，限定星海科技蘇小姐唯讀。',
+              text_en: 'Resent the approved "StarSky_Meeting_Summary_Figs_v2 (Fig A & Fig B only)", restricted to Ms. Su of Starlight Tech (read-only).'
             }
           ]);
         }
@@ -431,8 +431,8 @@
                         {
                           speaker: '負責人 阿明組長',
                           portrait: 'lead',
-                          text: '分享連結時記得設成「指定收件人唯讀」並加上到期日（例如 7 天）。你也可以在電腦的「NDA 合約清單」複習各廠商狀態；若要確認核准版圖檔在哪，記得去實驗區問阿文！',
-                          text_en: 'When sharing links, remember to set "Designated Recipient Read-only" with an expiration date (e.g. 7 days). You can also review partner statuses in the PC NDA Registry; to locate the approved figures, ask A-Wen in the lab!'
+                          text: '分享連結時記得設成「指定收件人唯讀」，避免連結外流被非授權對象開啟。你也可以在電腦的「NDA 合約清單」複習各廠商狀態；若要確認核准版圖檔在哪，記得去實驗區問阿文！',
+                          text_en: 'When sharing links, remember to set "Designated Recipient Read-only" so unauthorized parties cannot open it. You can also review partner statuses in the PC NDA Registry; to locate the approved figures, ask A-Wen in the lab!'
                         }
                       ]);
                     }
@@ -467,11 +467,11 @@
                 speaker: '負責人 阿明組長',
                 portrait: 'lead',
                 text: state.clues.ndaCheckedInSystem
-                  ? '聽說你已經先在電腦查核過 NDA 合約清單了，很棒！重點再記一次：確認已簽署且在效期內、只給會議所需的兩張核准圖、限蘇小姐檢視並設定分享期限。'
-                  : '重點三個：確認已簽署有效 NDA（NDA-CS-2026 效期至 2027 年底）、只給會議所需的兩張核准圖、限星海科技蘇小姐檢視並設定分享期限。',
+                  ? '聽說你已經先在電腦查核過 NDA 合約清單了，很棒！重點再記一次：確認已簽署且在效期內、只給會議所需的兩張核准圖、設定限蘇小姐唯讀檢視。'
+                  : '重點三個：確認已簽署有效 NDA（NDA-CS-2026 效期至 2027 年底）、只給會議所需的兩張核准圖、設定限星海科技蘇小姐唯讀檢視。',
                 text_en: state.clues.ndaCheckedInSystem
-                  ? 'I heard you checked the NDA Registry on the PC already, great! Remember the 3 keys: verify active within validity, share only 2 approved meeting figures, and restrict to Ms. Su with an expiration date.'
-                  : 'Three key rules: verify active NDA signed (NDA-CS-2026 valid until end of 2027), provide only 2 approved meeting figures, and restrict to Ms. Su with an expiration date.'
+                  ? 'I heard you checked the NDA Registry on the PC already, great! Remember the 3 keys: verify active within validity, share only 2 approved meeting figures, and restrict access to Ms. Su (read-only).'
+                  : 'Three key rules: verify active NDA signed (NDA-CS-2026 valid until end of 2027), provide only 2 approved meeting figures, and restrict access to Ms. Su (read-only).'
               }
             ]);
           }
@@ -731,8 +731,8 @@
           speaker: '1F 大門接待櫃台（登記簿）',
           speaker_en: '1F Main Reception Desk (Logbook)',
           portrait: 'reception',
-          text: '【今日預約登記】\n來訪人員：陳先生（外校參訪來賓）｜時間：15:30\n核准活動範圍：1F 大門大廳形象牆拍照留念；若須上 2F 實驗區參觀拍照，須由值班人員全程陪同，且拍攝前須確認畫面無未遮蔽之研究資訊。',
-          text_en: '[Today\'s Visitor Registry]\nVisitor: Mr. Chen (Academic Guest) | Time: 15:30\nApproved Scope: Commemorative photo at 1F Lobby Logo Wall; if visiting 2F lab, must be escorted continuously by duty staff with prior verification that no unshielded research info is in view.'
+          text: '【今日預約登記】\n來訪人員：陳先生（外校參訪來賓）｜時間：15:30\n實務須知：訪客參訪前，須先上中心官網填寫線上「保密切結書」表單完成登記。\n核准活動範圍：1F 大門大廳形象牆拍照留念；若須上 2F 實驗區參觀拍照，須確認已完成官網保密切結書填報，由值班人員全程陪同，且拍攝前須確認畫面無未遮蔽之研究資訊。',
+          text_en: '[Today\'s Visitor Registry]\nVisitor: Mr. Chen (Academic Guest) | Time: 15:30\nPractice Note: Visitors must first fill out the online Confidentiality Pledge form on the Center\'s official website.\nApproved Scope: Commemorative photo at 1F Lobby Logo Wall; if visiting 2F lab, confirm the Center website Confidentiality Pledge form is submitted, escort continuously by duty staff, and verify no unshielded research info is in view.'
         }
       ]);
     }
@@ -791,6 +791,33 @@
       }
 
       const choices = [];
+      if (!state.clues.visitorNdaForm) {
+        choices.push({
+          label: '📝 提醒陳先生先上中心官網填寫線上「保密切結書」表單',
+          label_en: '📝 Remind Mr. Chen to fill out the online Confidentiality Pledge form on the Center website',
+          onSelect: () => {
+            state.clues.visitorNdaForm = true;
+            ctx.advanceTime(1);
+            ctx.refreshHUD();
+            window.BS.Audio.success();
+            window.BS.UI.startDialogue([
+              {
+                speaker: '小安',
+                portrait: 'player',
+                text: '陳先生您好！依本中心實務規定，訪客參訪前須先上中心官網填寫線上「保密切結書」表單，請問您已經填寫送出了嗎？',
+                text_en: 'Hello Mr. Chen! Per Center policy, visitors must first complete the online Confidentiality Pledge form on the Center\'s official website before visiting. Have you submitted it yet?'
+              },
+              {
+                speaker: '訪客 陳先生',
+                portrait: 'visitor',
+                text: '謝謝提醒！我剛才已經用手機上中心官網把線上保密切結書表單填寫送出、完成登記了！',
+                text_en: 'Thanks for the reminder! I just filled out and submitted the online Confidentiality Pledge form on the Center\'s website from my phone!'
+              }
+            ], () => handleCh1Visitor(state));
+          }
+        });
+      }
+
       if (!state.clues.visitorPurpose) {
         choices.push({
           label: '先問清楚拍照用途與預計公開範圍',
@@ -834,8 +861,12 @@
             {
               speaker: '小安',
               portrait: 'player',
-              text: '好的，請您跟我一起搭電梯上 2F、刷卡進入實驗區，並請先讓我確認一下相機的取景預覽畫面。',
-            text_en: 'Sure, please take the elevator with me to 2F and badge into the lab. Let me verify the camera viewfinder preview first.'
+              text: state.clues.visitorNdaForm
+                ? '好的，剛剛已確認您完成中心官網的線上保密切結書填報。請跟我一起搭電梯上 2F、刷卡進入實驗區，並先讓我確認一下相機的取景預覽畫面。'
+                : '好的，進實驗區前先提醒您記得上中心官網填寫線上「保密切結書」表單喔！確認完成後，請跟我搭電梯上 2F、刷卡進入實驗區，並讓我先確認相機的取景預覽畫面。',
+              text_en: state.clues.visitorNdaForm
+                ? 'Great, we confirmed your Center website Confidentiality Pledge form is submitted. Please take the elevator with me to 2F and badge into the lab, and let me check the camera viewfinder preview first.'
+                : 'Sure—before entering the lab, please remember to submit the online Confidentiality Pledge form on the Center\'s official website! Once done, take the elevator with me to 2F and let me check the viewfinder preview first.'
             }
           ], () => {
             ctx.moveNpcTo('npc_visitor', 2, 9, 5, 'up');
@@ -1588,30 +1619,30 @@
     }
 
     // =========================================================================
-    // CHAPTER 4 (Internal 3): 阿文的最後一天
+    // CHAPTER 5 (Internal 3): 阿文的最後一天
     // =========================================================================
     function playCh3Intro() {
       window.BS.UI.startDialogue([
         {
-          speaker: '同事 阿文（2F 辦公區旁）',
-          speaker_en: 'Colleague: A-Wen (2F Office)',
+          speaker: '離職同事 阿文（2F 辦公區旁）',
+          speaker_en: 'Departing Colleague: A-Wen (2F Office)',
           portrait: 'colleague',
-          text: '下午五點了，今天就是我在實驗室的最後一天。\n「上次那批資料已經有清冊，我們從那裡找。我把交接清單放在電腦裡了。對了，下個月改論文還要用之前開會那兩張圖。我原本的資料夾權限可以先留著嗎？」',
-          text_en: '5:00 PM. Today is my last day in the lab.\n"The previous records are already inventoried; we can check there. I left the handover checklist on the PC. By the way, I need 2 figures to revise my thesis next month. Can I keep my folder access?"'
+          text: '小安，下午五點了，今天是我最後一天！我正拿著「離職手續單」自己逐關跑流程——上次那批資料已經有清冊，我等等先回 2F 實驗區把個人區的原始紀錄移交進專案資料夾，接著再親自下 1F 找阿明組長做離職面談、簽保密確認，並親自把門禁卡繳回 1F 櫃台！',
+          text_en: 'Xiao-An, it\'s 5:00 PM—my last day! I am taking my Offboarding Clearance Form through each station myself: the previous batch is already inventoried, so I\'ll first go to 2F Lab to transfer my raw log to the project folder, then head down to 1F myself for my exit interview with Lead A-Ming and to return my own badge at 1F Reception!'
         },
         {
-          speaker: '同事 阿文',
-          speaker_en: 'Colleague: A-Wen',
+          speaker: '離職同事 阿文',
+          speaker_en: 'Departing Colleague: A-Wen',
           portrait: 'colleague',
-          text: '我先回實驗區整理個人工作區。接手我研究的小晴也在實驗區，阿明組長跟門禁回收櫃台都在 1F 大廳喔！',
-          text_en: 'I will tidy my desk in the lab area. Xiao-Qing (taking over my project) is also in the lab. Team Lead A-Ming and the badge desk are in 1F lobby!'
+          text: '對了小安，妳是這次的離職資安與權限窗口——我下個月改論文還需要之前開會用的「會議用摘要圖 A」，我原本的專案資料夾權限可以先留著嗎？',
+          text_en: 'By the way, Xiao-An—since you\'re our offboarding & access coordinator, I need "Meeting Summary Figure A" for my thesis revision next month. Could you just leave my original project folder access open?'
         },
         {
-          speaker: '小安',
-          speaker_en: 'Xiao-An',
+          speaker: '小安（離職／資安窗口）',
+          speaker_en: 'Xiao-An (Offboarding & InfoSec Coordinator)',
           portrait: 'player',
-          text: '離職交接可不能漏掉任何一步！先看看值班電腦的交接清單與存取預覽，或是先問實驗區的阿文與小晴、下樓找 1F 阿明組長與大門櫃台都可以！',
-          text_en: 'Offboarding requires rigorous execution! Review the handover checklist and access preview on Duty PC, or consult A-Wen, Xiao-Qing, and Team Lead A-Ming!'
+          text: '行政跑關由阿文本人自己辦，我身為離職資安窗口要負責「2F 工作電腦的權限移轉與停權」以及「逐關稽核覆核」！\n先到 2F 實驗區確認阿文自行移交檔案、小晴實測開啟，或先開值班電腦依 4 步驟引導查核進度吧！',
+          text_en: 'A-Wen handles his own clearance errands; as Offboarding & InfoSec Coordinator, my role is managing system permissions at the 2F Duty PC and auditing each checkpoint!\nLet\'s verify A-Wen\'s file transfer and Xiao-Qing\'s test in 2F Lab, or open the Duty PC\'s 4-step guide first!'
         }
       ], () => {
         ctx.moveNpcTo('npc_colleague', 2, 10, 4, 'left');
@@ -1718,104 +1749,166 @@
 
       const choices = [];
 
-      // 1. Transfer Raw Log
-      if (c.rawLogLocation !== 'project') {
-        choices.push({
-          label: `請阿文將原始量測紀錄（${c.rawLogName}）移交至專案指定位置`,
-          label_en: `Ask A-Wen to transfer raw measurement log (${c.rawLogName}) to project folder`,
-          onSelect: () => {
-            if (c.awenOrigAccess === 'revoked') {
-              window.BS.Audio.alert();
-              window.BS.UI.startDialogue([
-                {
-                  speaker: '同事 阿文',
-                  portrait: 'colleague',
-                  text: `咦？我剛剛點開個人工作區（${c.rawLogOrigPath}），系統顯示我的原帳號已經被停權登不進去了！`,
-                  text_en: `Wait, I just opened my personal workspace (${c.rawLogOrigPath}), and the system says my account has already been revoked and I cannot log in!`
-                },
-                {
-                  speaker: '同事 阿文',
-                  portrait: 'colleague',
-                  text: '沒關係，千萬別把我的整包原權限重開！你下樓找 1F 的阿明組長，請他由管理員協助單獨移交這一份指定紀錄給小晴就好！',
-                  text_en: 'No worries, please do NOT reopen my entire project permissions! Go downstairs to Team Lead A-Ming on 1F and ask him to have an admin transfer this single specified log to Xiao-Qing!'
-                }
-              ]);
-            } else {
-              c.rawLogLocation = 'project';
-              c.transferredBy = 'awen';
-              ctx.advanceTime(3);
+      // Case 1: A-Wen is still in 2F Lab handling his own file handover
+      if (!c.awenAt1F) {
+        if (c.rawLogLocation !== 'project') {
+          choices.push({
+            label: `確認阿文自行將原始量測紀錄（${c.rawLogName}）移交至專案指定位置`,
+            label_en: `Verify A-Wen transfers raw measurement log (${c.rawLogName}) to the project folder himself`,
+            onSelect: () => {
+              if (c.awenOrigAccess === 'revoked') {
+                window.BS.Audio.alert();
+                window.BS.UI.startDialogue([
+                  {
+                    speaker: '離職同事 阿文（2F 實驗區）',
+                    portrait: 'colleague',
+                    text: `咦？我正要自己登入個人工作區（${c.rawLogOrigPath}）把檔案移過去，但系統顯示我的原帳號已經被停權登不進去了！`,
+                    text_en: `Wait—I just tried logging into my personal workspace (${c.rawLogOrigPath}) to transfer the file myself, but my original account has already been revoked!`
+                  },
+                  {
+                    speaker: '離職同事 阿文',
+                    portrait: 'colleague',
+                    text: '沒關係，千萬別把我的整包原權限重開！我現在先自己下 1F 找阿明組長辦離職面談，妳也下樓請組長安排資訊管理員從後端單獨移交這份指定紀錄給小晴吧！',
+                    text_en: 'No worries—please do NOT reopen my entire project permissions! I\'ll head down to 1F now for my exit interview with Lead A-Ming; please come downstairs and ask him to arrange an admin single-file transfer for Xiao-Qing!'
+                  }
+                ], () => {
+                  c.awenAt1F = true;
+                  ctx.moveNpcTo('npc_colleague', 1, 6, 11, 'up', true);
+                  ctx.refreshHUD();
+                  window.BS.UI.showToast('🚶 阿文已自行下樓至 1F 大廳辦理離職面談與門禁繳卡！', false, 3800);
+                });
+              } else {
+                c.rawLogLocation = 'project';
+                c.transferredBy = 'awen';
+                ctx.advanceTime(3);
+                ctx.refreshHUD();
+                window.BS.Audio.success();
+                window.BS.UI.showToast('✅ 阿文已自行將原始紀錄移交至專案指定位置，並下樓前往 1F 辦理離職手續！', false, 4200);
+                window.BS.UI.startDialogue([
+                  {
+                    speaker: '離職同事 阿文（2F 實驗區）',
+                    portrait: 'colleague',
+                    text: `好了！我已經用自己帳號把個人工作區的「${c.rawLogName}」完整移交到專案指定位置（${c.rawLogTargetPath}）了。`,
+                    text_en: `Done! I just moved "${c.rawLogName}" from my personal workspace to the designated project location (${c.rawLogTargetPath}) using my own account.`
+                  },
+                  {
+                    speaker: '離職同事 阿文',
+                    portrait: 'colleague',
+                    text: c.qingHasProjectAccess
+                      ? '小晴權限已經開通了，妳可以先請旁邊的小晴實測開啟。那我先拿著離職手續單**自己下 1F 大廳**找阿明組長做離職面談、申請論文用圖 A 核簽，順便**親自去 1F 櫃台繳回門禁卡**，辦好再請妳下樓覆核喔！'
+                      : '記得回 2F 值班電腦（步驟 1）幫小晴開通專案權限，再請旁邊的小晴實測開啟！我先拿著離職手續單**自己下 1F 大廳**找阿明組長做離職面談、申請論文用圖 A 核簽，順便**親自去 1F 櫃台繳回門禁卡**，等妳下樓覆核！',
+                    text_en: c.qingHasProjectAccess
+                      ? 'Xiao-Qing already has access, so have her test opening it here. I\'m taking my clearance form **down to 1F Lobby myself** for my exit interview with Lead A-Ming, to request Figure A approval, and to **return my own access badge at 1F Reception**—see you downstairs for verification!'
+                      : 'Remember to open 2F Duty PC (Step 1) to grant Xiao-Qing access, then have her test opening the file! Meanwhile, I\'ll take my clearance form **down to 1F Lobby myself** for my exit interview with Lead A-Ming and to **return my own badge at 1F Reception**!'
+                  }
+                ], () => {
+                  c.awenAt1F = true;
+                  ctx.moveNpcTo('npc_colleague', 1, 6, 11, 'up', true);
+                  ctx.refreshHUD();
+                });
+              }
+            }
+          });
+        }
+
+        if (!c.ndaRemindedToAwen) {
+          choices.push({
+            label: '先行核對個人設備清查與離職後保密義務（後續仍須於 1F 簽核）',
+            label_en: 'Pre-check personal device clearance & post-departure confidentiality obligations',
+            onSelect: () => {
+              c.ndaRemindedToAwen = true;
+              ctx.advanceTime(2);
               ctx.refreshHUD();
               window.BS.Audio.success();
-              window.BS.UI.showToast('✅ 阿文已將原始紀錄移交至專案指定位置！', false, 3600);
+              window.BS.UI.showToast('✅ 已覆核：阿文確認個人設備零機密留存與離職保密義務！', false, 3600);
               window.BS.UI.startDialogue([
                 {
-                  speaker: '同事 阿文',
-                  portrait: 'colleague',
-                  text: `沒問題！我已經把原本存在我個人工作區的「${c.rawLogName}」，完整移交到專案指定位置（${c.rawLogTargetPath}）了。`,
-                  text_en: `Done! I have fully transferred "${c.rawLogName}" from my personal workspace to the designated project location (${c.rawLogTargetPath}).`
+                  speaker: '小安（離職／資安窗口）',
+                  portrait: 'player',
+                  text: '阿文，離職稽核表中有一項要確認：個人電腦與隨身碟均已清查、無留存未核准的研究資料與原始數據；離職後保密約定仍持續有效，論文修訂僅限核准的會議用摘要圖 A 喔。',
+                  text_en: 'A-Wen, checking one item on the offboarding audit: please confirm your personal PC and USB drives are cleared with zero unapproved lab data retained, and that ongoing confidentiality obligations remain binding after departure (thesis revision limited to approved Figure A).'
                 },
                 {
-                  speaker: '同事 阿文',
+                  speaker: '離職同事 阿文',
                   portrait: 'colleague',
-                  text: c.qingHasProjectAccess
-                    ? '小晴的專案權限已經開通了，現在就可以請她實測開啟紀錄！'
-                    : '記得在 2F 值班電腦確認小晴的存取權限，再請旁邊的小晴實際打開確認能不能讀取喔！',
-                  text_en: c.qingHasProjectAccess
-                    ? 'Xiao-Qing already has project access. Ask her to test opening the record now!'
-                    : 'Remember to confirm Xiao-Qing\'s access permissions at the 2F duty PC, and ask Xiao-Qing here to personally test opening the file!'
+                  text: '沒問題！個人電腦跟隨身碟我都自己清查乾淨了，保密確認單我也會親自簽好交給阿明組長存查，這項可以放心勾選覆核！',
+                  text_en: 'All clear! I already scrubbed my personal PC and USB drives myself, and I\'ll sign the confidentiality acknowledgment with Lead A-Ming—feel free to verify this item!'
                 }
               ]);
             }
-          }
+          });
+        }
+
+        choices.push({
+          label: '先處理其他稽核項目',
+          label_en: 'Handle other audit items first',
+          onSelect: () => {}
         });
+
+        window.BS.UI.startDialogue([
+          {
+            speaker: '離職同事 阿文（2F 實驗區）',
+            portrait: 'colleague',
+            text: `小安，我正在 2F 整理自己的交接檔案。還有一份原始量測紀錄「${c.rawLogName}」目前在我的個人工作區（${c.rawLogOrigPath}），我確認好馬上移到專案資料夾，接著就自己下 1F 辦主管核簽跟親繳門禁卡！`,
+            text_en: `Xiao-An, I\'m wrapping up my own files here in 2F Lab. My raw measurement log "${c.rawLogName}" is still in my personal workspace (${c.rawLogOrigPath})—once I transfer it to the project folder, I\'ll head down to 1F myself for supervisor sign-off and personal badge return!`,
+            choices
+          }
+        ]);
+        return;
       }
 
-      // 2. Remind Post-Departure NDA Obligations
+      // Case 2: A-Wen has moved down to 1F Lobby to handle his own exit interview & badge return!
       if (!c.ndaRemindedToAwen) {
         choices.push({
-          label: '確認保密約定，並提醒阿文離開後的保密義務與資料攜出限制',
-          label_en: 'Confirm NDA and remind A-Wen of post-employment trade secret obligations & zero data removal',
+          label: '📝 覆核阿文於 1F 簽署「離職後保密義務與個人設備零機密確認書」',
+          label_en: '📝 Audit A-Wen\'s signed Post-Departure Confidentiality & Zero-Data-Removal Confirmation',
           onSelect: () => {
             c.ndaRemindedToAwen = true;
             ctx.advanceTime(2);
             ctx.refreshHUD();
             window.BS.Audio.success();
-            window.BS.UI.showToast('✅ 已記錄：完成阿文離職保密義務提醒！', false, 3400);
+            window.BS.UI.showToast('✅ 已覆核：阿文完成離職後保密義務與零機密攜出簽署！', false, 3600);
             window.BS.UI.startDialogue([
               {
-                speaker: '小安',
-                portrait: 'player',
-                text: '阿文，離職前跟你再次確認一下：我們簽署的保密約定在離開實驗室後依然有效，未經核准的研究資料、原始數據跟製程筆記都不能自行備份攜出；論文修訂只可使用核准的兩張圖，並遵守核准用途！',
-                text_en: 'A-Wen, confirming with you before departure: the NDA remains in effect after leaving the lab. Unapproved research files, raw data, and process notes cannot be backed up or taken. Next month\'s thesis revisions are strictly limited to the two approved figures for the approved purpose!'
+                speaker: '離職同事 阿文（1F 大廳）',
+                portrait: 'colleague',
+                text: '剛剛跟阿明組長做完離職面談，我已經親筆簽好「離職後持續保密義務與個人設備零機密留存確認書」了！個人筆電跟隨身碟也都清查乾淨，絕不帶走未核准的研究數據。',
+                text_en: 'I just finished my exit interview with Lead A-Ming and personally signed the Post-Departure Confidentiality & Zero-Data-Removal Confirmation! My laptop and USB drives are completely clean.'
               },
               {
-                speaker: '同事 阿文',
-                portrait: 'colleague',
-                text: '瞭解，我完全同意也會確實遵守！個人電腦跟隨身碟我都已經清查過、沒有留存實驗室機密檔案，交接清單可以放心幫我打勾。',
-            text_en: 'Understood, I completely agree and will strictly comply! I have cleared my personal PC and USB drives with no confidential lab files remaining. Feel free to check that off on the handover list.'
+                speaker: '小安（離職／資安窗口）',
+                portrait: 'player',
+                text: '確認簽署無誤，我把離職手續單的「保密義務確認」欄蓋章覆核完成！',
+                text_en: 'Signature verified! I\'ve stamped and logged the Confidentiality Confirmation on your clearance sheet!'
               }
             ]);
           }
         });
       }
 
-      // 3. Collect Physical Access Badge
-      if (!c.badgeReturned && !c.awenGaveBadge) {
+      if (!c.badgeReturned) {
         choices.push({
-          label: '請阿文先交出實驗室實體門禁卡（準備拿到 1F 櫃台收回登記）',
-          label_en: 'Ask A-Wen to hand over physical access badge (for 1F reception return)',
+          label: '🪪 見證阿文本人向旁邊 1F 櫃台親繳實體門禁卡並覆核註銷',
+          label_en: '🪪 Witness A-Wen personally return his badge at 1F Reception & verify deactivation',
           onSelect: () => {
             c.awenGaveBadge = true;
-            ctx.advanceTime(1);
+            c.badgeReturned = true;
+            ctx.advanceTime(2);
             ctx.refreshHUD();
-            window.BS.Audio.confirm();
-            window.BS.UI.showToast('🪪 已取得阿文門禁卡！請下樓至 1F 大門接待櫃台完成收回登記。', false, 4000);
+            window.BS.Audio.success();
+            window.BS.UI.showToast('✅ 已見證阿文本人親繳門禁卡，並於 1F 櫃台覆核註銷登記！', false, 4000);
             window.BS.UI.startDialogue([
               {
-                speaker: '同事 阿文',
+                speaker: '離職同事 阿文（1F 大門櫃台旁）',
                 portrait: 'colleague',
-                text: '給妳，這是我的門禁卡！麻煩拿到 1F 大門接待櫃台幫我辦理收回登記喔。',
-            text_en: 'Here is my access badge! Please take it to the 1F Main Reception Desk to register the badge return.'
+                text: '櫃台您好，今天是我離職日，這張實驗室實體門禁卡依規定由我本人親自繳回並簽名註銷！',
+                text_en: 'Hello Reception—today is my last day, and per policy I am personally handing back my physical lab access badge and signing for deactivation!'
+              },
+              {
+                speaker: '1F 大門接待櫃台',
+                portrait: 'reception',
+                text: '收到阿文本人繳回之門禁卡，系統已登錄停用！請離職窗口小安在回收單覆核簽章。（提醒：實體門禁與 2F 電子檔案權限分開管制，電子權限請於 2F 電腦確認終止！）',
+                text_en: 'Received A-Wen\'s badge in person and deactivated it in the system! Offboarding coordinator Xiao-An has co-signed the log. (Reminder: Physical badge and 2F digital access are governed separately!)'
               }
             ]);
           }
@@ -1823,24 +1916,24 @@
       }
 
       choices.push({
-        label: '先處理其他交接項目',
-        label_en: 'Handle other handover items first',
+        label: '先處理其他稽核項目',
+        label_en: 'Handle other audit items first',
         onSelect: () => {}
       });
 
-      let introMsg = `小安，我有一份原始量測紀錄「${c.rawLogName}」目前還在我的個人工作區（${c.rawLogOrigPath}），還沒移到專案資料夾。`;
-      let introMsgEn = `Xiao-An, I have a raw measurement log "${c.rawLogName}" currently still in my personal workspace (${c.rawLogOrigPath}), not yet moved to the project folder.`;
-      if (c.rawLogLocation === 'project') {
-        introMsg = '原始量測紀錄已經放進專案指定位置了！還有門禁卡、保密義務提醒或權限設定要跟我確認的嗎？';
-        introMsgEn = 'The raw measurement log has been moved to the project destination! Are there any access badges, confidentiality obligations, or permissions you need to confirm with me?';
-      }
+      const awen1FText = c.badgeReturned && c.ndaRemindedToAwen
+        ? '我在 1F 的離職面談、保密簽署跟本人親繳門禁卡都自己辦妥囉！剩下 2F 工作電腦的電子權限隔離與最後結案，就麻煩資安窗口小安確認啦！'
+        : '我已經自己下樓到 1F 大廳跑離職手續單了！剛跟阿明組長討論完論文用圖 A 的核簽，正在旁邊把離職保密確認跟本人親繳門禁卡辦完，請資安窗口小安現場覆核一下！';
+      const awen1FTextEn = c.badgeReturned && c.ndaRemindedToAwen
+        ? 'I\'ve finished my exit interview, confidentiality sign-off, and personal badge return here on 1F! The remaining 2F Duty PC access isolation and final sign-off are up to you, Coordinator Xiao-An!'
+        : 'I came down to 1F Lobby myself to run through my clearance slip! I\'m finishing my confidentiality sign-off and personal badge return right here—please witness and audit them, Xiao-An!';
 
       window.BS.UI.startDialogue([
         {
-          speaker: '同事 阿文（2F 實驗區）',
+          speaker: '離職同事 阿文（1F 大廳）',
           portrait: 'colleague',
-          text: introMsg,
-          text_en: introMsgEn,
+          text: awen1FText,
+          text_en: awen1FTextEn,
           choices
         }
       ]);
@@ -1856,8 +1949,8 @@
           {
             speaker: '接手同事 小晴（2F 實驗區）',
             portrait: 'qing',
-            text: `我剛剛已經確認「${c.rawLogName}」在專案資料夾可以正常開啟，交接清單的接收人確認也勾好了！剩下的權限終止、1F 門禁收回跟保密提醒就交給妳囉。`,
-            text_en: `I just confirmed that "${c.rawLogName}" can be opened normally in the project folder, and the recipient confirmation on the handover checklist is checked! The rest of the permission revocations, 1F badge return, and confidentiality reminder are up to you.`
+            text: `我剛剛已經確認「${c.rawLogName}」在專案資料夾可以正常開啟，離職手續單的接收人確認也簽好了！阿文自己會下 1F 辦主管面談跟親繳門禁卡，剩下 2F 電子權限停權跟各關卡覆核就交給資安窗口小安囉。`,
+            text_en: `I just confirmed that "${c.rawLogName}" opens normally in the project folder and signed off as successor! A-Wen will handle his 1F exit interview and badge return himself—the 2F access revocation and final audit are up to you, Coordinator Xiao-An.`
           }
         ]);
         return;
@@ -2028,39 +2121,67 @@
 
       choices.push({
         label: c.clues.mingConfirmedScope
-          ? '再次確認阿文後續改論文的授權範圍與保密提醒'
-          : '確認阿文後續改論文需要的兩張圖、核准帳號、用途與保密提醒',
+          ? '再次確認阿文後續改論文的授權核簽範圍'
+          : '審核阿文提出的論文用圖申請：確認核准範圍、帳號與原權限終止原則',
         label_en: c.clues.mingConfirmedScope
-          ? "Reconfirm A-Wen's thesis revision scope & confidentiality reminders"
-          : "Confirm two figures, approved account, purpose & confidentiality reminders for A-Wen's thesis revision",
+          ? "Reconfirm A-Wen's approved thesis figure scope"
+          : "Review A-Wen's thesis figure request: confirm approved scope, account & original access revocation",
         onSelect: () => {
           c.clues.mingConfirmedScope = true;
           ctx.advanceTime(2);
           ctx.refreshHUD();
           window.BS.Audio.success();
-          window.BS.UI.showToast('✅ 已由 1F 阿明組長核定：僅兩張圖・指定帳號檢視・論文修訂！', false, 4000);
+          window.BS.UI.showToast('✅ 已由 1F 阿明組長核簽：僅圖 A・指定帳號檢視・原權限須終止！', false, 4000);
           window.BS.UI.startDialogue([
             {
               speaker: '負責人 阿明組長（1F 大廳）',
               portrait: 'lead',
-              text: '阿文下個月改論文的部分我確認過了：原本整個專案資料夾權限**不能保留**，離職當日必須終止，避免他繼續看到與論文無關的機密資料！',
-              text_en: "I've reviewed A-Wen's request for thesis revisions next month: his original full project folder access CANNOT be retained. It must be terminated on departure day to prevent exposure to unrelated confidential data!"
+              text: '阿文剛才向我提出下個月改論文的需求，我已經審核完畢：他原本整個專案資料夾權限**絕不能保留**，離職當日必須終止，避免他繼續看到與論文無關的機密資料！',
+              text_en: "A-Wen just submitted his request for thesis revisions next month, and I've completed the review: his original full project folder access CANNOT be retained—it must be terminated on departure day!"
             },
             {
               speaker: '負責人 阿明組長',
               portrait: 'lead',
-              text: `我核准阿文使用 ${c.awenApprovedEmail} 檢視會議摘要圖 A、圖 B，供後續論文修訂。請逐張開啟「共用」，將一般存取權設為「受限制」，加入核准帳號並選「檢視者」。`,
-              text_en: `I approve Viewer access to meeting summary Figures A and B for manuscript revisions, using ${c.awenApprovedEmail}. Open Share on each figure, set General access to Restricted, and add the approved account as Viewer.`
+              text: `我正式核簽授權阿文以 ${c.awenApprovedEmail} 檢視「會議用摘要圖 A」，僅供論文修訂使用。請妳以權限窗口身分回 2F 值班電腦（步驟 2），將圖 A 設為「受限制」並加入核准帳號為「檢視者」。`,
+              text_en: `I formally approve Viewer access to "Meeting Summary Figure A" for manuscript revisions using ${c.awenApprovedEmail}. As access coordinator, please configure Figure A at 2F Duty PC (Step 2) as Restricted with that account as Viewer.`
             },
             {
               speaker: '負責人 阿明組長',
               portrait: 'lead',
-              text: '你現在回 2F 值班電腦就能設定這兩張圖的個別共用了。另外別忘了兩件事：① 到旁邊的 1F 大門接待櫃台把阿文的實體門禁卡收回登記；② 跟阿文親自提醒離職後仍須遵守的保密約定！',
-              text_en: "You can now configure sharing for each figure at the 2F Duty PC. Don't forget two tasks: ① Return and log A-Wen's physical access badge at 1F Reception Desk; ② Personally remind A-Wen of continuing confidentiality obligations after leaving!"
+              text: '另外提醒，離職手續單的「實體門禁卡」須由阿文本人親自到旁邊 1F 櫃台繳回註銷、不得代還，妳在現場覆核簽章即可；「離職後保密義務確認」也會在這邊一併簽署覆核喔！',
+              text_en: "Also remember: per HR policy, A-Wen must return his physical access badge in person at 1F Reception (no proxy returns)—you just witness and co-sign the log, along with auditing his exit confidentiality sign-off!"
             }
           ]);
         }
       });
+
+      if (!c.ndaRemindedToAwen) {
+        choices.push({
+          label: '📝 會同阿明組長覆核阿文「離職面談與離職後保密義務簽署」',
+          label_en: '📝 Co-audit A-Wen\'s Exit Interview & Post-Departure Confidentiality Sign-off with Lead A-Ming',
+          onSelect: () => {
+            c.ndaRemindedToAwen = true;
+            ctx.advanceTime(2);
+            ctx.refreshHUD();
+            window.BS.Audio.success();
+            window.BS.UI.showToast('✅ 已由主管主持完成離職保密義務簽署，小安完成窗口覆核！', false, 3800);
+            window.BS.UI.startDialogue([
+              {
+                speaker: '負責人 阿明組長（1F 大廳）',
+                portrait: 'lead',
+                text: '離職面談已由我向阿文正式重申：離開實驗室後保密約定依然持續有效，未經核准之原始數據與製程筆記不得備份攜出；論文修訂僅限核准的會議用摘要圖 A。阿文也已親筆簽署並確認個人設備零機密留存！',
+                text_en: 'During the exit interview, I formally reaffirmed with A-Wen that confidentiality obligations continue after departure, no unapproved raw data or process notes may be taken, and his personal devices are cleared. A-Wen has signed the acknowledgment!'
+              },
+              {
+                speaker: '小安（離職／資安窗口）',
+                portrait: 'player',
+                text: '收到主管與阿文雙簽文件，我立刻在離職稽核單上覆核登錄「離職保密義務確認」完成！',
+                text_en: 'Received the countersigned form from both supervisor and A-Wen—I\'ve logged the Exit Confidentiality Confirmation on our audit record!'
+              }
+            ]);
+          }
+        });
+      }
 
       choices.push({
         label: '確認這兩層樓還有哪些交接步驟',
@@ -2108,8 +2229,8 @@
           {
             speaker: '1F 大門接待櫃台（門禁憑證登記）',
             portrait: 'reception',
-            text: '✅ 阿文的實體門禁卡已收回並完成註銷登記。\n（提醒：實體門禁卡與電子檔案權限分開管制，電子權限請於 2F 值班電腦確認終止！）',
-            text_en: "✅ A-Wen's physical access badge has been retrieved and logged as deactivated.\n(Reminder: Physical badges and digital file permissions are controlled separately; please confirm digital access termination at 2F Duty PC!)"
+            text: '✅ 阿文本人已親至櫃台繳回實體門禁卡並簽名註銷，離職窗口小安已完成覆核。\n（提醒：實體門禁卡與 2F 電子檔案權限分開管制，電子權限請於 2F 值班電腦確認終止！）',
+            text_en: "✅ A-Wen personally returned his physical access badge and signed for deactivation, verified by Coordinator Xiao-An.\n(Reminder: Physical badges and 2F digital permissions are controlled separately; confirm digital termination at 2F Duty PC!)"
           }
         ]);
         return;
@@ -2119,36 +2240,48 @@
         {
           speaker: '1F 大門接待櫃台（門禁憑證登記）',
           portrait: 'reception',
-          text: c.awenGaveBadge
-            ? '你手上有阿文剛交還的實驗室實體門禁卡。要現在於 1F 櫃台完成收回與門禁註銷登記嗎？'
-            : '阿文今天離職，1F 櫃台尚未收到他的實體門禁卡回收紀錄。要立刻通知阿文交回門禁卡並於 1F 櫃台完成收回登記嗎？（門禁卡與電子權限將各自獨立記錄）',
-          text_en: c.awenGaveBadge
-            ? "You have A-Wen's physical lab access badge in hand. Complete badge return and deactivation registration at 1F Reception Desk now?"
-            : "A-Wen is leaving today, but 1F Reception has no record of his badge return yet. Notify A-Wen to hand over his badge and complete deactivation registration at 1F Reception? (Badges and digital access are logged separately)",
+          text: c.awenAt1F
+            ? '依 HR 離職規定，實體門禁卡須由「離職當事人本人親繳並簽名註銷」（不可由同事代還）。\n阿文本人已經下樓在 1F 櫃台旁辦理繳卡了，要現在見證阿文親繳並由資安窗口覆核註銷登記嗎？'
+            : '依 HR 離職規定，實體門禁卡須由「離職當事人（阿文）本人親繳並簽名註銷」，不得由同事代還。\n目前阿文還在 2F 整理交接檔案；要由櫃台內線通知阿文本人下來親繳門禁卡，並由妳現場覆核登記嗎？',
+          text_en: c.awenAt1F
+            ? "Per HR policy, physical access badges must be returned and signed in person by the departing employee (no proxy returns).\nA-Wen is already here at 1F Reception handing in his badge—witness his personal return and co-sign the deactivation log now?"
+            : "Per HR policy, physical access badges must be returned in person by A-Wen himself (no proxy returns).\nA-Wen is currently wrapping up on 2F—page A-Wen to come down in person to return his badge while you witness and co-sign the log?",
           choices: [
             {
-              label: '🪪 辦理阿文門禁卡收回與註銷登記',
-              label_en: "🪪 Process A-Wen's access badge return & deactivation",
+              label: c.awenAt1F
+                ? '🪪 見證阿文本人親繳門禁卡並覆核註銷登記'
+                : '📞 通知阿文本人至 1F 櫃台親繳門禁卡並現場覆核',
+              label_en: c.awenAt1F
+                ? "🪪 Witness A-Wen's personal badge return & co-sign deactivation"
+                : "📞 Page A-Wen to return his badge in person at 1F Reception & co-sign",
               onSelect: () => {
                 c.awenGaveBadge = true;
                 c.badgeReturned = true;
+                if (c.rawLogLocation === 'project' && !c.awenAt1F) {
+                  c.awenAt1F = true;
+                  ctx.moveNpcTo('npc_colleague', 1, 6, 11, 'up', true);
+                }
                 ctx.advanceTime(2);
                 ctx.refreshHUD();
                 window.BS.Audio.success();
-                window.BS.UI.showToast('✅ 已於 1F 大門接待櫃台完成阿文門禁卡收回登記！', false, 3800);
+                window.BS.UI.showToast('✅ 已見證阿文本人親繳門禁卡並完成 1F 覆核註銷登記！', false, 4000);
                 window.BS.UI.startDialogue([
                   {
                     speaker: '1F 大門接待櫃台',
                     portrait: 'reception',
-                    text: '已收回阿文的實驗室門禁卡並於系統登錄停用！門禁回收狀態已同步更新到交接清單。',
-                    text_en: "A-Wen's lab access badge retrieved and logged as disabled in system! Badge return status updated on handover checklist."
+                    text: c.awenAt1F
+                      ? '阿文本人已親手交還門禁卡並簽名註銷，小安也已完成窗口覆核！門禁回收紀錄已同步更新至離職手續單。'
+                      : '已透過內線通知阿文本人下樓親繳門禁卡並完成簽名註銷（後續上 2F 收尾將改發臨時管制訪客證），小安已完成窗口覆核！',
+                    text_en: c.awenAt1F
+                      ? "A-Wen handed in his physical badge in person and signed for deactivation, co-signed by Coordinator Xiao-An! Status updated on the clearance form."
+                      : "A-Wen came down in person to return and sign off his badge (temporary escorted pass issued if returning to 2F), co-signed by Coordinator Xiao-An!"
                   }
                 ]);
               }
             },
             {
-              label: '等一下再登記',
-              label_en: 'Register later',
+              label: '等阿文辦完 2F 移交下來再現場覆核',
+              label_en: 'Wait until A-Wen finishes 2F transfer and comes down',
               onSelect: () => {}
             }
           ]

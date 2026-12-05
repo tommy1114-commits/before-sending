@@ -27,7 +27,9 @@
   }
 
   function isOverlayOpen() {
-    return !!(currentLine || activeModal || !$('title-screen').classList.contains('hidden'));
+    const langEl = $('lang-screen');
+    const langOpen = !!(langEl && !langEl.classList.contains('hidden'));
+    return !!(currentLine || activeModal || langOpen || !$('title-screen').classList.contains('hidden'));
   }
 
   function showToast(msg, isAlert = false, duration = 3600) {
@@ -717,110 +719,19 @@
     }
 
     let selectedPayload = state.clues.meetingVersion ? 'charts_only' : 'full_folder';
-    let selectedPerm = state.clues.ndaScope ? 'restricted_7d' : 'public_link';
+    let selectedPerm = state.clues.ndaScope ? 'restricted' : 'public_link';
     let ndaQuizFeedback = '';
 
-    // Remember whether player has finished watching the Step 1 email typewriter
-    if (typeof state.email._pcEmailTyped !== 'boolean') {
-      state.email._pcEmailTyped = false;
-    }
+    // Email is shown in full immediately (no 3-part stagger)
+    const seenEmailBefore = Boolean(state.email._pcEmailTyped);
+    state.email._pcEmailTyped = true;
 
     // Smart initial step:
-    // - First time: Step 1 (Fast RPG typewriter email reader)
+    // - First time opening PC: always show Step 1 (Ms. Su's full email + 2 action buttons)
     // - Returning after verifying both NDA & A-Wen: jump directly to Step 3 (Share & Send)
     let activeStep = 1;
-    if (state.email._pcEmailTyped && state.clues.ndaScope && state.clues.meetingVersion) {
+    if (seenEmailBefore && state.clues.ndaScope && state.clues.meetingVersion) {
       activeStep = 3;
-    }
-
-    // Shared fast-typewriter runner matching RPG character dialogue speed & blip feel
-    function runTypewriterLines(boxEl, items, onDone) {
-      clearPcTypingTimer();
-      let lineIdx = 0;
-      let charIdx = 0;
-      let finished = false;
-      const charsPerTick = isEn ? 2 : 1;
-      const blipEvery = isEn ? 7 : 4;
-
-      const liEls = Array.from(boxEl.querySelectorAll('.pc-tw-item'));
-      const textEls = liEls.map((li) => li.querySelector('.pc-tw-text'));
-
-      function paintCursor(targetEl) {
-        boxEl.querySelectorAll('.pc-tw-cursor').forEach((c) => c.remove());
-        if (targetEl) {
-          const cur = document.createElement('span');
-          cur.className = 'pc-tw-cursor';
-          cur.textContent = '▍';
-          targetEl.appendChild(cur);
-        }
-      }
-
-      function finishAll(playConfirm) {
-        if (finished) return;
-        finished = true;
-        clearPcTypingTimer();
-        boxEl.classList.remove('is-typing');
-        boxEl.querySelectorAll('.pc-tw-cursor').forEach((c) => c.remove());
-        items.forEach((item, idx) => {
-          if (liEls[idx]) liEls[idx].classList.remove('hidden-line');
-          if (textEls[idx]) textEls[idx].innerHTML = item.rich;
-        });
-        if (playConfirm) window.BS.Audio.select();
-        if (onDone) onDone();
-      }
-
-      function startLine(idx) {
-        if (finished) return;
-        if (idx >= items.length) {
-          finishAll(false);
-          return;
-        }
-        lineIdx = idx;
-        charIdx = 0;
-        const li = liEls[idx];
-        const tEl = textEls[idx];
-        if (li) li.classList.remove('hidden-line');
-        if (tEl) tEl.textContent = '';
-
-        const fullPlain = items[idx].plain;
-        pcTypingTimer = setInterval(() => {
-          if (finished || activeModal !== 'pc') {
-            clearPcTypingTimer();
-            return;
-          }
-          charIdx += charsPerTick;
-          if (charIdx >= fullPlain.length) {
-            clearInterval(pcTypingTimer);
-            pcTypingTimer = null;
-            if (tEl) tEl.innerHTML = items[idx].rich;
-            if (idx + 1 < items.length) {
-              paintCursor(tEl);
-              pcTypingPauseTimer = setTimeout(() => {
-                pcTypingPauseTimer = null;
-                startLine(idx + 1);
-              }, 220);
-            } else {
-              finishAll(false);
-            }
-          } else {
-            if (tEl) {
-              tEl.textContent = fullPlain.slice(0, charIdx);
-              paintCursor(tEl);
-            }
-            if (charIdx % blipEvery === 0) {
-              window.BS.Audio.blip();
-            }
-          }
-        }, 22);
-      }
-
-      boxEl.classList.add('is-typing');
-      startLine(0);
-
-      return {
-        isFinished: () => finished,
-        skip: () => finishAll(true)
-      };
     }
 
     function render(resetScroll = false) {
@@ -830,49 +741,24 @@
       const body = $('pc-body');
       const prevScrollTop = body ? body.scrollTop : 0;
 
-      // Case 1: Active mis-share needing revocation!
+      // Case 1: Active mis-share needing revocation! (Shown all at once, no bullet list)
       if (e.misshared && !e.linkRevoked) {
         const isFull = e.sentPayload === 'full_folder';
-        const urgentLines = isEn
+        const urgentBodyHtml = isEn
           ? (isFull
-              ? [
-                  { plain: '“Hello Xiao-An, received the link! Opening it up, I noticed that beyond the two figures, there are raw measurement data and process notes.”', rich: '“Hello Xiao-An, received the link! Opening it up, I noticed that beyond the two figures, there are raw measurement data and process notes.”', warn: false },
-                  { plain: '“One of our external subcontractors will join the call shortly—can we forward this link directly to them as well?”', rich: '“One of our external subcontractors will join the call shortly—<strong class="pc-tw-em-warn">can we forward this link directly to them as well?</strong>”', warn: true }
-                ]
-              : [
-                  { plain: '“Hello Xiao-An, received the link! It is so convenient that anyone can open it without logging in!”', rich: '“Hello Xiao-An, received the link! It is so convenient that anyone can open it without logging in!”', warn: false },
-                  { plain: '“Our external subcontractor is joining the call shortly—should I forward the link directly to them?”', rich: '“Our external subcontractor is joining the call shortly—<strong class="pc-tw-em-warn">should I forward the link directly to them?</strong>”', warn: true }
-                ])
+              ? '“Hello Xiao-An, received the link! Opening it up, I noticed that beyond the two figures, there are raw measurement data and process notes. One of our external subcontractors will join the call shortly—<strong class="pc-tw-em-warn">can we forward this link directly to them as well?</strong>”'
+              : '“Hello Xiao-An, received the link! It is so convenient that anyone can open it without logging in! Our external subcontractor is joining the call shortly—<strong class="pc-tw-em-warn">should I forward the link directly to them?</strong>”')
           : (isFull
-              ? [
-                  { plain: '「小安您好，收到連結了！點進去發現裡面除了兩張圖之外，還有原始量測數據和製程筆記。」', rich: '「小安您好，收到連結了！點進去發現裡面除了兩張圖之外，還有原始量測數據和製程筆記。」', warn: false },
-                  { plain: '「我們有一家外部協力廠商等等也會進線，請問這個連結可以直接轉給協力廠商一起看嗎？」', rich: '「我們有一家外部協力廠商等等也會進線，<strong class="pc-tw-em-warn">請問這個連結可以直接轉給協力廠商一起看嗎？</strong>」', warn: true }
-                ]
-              : [
-                  { plain: '「小安您好，收到連結了！這個連結免登入誰都能開好方便喔！」', rich: '「小安您好，收到連結了！這個連結免登入誰都能開好方便喔！」', warn: false },
-                  { plain: '「我們有一家外部協力廠商等等也會進線，我就直接把連結轉給協力廠商一起看囉？」', rich: '「我們有一家外部協力廠商等等也會進線，<strong class="pc-tw-em-warn">我就直接把連結轉給協力廠商一起看囉？</strong>」', warn: true }
-                ]);
+              ? '「小安您好，收到連結了！點進去發現裡面除了兩張圖之外，還有原始量測數據和製程筆記。我們有一家外部協力廠商等等也會進線，<strong class="pc-tw-em-warn">請問這個連結可以直接轉給協力廠商一起看嗎？</strong>」'
+              : '「小安您好，收到連結了！這個連結免登入誰都能開好方便喔！我們有一家外部協力廠商等等也會進線，<strong class="pc-tw-em-warn">我就直接把連結轉給協力廠商一起看囉？</strong>」');
 
-        const urgentAlreadyTyped = Boolean(e._pcUrgentTyped);
+        e._pcUrgentTyped = true;
         body.innerHTML = `
           <div class="pc-card" style="border-color:#d95d4c; background:#fff7f6;">
             <h3 style="color:#9e1f1f;">${isEn ? '🚨 New Email Alert: From Ms. Su, Starlight Tech (Urgent)' : '🚨 新郵件通知：來自 星海科技 蘇小姐（急件）'}</h3>
             <div class="email-meta">${isEn ? `From: su@starlight-tech.example | Time: ${window.BS.State.formatClock(state.timeMinutes)}` : `寄件者：su@starlight-tech.example ｜ 時間：${window.BS.State.formatClock(state.timeMinutes)}`}</div>
-            <div class="pc-typewriter-box urgent" id="pc-urgent-tw-box">
-              <ul class="pc-tw-list">
-                ${urgentLines
-                  .map(
-                    (ln, i) => `
-                  <li class="pc-tw-item ${ln.warn ? 'warn-line' : ''} ${!urgentAlreadyTyped && i > 0 ? 'hidden-line' : ''}">
-                    <span class="pc-tw-dot">•</span>
-                    <span class="pc-tw-text">${urgentAlreadyTyped ? ln.rich : ''}</span>
-                  </li>
-                `
-                  )
-                  .join('')}
-              </ul>
-            </div>
-            <div class="pc-step1-after ${urgentAlreadyTyped ? '' : 'hidden'}" id="pc-urgent-after">
+            <div class="email-content urgent">${urgentBodyHtml}</div>
+            <div class="pc-step1-after" id="pc-urgent-after">
               <p style="margin:6px 0; font-size:13px;">
                 <strong>${isEn ? 'Current Cloud Share Status:' : '目前雲端分享狀態：'}</strong>
                 <span class="file-tag secret">${e.sentPermission === 'public_link' ? (isEn ? '⚠ Anyone with link can access (Public link active)' : '⚠ 持連結者皆可存取（公開連結啟用中）') : (isEn ? '⚠ Files exceeding authorized scope shared' : '⚠ 超出授權範圍之檔案分享中')}</span><br>
@@ -894,37 +780,14 @@
           window.BS.Audio.cancel();
           closeAllModals();
         };
-        if (!urgentAlreadyTyped) {
-          const twBox = $('pc-urgent-tw-box');
-          const afterBox = $('pc-urgent-after');
-          const runner = runTypewriterLines(twBox, urgentLines, () => {
-            e._pcUrgentTyped = true;
-            if (afterBox) {
-              afterBox.classList.remove('hidden');
-              afterBox.classList.add('just-revealed');
-            }
-          });
-          twBox.onclick = () => {
-            if (!runner.isFinished()) runner.skip();
-          };
-          pcActionKeyHandler = () => {
-            if (!runner.isFinished()) {
-              runner.skip();
-              return true;
-            }
-            return false;
-          };
-        }
         return;
       }
 
       // Case 2: Already safely sent OR remediated
       if (e.status === 'sent_safe' || e.status === 'sent_unverified' || (e.misshared && e.linkRevoked)) {
         const permLabel =
-          e.sentPermission === 'restricted_7d'
-            ? (isEn ? 'Designated recipient (Ms. Su) Read-only · 7-day expiration' : '僅限指定收件人（蘇小姐）唯讀・7 天效期')
-            : e.sentPermission === 'restricted_noexp'
-            ? (isEn ? 'Designated recipient (Ms. Su) Read-only · No expiration' : '僅限指定收件人（蘇小姐）唯讀・無期限')
+          e.sentPermission === 'restricted' || e.sentPermission === 'restricted_7d' || e.sentPermission === 'restricted_noexp'
+            ? (isEn ? 'Designated recipient (Ms. Su) Read-only' : '僅限指定收件人（蘇小姐）唯讀')
             : (isEn ? 'Original public link revoked' : '原公開連結已停用');
 
         body.innerHTML = `
@@ -936,7 +799,7 @@
                 ? `<div class="email-content urgent">
                     <strong>${isEn ? 'Remediation Executed:' : '已執行止血：'}</strong>${isEn ? ' The misconfigured public link for <code>StarSky_TestData</code> has been revoked.' : '原本誤設為公開存取的 <code>StarSky_TestData</code> 連結已停用。'}<br>
                     <strong>${isEn ? 'Report Status:' : '通報狀態：'}</strong>${e.reportedToLead ? (isEn ? '✅ Incident reported to Team Lead A-Ming (including 4 essential elements)' : '✅ 已向阿明組長完成異常通報（含四要素）') : (isEn ? '⚠ Not yet reported to Team Lead A-Ming! Please report to him immediately.' : '⚠ 尚未向負責人阿明組長通報！請盡快找阿明組長回報。')}
-                    ${e.sentSafeAfterFix ? (isEn ? '<br><strong>Follow-up Resend:</strong> ✅ Approved 2 meeting figures resent (restricted recipient, 7-day expiration).' : '<br><strong>後續補寄：</strong>✅ 已改寄核准的會議用兩張圖（限定收件人、7天效期）。') : ''}
+                    ${e.sentSafeAfterFix ? (isEn ? '<br><strong>Follow-up Resend:</strong> ✅ Approved 2 meeting figures resent (restricted to Ms. Su, read-only).' : '<br><strong>後續補寄：</strong>✅ 已改寄核准的會議用兩張圖（限定蘇小姐唯讀）。') : ''}
                   </div>`
                 : `<div class="email-content">
                     <strong>${isEn ? 'Files Sent:' : '已寄出檔案：'}</strong>${isEn ? 'StarSky_Meeting_Summary_Figs_v2 (Fig A & Fig B only)' : 'StarSky_會議用摘要圖_v2（僅圖A、圖B）'}<br>
@@ -968,18 +831,17 @@
         return;
       }
 
-      // Helper: Top 3-Step Interactive Wizard Bar
-      const emailDone = Boolean(e._pcEmailTyped);
+      // Helper: Top 3-Step Interactive Wizard Bar (all tabs immediately accessible)
       const ndaDone = Boolean(state.clues.ndaScope);
       const stepBarHtml = `
         <div class="pc-wizard-bar" role="tablist" aria-label="${isEn ? 'Duty PC Workflow Steps' : '值班電腦操作步驟'}">
-          <button type="button" role="tab" aria-selected="${activeStep === 1}" class="pc-wizard-step ${activeStep === 1 ? 'active' : ''} ${emailDone ? 'done' : ''}" data-pc-step="1">
-            ${emailDone ? '✓ ' : '1. '}${isEn ? 'Read Email' : '閱讀來信'}
+          <button type="button" role="tab" aria-selected="${activeStep === 1}" class="pc-wizard-step ${activeStep === 1 ? 'active' : ''} done" data-pc-step="1">
+            ✓ ${isEn ? 'Read Email' : '閱讀來信'}
           </button>
-          <button type="button" role="tab" aria-selected="${activeStep === 2}" class="pc-wizard-step ${activeStep === 2 ? 'active' : ''} ${ndaDone ? 'done' : ''}" data-pc-step="2" ${!emailDone ? 'disabled' : ''}>
+          <button type="button" role="tab" aria-selected="${activeStep === 2}" class="pc-wizard-step ${activeStep === 2 ? 'active' : ''} ${ndaDone ? 'done' : ''}" data-pc-step="2">
             ${ndaDone ? '✓ ' : '2. '}${isEn ? 'NDA Check' : 'NDA 查核'}
           </button>
-          <button type="button" role="tab" aria-selected="${activeStep === 3}" class="pc-wizard-step ${activeStep === 3 ? 'active' : ''}" data-pc-step="3" ${!emailDone ? 'disabled' : ''}>
+          <button type="button" role="tab" aria-selected="${activeStep === 3}" class="pc-wizard-step ${activeStep === 3 ? 'active' : ''}" data-pc-step="3">
             3. ${isEn ? 'Share & Send' : '分享與寄出'}
           </button>
         </div>
@@ -998,81 +860,23 @@
         });
       }
 
-      // ===== STEP 1: Fast RPG Typewriter Email Reader =====
+      // ===== STEP 1: Full Email Reader (Shown all at once, single natural paragraph, no bullets) =====
       if (activeStep === 1) {
-        const emailLines = isEn
-          ? [
-              {
-                plain: '“Hello Xiao-An, our StarSky Project progress meeting starts at 4:00 PM!”',
-                rich: '“Hello Xiao-An, our <strong>StarSky Project progress meeting</strong> starts at <strong>4:00 PM</strong>!”',
-                warn: false
-              },
-              {
-                plain: '“Could you share a cloud link to the entire StarSky_TestData folder with me right away?”',
-                rich: '“Could you share a cloud link to the <strong class="pc-tw-em-warn">entire StarSky_TestData folder</strong> with me right away?”',
-                warn: true
-              },
-              {
-                plain: '“We only need to view the two result figures during the meeting—thank you!”',
-                rich: '“We only need to view the <strong>two result figures</strong> during the meeting—thank you!”',
-                warn: false
-              }
-            ]
-          : [
-              {
-                plain: '「小安您好，下午 4:00 就要開星空計畫進度會議了！」',
-                rich: '「小安您好，下午 <strong>4:00</strong> 就要開<strong>星空計畫進度會議</strong>了！」',
-                warn: false
-              },
-              {
-                plain: '「麻煩把 StarSky_TestData 整個測試資料夾設成雲端連結寄給我，」',
-                rich: '「麻煩把 <strong class="pc-tw-em-warn">StarSky_TestData 整個測試資料夾</strong>設成雲端連結寄給我，」',
-                warn: true
-              },
-              {
-                plain: '「我們開會只需要看裡面的兩張結果圖，謝謝！」',
-                rich: '「我們開會只需要看裡面的 <strong>兩張結果圖</strong>，謝謝！」',
-                warn: false
-              }
-            ];
-
-        const alreadyTyped = Boolean(e._pcEmailTyped);
-        const listItemsHtml = emailLines
-          .map(
-            (ln, i) => `
-              <li class="pc-tw-item ${ln.warn ? 'warn-line' : ''} ${!alreadyTyped && i > 0 ? 'hidden-line' : ''}">
-                <span class="pc-tw-dot">•</span>
-                <span class="pc-tw-text">${alreadyTyped ? ln.rich : ''}</span>
-              </li>
-            `
-          )
-          .join('');
+        const emailBodyHtml = isEn
+          ? '“Hello Xiao-An, our <strong>StarSky Project progress meeting</strong> starts at <strong>4:00 PM</strong>! Could you share a cloud link to the <strong class="pc-tw-em-warn">entire StarSky_TestData folder</strong> with me right away? We only need to view the <strong>two result figures</strong> during the meeting—thank you!”'
+          : '「小安您好，下午 <strong>4:00</strong> 就要開<strong>星空計畫進度會議</strong>了！麻煩把 <strong class="pc-tw-em-warn">StarSky_TestData 整個測試資料夾</strong>設成雲端連結寄給我，我們開會只需要看裡面的 <strong>兩張結果圖</strong>，謝謝！」';
 
         body.innerHTML = `
           ${stepBarHtml}
           <div class="pc-card">
-            <div class="pc-email-head-row">
-              <h3 style="margin:0;">${isEn ? '✉ Partner Email (4:00 PM Meeting Urgent)' : '✉ 合作方來信（四點會議急件）'}</h3>
-              <button type="button" class="pc-skip-btn" id="btn-pc-tw-ctrl">
-                ${alreadyTyped ? (isEn ? '↻ Replay Typing' : '↻ 重播打字') : (isEn ? '⏩ Show All' : '⏩ 立即顯示全部')}
-              </button>
-            </div>
+            <h3 style="margin:0 0 4px;">${isEn ? '✉ Partner Email (4:00 PM Meeting Urgent)' : '✉ 合作方來信（四點會議急件）'}</h3>
             <div class="email-meta">${isEn ? 'From: Ms. Su, Starlight Tech | Subject: StarSky Project 16:00 Meeting Materials' : '寄件者：星海科技 蘇小姐 ｜ 主旨：星空計畫 16:00 會議資料'}</div>
 
-            <div class="pc-typewriter-box ${alreadyTyped ? '' : 'is-typing'}" id="pc-email-tw-box">
-              <ul class="pc-tw-list">
-                ${listItemsHtml}
-              </ul>
-              <div class="pc-tw-footer-hint ${alreadyTyped ? 'ready' : ''}" id="pc-tw-footer-hint">
-                ${
-                  alreadyTyped
-                    ? `<span>${isEn ? '✓ Email read — review the attachment below, then proceed to Step 2' : '✓ 來信閱讀完畢 — 檢視下方資料夾內容後，按鍵進入步驟二'}</span><span class="pc-tw-next-arrow">▼</span>`
-                    : `<span>${isEn ? '⌨ Reading incoming email… (Click or press Space to finish)' : '⌨ 正在顯示來信內容…（點擊信件或按 空白鍵 立即顯示）'}</span>`
-                }
-              </div>
+            <div class="email-content" style="line-height:1.65; margin:8px 0 12px;">
+              ${emailBodyHtml}
             </div>
 
-            <div class="pc-step1-after ${alreadyTyped ? '' : 'hidden'}" id="pc-step1-after">
+            <div class="pc-step1-after" id="pc-step1-after">
               <div class="pc-folder-reveal">
                 <div style="font-size:12.5px;font-weight:800;color:#27344a;margin-bottom:6px;">
                   📂 ${isEn ? 'StarSky_TestData Folder Contents (4 files):' : 'StarSky_TestData 資料夾內共有 4 個檔案：'}
@@ -1091,20 +895,18 @@
                     ${state.clues.meetingVersion ? (isEn ? '✅ Version: Confirmed with A-Wen' : '✅ 核准版本：已向阿文確認兩張圖') : (isEn ? '⚠ Version: Ask A-Wen in 2F Lab' : '⚠ 核准版本：尚未問過實驗區阿文')}
                   </span>
                 </div>
-                ${e.usedHoldingReply ? `<div style="font-size:12px;color:#1d6b58;margin-top:6px;">${isEn ? '✅ You replied "Verifying NDA and approved version"; Ms. Su acknowledged.' : '✅ 你已先回覆「正在確認 NDA 與核准版本」，蘇小姐表示沒問題。'}</div>` : ''}
+                ${e.usedHoldingReply ? `<div style="font-size:12px;color:#1d6b58;margin-top:6px;">${isEn ? '✅ You replied "Verifying now"; Ms. Su acknowledged.' : '✅ 你已先回覆「正在確認中」，蘇小姐表示沒問題。'}</div>` : ''}
               </div>
 
               <div class="pc-actions" style="margin-top:12px;">
                 ${
-                  !ndaDone
-                    ? `<button class="pixel-btn primary" id="btn-pc-goto-nda" type="button">📑 ${isEn ? 'Step 2: Check Lab NDA Registry ▶' : '前往步驟二：查核 NDA 合約清單 ▶'}</button>`
-                    : `<button class="pixel-btn primary" id="btn-pc-goto-share" type="button">🔗 ${isEn ? 'Step 3: Configure Share & Send ▶' : '前往步驟三：設定分享檔案與權限 ▶'}</button>`
+                  !e.usedHoldingReply
+                    ? `<button class="pixel-btn primary" id="pc-hold-btn" type="button">⏳ ${isEn ? 'Reply "Verifying now"' : '先回覆正在確認中'}</button>`
+                    : (!ndaDone
+                        ? `<button class="pixel-btn primary" id="btn-pc-goto-nda" type="button">📑 ${isEn ? 'Check Lab NDA Registry' : '查核 NDA 合約清單'}</button>`
+                        : '')
                 }
-                ${
-                  !e.usedHoldingReply && (!state.clues.meetingVersion || !ndaDone)
-                    ? `<button class="pixel-btn warn" id="pc-hold-btn" type="button">⏳ ${isEn ? 'Reply "Verifying now"' : '先回覆「正在確認中」'}</button>`
-                    : ''
-                }
+                <button class="pixel-btn ${(!ndaDone || !state.clues.meetingVersion) ? 'danger' : 'primary'}" id="pc-direct-send-btn" type="button">📤 ${isEn ? 'Send Directly to Partner' : '直接給對方'}</button>
               </div>
             </div>
           </div>
@@ -1112,21 +914,13 @@
 
         bindStepBar();
 
-        function bindPostTypingActions() {
-          pcActionKeyHandler = () => {
-            const focused = document.activeElement;
-            if (focused && focused.tagName === 'BUTTON' && focused.id !== 'btn-pc-goto-nda' && focused.id !== 'btn-pc-goto-share') {
-              return false;
-            }
-            const primaryNext = $('btn-pc-goto-nda') || $('btn-pc-goto-share');
-            if (primaryNext) {
-              primaryNext.click();
-              return true;
-            }
-            return false;
+        if ($('pc-hold-btn')) {
+          $('pc-hold-btn').onclick = () => {
+            window.BS.Audio.confirm();
+            closeAllModals();
+            callbacks.onHoldingReply();
           };
         }
-
         if ($('btn-pc-goto-nda')) {
           $('btn-pc-goto-nda').onclick = () => {
             window.BS.Audio.confirm();
@@ -1135,89 +929,12 @@
             render(true);
           };
         }
-        if ($('btn-pc-goto-share')) {
-          $('btn-pc-goto-share').onclick = () => {
+        if ($('pc-direct-send-btn')) {
+          $('pc-direct-send-btn').onclick = () => {
             window.BS.Audio.select();
             activeStep = 3;
             render(true);
           };
-        }
-        if ($('pc-hold-btn')) {
-          $('pc-hold-btn').onclick = () => {
-            window.BS.Audio.confirm();
-            closeAllModals();
-            callbacks.onHoldingReply();
-          };
-        }
-        if ($('pc-cancel-btn')) {
-          $('pc-cancel-btn').onclick = () => {
-            window.BS.Audio.cancel();
-            closeAllModals();
-          };
-        }
-
-        const ctrlBtn = $('btn-pc-tw-ctrl');
-        const twBox = $('pc-email-tw-box');
-        const afterBox = $('pc-step1-after');
-        const footerHint = $('pc-tw-footer-hint');
-
-        if (!alreadyTyped) {
-          const runner = runTypewriterLines(twBox, emailLines, () => {
-            e._pcEmailTyped = true;
-            // Unlock step 2 & 3 tabs and mark step 1 done
-            const tab1 = body.querySelector('[data-pc-step="1"]');
-            if (tab1) {
-              tab1.classList.add('done');
-              tab1.textContent = `✓ ${isEn ? 'Read Email' : '閱讀來信'}`;
-            }
-            body.querySelectorAll('[data-pc-step="2"], [data-pc-step="3"]').forEach((tab) => {
-              tab.disabled = false;
-            });
-            if (ctrlBtn) {
-              ctrlBtn.textContent = isEn ? '↻ Replay Typing' : '↻ 重播打字';
-              ctrlBtn.onclick = () => {
-                window.BS.Audio.select();
-                e._pcEmailTyped = false;
-                render(true);
-              };
-            }
-            if (footerHint) {
-              footerHint.classList.add('ready');
-              footerHint.innerHTML = `<span>${isEn ? '✓ Email read — review the attachment below, then proceed to Step 2' : '✓ 來信閱讀完畢 — 檢視下方資料夾內容後，按鍵進入步驟二'}</span><span class="pc-tw-next-arrow">▼</span>`;
-            }
-            if (afterBox) {
-              afterBox.classList.remove('hidden');
-              afterBox.classList.add('just-revealed');
-            }
-            bindPostTypingActions();
-          });
-
-          if (twBox) {
-            twBox.onclick = () => {
-              if (!runner.isFinished()) runner.skip();
-            };
-          }
-          if (ctrlBtn) {
-            ctrlBtn.onclick = () => {
-              if (!runner.isFinished()) runner.skip();
-            };
-          }
-          pcActionKeyHandler = () => {
-            if (!runner.isFinished()) {
-              runner.skip();
-              return true;
-            }
-            return false;
-          };
-        } else {
-          if (ctrlBtn) {
-            ctrlBtn.onclick = () => {
-              window.BS.Audio.select();
-              e._pcEmailTyped = false;
-              render(true);
-            };
-          }
-          bindPostTypingActions();
         }
 
         if (body) body.scrollTop = resetScroll ? 0 : prevScrollTop;
@@ -1307,7 +1024,7 @@
           $('nda-opt-ok').onclick = () => {
             window.BS.Audio.success();
             ndaQuizFeedback = '';
-            selectedPerm = 'restricted_7d';
+            selectedPerm = 'restricted';
             if (callbacks.onVerifyNda) callbacks.onVerifyNda();
             render(false);
           };
@@ -1374,8 +1091,8 @@
           : `<strong>👁 收件人視角預覽：</strong>檔案已限縮為 2 張會議圖且指定蘇小姐，但<strong>尚未由阿明組長確認 NDA 分享範圍</strong>。請到辦公區找阿明組長。`;
       } else {
         previewHtml = isEn
-          ? `<strong>👁 Recipient Perspective Preview:</strong> Active NDA-CS-2026 confirmed; only Ms. Su can read-only view <strong>2 approved meeting figures</strong>${selectedPerm === 'restricted_7d' ? ', automatically expiring in 7 days' : ' (no expiration set)'}.`
-          : `<strong>👁 收件人視角預覽：</strong>已確認有效 NDA-CS-2026；僅星海科技蘇小姐可唯讀檢視 <strong>2 張已核准會議圖</strong>${selectedPerm === 'restricted_7d' ? '，且 7 天後自動失效' : '（未設定到期日）'}。`;
+          ? `<strong>👁 Recipient Perspective Preview:</strong> Active NDA-CS-2026 confirmed; only Ms. Su can read-only view <strong>2 approved meeting figures</strong>.`
+          : `<strong>👁 收件人視角預覽：</strong>已確認有效 NDA-CS-2026；僅星海科技蘇小姐可唯讀檢視 <strong>2 張已核准會議圖</strong>。`;
       }
 
       body.innerHTML = `
@@ -1411,19 +1128,15 @@
           </div>
 
           <div class="share-option-group">
-            <label class="group-title">${isEn ? '2. Link Access Permission & Expiration' : '2. 連結存取權限與期限'}</label>
+            <label class="group-title">${isEn ? '2. Link Access Permission' : '2. 連結存取權限'}</label>
             <div class="radio-row">
               <label class="radio-pill ${selectedPerm === 'public_link' ? 'active' : ''}">
                 <input type="radio" name="pc-perm" value="public_link" ${selectedPerm === 'public_link' ? 'checked' : ''}>
                 <span><strong>${isEn ? 'Anyone with link can access' : '持連結者皆可存取'}</strong>${isEn ? ' (Fastest, no login)' : '（最快速，免登入）'}</span>
               </label>
-              <label class="radio-pill ${selectedPerm === 'restricted_noexp' ? 'active' : ''}">
-                <input type="radio" name="pc-perm" value="restricted_noexp" ${selectedPerm === 'restricted_noexp' ? 'checked' : ''}>
-                <span><strong>${isEn ? 'Designated recipient (Ms. Su) Read-only' : '指定收件人（蘇小姐）唯讀'}</strong>${isEn ? ' · No expiration' : '・不設期限'}</span>
-              </label>
-              <label class="radio-pill ${selectedPerm === 'restricted_7d' ? 'active' : ''}">
-                <input type="radio" name="pc-perm" value="restricted_7d" ${selectedPerm === 'restricted_7d' ? 'checked' : ''}>
-                <span><strong>${isEn ? 'Designated recipient (Ms. Su) Read-only' : '指定收件人（蘇小姐）唯讀'}</strong>${isEn ? ' · 7-day auto-expire' : '・7 天自動到期'}</span>
+              <label class="radio-pill ${selectedPerm !== 'public_link' ? 'active' : ''}">
+                <input type="radio" name="pc-perm" value="restricted" ${selectedPerm !== 'public_link' ? 'checked' : ''}>
+                <span><strong>${isEn ? 'Designated recipient (Ms. Su) Read-only' : '指定收件人（蘇小姐）唯讀'}</strong>${isEn ? ' (Restricted to specific account)' : '（僅限指定帳號檢視，未授權者無法開啟）'}</span>
               </label>
             </div>
           </div>
@@ -2652,6 +2365,7 @@
   }
 
   // ===== Chapter 3: Offboarding Checklist & Access Perspective Preview =====
+  // ===== Chapter 5 (Internal 3): Offboarding Handover & Permission 4-Step Wizard =====
   function openOffboardModal(state, callbacks) {
     activeModal = 'offboard';
     $('offboard-modal').classList.remove('hidden');
@@ -2660,420 +2374,578 @@
     const titleEl = $('offboard-title');
     if (titleEl) {
       titleEl.textContent = isEn
-        ? '💻 2F Duty PC — Offboarding Handover Checklist & Access Preview'
-        : '💻 2F 值班電腦 — 離職交接清單與存取視角預覽';
+        ? '💻 2F Duty PC — Offboarding Permissions & HR Clearance Wizard'
+        : '💻 2F 值班電腦 — 離職權限與交接引導系統';
     }
     const closeEl = $('btn-offboard-close');
     if (closeEl) {
       closeEl.setAttribute('aria-label', isEn ? 'Close offboarding system' : '關閉交接系統');
     }
 
-    let activeTab = 'checklist'; // 'checklist' | 'preview'
-    let previewRole = 'awen';    // 'awen' | 'qing'
+    function getRecommendedStep() {
+      const c = state.ch3;
+      const transferred = c.rawLogLocation === 'project';
+      const origRevoked = c.awenOrigAccess === 'revoked';
+      const pcDone = c.qingHasProjectAccess && origRevoked && c.awenPaperGrant;
+      if (c.interruptedByEarlyRevoke && !transferred) return 3;
+      if (!c.qingHasProjectAccess) return 1;
+      if (c.clues.mingConfirmedScope && !c.awenPaperGrant) return 2;
+      if (transferred && c.qingConfirmedOpen && !origRevoked) return 3;
+      if (pcDone) return 4;
+      if (!transferred || !c.qingConfirmedOpen) return 1;
+      return 2;
+    }
+
+    let activeStep = getRecommendedStep(); // 1 | 2 | 3 | 4
+    let overviewPreviewRole = 'awen';      // 'awen' | 'qing' (in Step 4 optional compare)
+    let showOverviewCompare = false;
     let inlineNotice = '';
 
-    function render() {
+    function render(resetScroll = false) {
       const c = state.ch3;
       const body = $('offboard-body');
       const prevScrollTop = body ? body.scrollTop : 0;
       const pending = window.BS.State.getCh3PendingItems(state);
       const transferred = c.rawLogLocation === 'project';
       const origRevoked = c.awenOrigAccess === 'revoked';
-
       const pcDone = c.qingHasProjectAccess && origRevoked && c.awenPaperGrant;
+
+      if (activeStep === 1) c.checkedQingView = true;
+      if (activeStep === 3) c.checkedAwenView = true;
+
+      const step1Done = transferred && c.qingHasProjectAccess && c.qingConfirmedOpen;
+      const step2Done = Boolean(c.awenPaperGrant);
+      const step3Done = origRevoked && (!c.interruptedByEarlyRevoke || transferred);
+      const step4Done = pending.length === 0;
+
+      // Footer bar (only show when all 3 PC operations are done)
       $('offboard-footer').classList.toggle('hidden', !pcDone);
       $('offboard-completion-text').textContent = !pcDone ? '' : pending.length === 0
-        ? (isEn ? '✅ Handover ready. Go to the 2F duty desk.' : '✅ 交接準備完成，請到 2F 值班桌。')
-        : (isEn ? '✅ Computer tasks complete' : '✅ 電腦內的操作已完成');
-      $('btn-offboard-finish').textContent = isEn ? 'Exit duty PC' : '離開值班電腦';
+        ? (isEn ? '✅ All offboarding checkpoints complete! Go to 2F Duty Desk to close out.' : '✅ 所有離職關卡已覆核完成！請至 2F 值班桌完成結案。')
+        : (isEn ? '✅ Duty PC tasks complete — check Step 4 for remaining floor checkpoints.' : '✅ 電腦權限設定已完成 — 可於步驟 4 檢視剩餘現場關卡。');
+      $('btn-offboard-finish').textContent = isEn ? 'Exit Duty PC' : '離開值班電腦';
 
-      // Next-step dynamic hint telling player which floor & who to see next!
-      let nextStepHint = '';
-      if (!transferred && origRevoked) {
-        nextStepHint = isEn
-          ? '🚨 <strong>Handover Interrupted:</strong> Raw logs have not been transferred and A-Wen\'s original access is revoked! Go downstairs to <strong>1F Team Lead A-Ming</strong> to request admin transfer assistance.'
-          : '🚨 <strong>交接中斷補救：</strong>原始量測紀錄尚未移交，且阿文原權限已終止！請下樓找 <strong>1F 阿明組長</strong> 請求管理員協助移交指定檔案。';
-      } else if (!transferred) {
-        nextStepHint = isEn
-          ? '💡 <strong>Suggested Next Step:</strong> Raw logs are still in A-Wen\'s personal workspace. Visit <strong>2F Lab to find A-Wen</strong> to transfer them (or go downstairs to <strong>1F Team Lead A-Ming</strong> to confirm the scope for the 2 figures).'
-          : '💡 <strong>下一步建議：</strong>原始量測紀錄還在阿文個人工作區，請到 <strong>2F 實驗區找阿文</strong> 協助移交至專案指定位置（也可先下樓找 <strong>1F 阿明組長</strong> 確認兩張圖的受限制共用範圍）。';
-      } else if (!c.qingHasProjectAccess) {
-        nextStepHint = isEn
-          ? '💡 <strong>Suggested Next Step:</strong> File transferred, but Xiao-Qing cannot open it yet! <strong>Confirm Xiao-Qing\'s project folder access</strong> here first, then switch to "Access Preview" to inspect.'
-          : '💡 <strong>下一步建議：</strong>檔案已移交，但小晴尚無法開啟！請先在此為<strong>小晴確認專案存取權限</strong>，再切到「存取預覽」檢查。';
-      } else if (!c.qingConfirmedOpen) {
-        nextStepHint = isEn
-          ? '💡 <strong>Suggested Next Step:</strong> Xiao-Qing\'s access is active! Visit <strong>2F Lab to find Xiao-Qing</strong> to personally test opening the log and confirm reception.'
-          : '💡 <strong>下一步建議：</strong>小晴權限已開通！請到 <strong>2F 實驗區找小晴</strong> 親自測試開啟紀錄並確認接收。';
-      } else if (!c.clues.mingConfirmedScope) {
-        nextStepHint = isEn
-          ? '💡 <strong>Suggested Next Step:</strong> Go downstairs to <strong>1F Team Lead A-Ming</strong> to confirm the restricted sharing for A-Wen\'s 2 figures, and collect the badge at <strong>1F Main Reception Desk</strong>!'
-          : '💡 <strong>下一步建議：</strong>請下樓找 <strong>1F 阿明組長</strong> 確認阿文後續改論文所需的兩張圖與受限制共用，並順便於 <strong>1F 大門接待櫃台</strong> 收回門禁卡！';
-      } else if (!c.awenPaperGrant || !origRevoked) {
-        nextStepHint = isEn
-          ? '💡 <strong>Suggested Next Step:</strong> Grant A-Wen Viewer access on each approved figure and <strong>terminate A-Wen\'s original project permissions</strong>, then switch to "A-Wen View" to verify isolation!'
-          : '💡 <strong>下一步建議：</strong>請在此逐一設定圖 A、圖 B 的受限制共用並<strong>終止阿文原專案權限</strong>，再切到「阿文視角」確認隔離效果！';
-      } else if (!c.badgeReturned) {
-        nextStepHint = isEn
-          ? '💡 <strong>Suggested Next Step:</strong> Electronic access is sorted; go downstairs to <strong>1F Main Reception Desk</strong> to collect and register A-Wen\'s physical badge!'
-          : '💡 <strong>下一步建議：</strong>電子權限已處理妥當，請下樓到 <strong>1F 大門接待櫃台</strong> 收回阿文的實體門禁卡並登記！';
-      } else if (!c.ndaRemindedToAwen) {
-        nextStepHint = isEn
-          ? '💡 <strong>Suggested Next Step:</strong> Don\'t forget to visit <strong>2F Lab to find A-Wen</strong> and remind him of ongoing post-employment confidentiality obligations!'
-          : '💡 <strong>下一步建議：</strong>別忘了再到 <strong>2F 實驗區找阿文</strong> 確認提醒離職後的保密義務！';
-      } else {
-        nextStepHint = isEn
-          ? '✅ <strong>All offboarding handover items complete!</strong> Close the PC and head to the adjacent <strong>2F Duty Desk</strong> to complete handover and clear the chapter!'
-          : '✅ <strong>全數離職交接項目已完成！</strong>請關閉電腦，到旁邊的 <strong>2F 值班桌</strong> 完成交班與通關！';
-      }
-
-      let tabHtml = '';
-      if (activeTab === 'checklist') {
-        tabHtml = `
-          <div class="${!transferred && origRevoked ? 'inline-danger-box' : pending.length === 0 ? 'inline-ok-box' : 'inline-warning-box'}">
-            ${nextStepHint}
-          </div>
-          ${inlineNotice ? `<div class="inline-ok-box">${inlineNotice}</div>` : ''}
-          <div class="pc-scroll-hint-bar" id="offboard-scroll-hint" role="button" tabindex="0">
-            <span class="scroll-arrow">⬇</span>
-            <span>${isEn ? 'Scroll down below to perform handover actions & permissions' : '請往下捲動至下方執行交接與權限設定操作'}</span>
-            <span class="scroll-arrow">⬇</span>
-          </div>
-
-          <div class="pc-card" style="margin-bottom:10px;">
-            <h3>📋 ${isEn ? 'A-Wen Offboarding Handover Checklist (StarSky Project)' : '阿文離職交接清單（星空計畫）'}</h3>
-            <table class="checklist-table">
-              <tbody>
-                <tr>
-                  <th style="width:32%;">${isEn ? 'Successor' : '接手同事'}</th>
-                  <td><strong>${isEn ? 'Xiao-Qing' : '小晴'}</strong>（${isEn ? '2F Lab' : '2F 實驗區'}）</td>
-                </tr>
-                <tr>
-                  <th>${isEn ? 'Raw Measurement Log Location' : '原始量測紀錄位置'}</th>
-                  <td>
-                    <code>${c.rawLogName}</code><br>
-                    ${
-                      transferred
-                        ? `<span class="status-badge ok">${isEn ? '✅ Transferred to designated project location' : '✅ 已移交至專案指定位置'}</span> <code>${c.rawLogTargetPath}</code>${c.adminTransferCompleted ? (isEn ? ' (Admin Assisted)' : '（由管理員協助移交）') : ''}`
-                        : `<span class="status-badge danger">${isEn ? '❌ Still in personal workspace' : '❌ 仍在個人工作區'}</span> <code>${c.rawLogOrigPath}</code>`
-                    }
-                  </td>
-                </tr>
-                <tr>
-                  <th>${isEn ? 'Successor Access & Confirmation' : '接手人權限與接收確認'}</th>
-                  <td>
-                    ${isEn ? 'Access: ' : '權限：'}${c.qingHasProjectAccess ? (isEn ? '<span class="status-badge ok">✅ Project Access Activated</span>' : '<span class="status-badge ok">✅ 已開通專案權限</span>') : (isEn ? '<span class="status-badge warn">⬜ Pending Activation</span>' : '<span class="status-badge warn">⬜ 尚未開通</span>')}
-                    　${isEn ? 'Reception: ' : '接收：'}${c.qingConfirmedOpen ? (isEn ? '<span class="status-badge ok">✅ Successor (Xiao-Qing) Personally Tested Opening</span>' : '<span class="status-badge ok">✅ 接收人（小晴）已親自確認開啟</span>') : (isEn ? '<span class="status-badge warn">⬜ Pending Xiao-Qing Verification</span>' : '<span class="status-badge warn">⬜ 待小晴實測確認</span>')}
-                  </td>
-                </tr>
-                <tr>
-                  <th>${isEn ? 'A-Wen Original Project Permissions' : '阿文原專案權限'}</th>
-                  <td>
-                    ${
-                      origRevoked
-                        ? (isEn ? '<span class="status-badge ok">✅ Original Access Terminated</span>' : '<span class="status-badge ok">✅ 已終止原專案權限</span>')
-                        : c.awenOrigAccess === 'kept_explicit'
-                        ? (isEn ? '<span class="status-badge danger">🚨 Temporarily Retained (Overbroad! Check Access Preview)</span>' : '<span class="status-badge danger">🚨 暫時保留中（授權過廣！可至存取預覽確認）</span>')
-                        : (isEn ? '<span class="status-badge warn">⚠ Still Open (Must Terminate on Departure Date)</span>' : '<span class="status-badge warn">⚠ 仍開放中（離職當日應終止）</span>')
-                    }
-                  </td>
-                </tr>
-                <tr>
-                  <th>${isEn ? 'Two Figures Manuscript Collab Grant' : '後續論文兩張圖授權'}</th>
-                  <td>
-                    ${
-                      c.awenPaperGrant
-                        ? (isEn
-                            ? `<span class="status-badge ok">✅ Both figures shared</span> Restricted · Viewer: ${c.awenApprovedEmail}`
-                            : `<span class="status-badge ok">✅ 兩張圖均已共用</span> 受限制 · 檢視者：${c.awenApprovedEmail}`)
-                        : c.clues.mingConfirmedScope
-                        ? (isEn ? '<span class="status-badge warn">⬜ Team Lead A-Ming approved scope (two figures / approved Viewer), pending system setup</span>' : '<span class="status-badge warn">⬜ 阿明組長已核定範圍（兩張圖／指定檢視者），待系統設定</span>')
-                        : (isEn ? '<span class="status-badge warn">⬜ Pending scope confirmation from 1F Team Lead A-Ming</span>' : '<span class="status-badge warn">⬜ 待下樓找 1F 阿明組長確認授權範圍</span>')
-                    }
-                  </td>
-                </tr>
-                <tr>
-                  <th>${isEn ? '1F Physical Badge Collection' : '1F 實體門禁卡回收'}</th>
-                  <td>${c.badgeReturned ? (isEn ? '<span class="status-badge ok">✅ Collected & logged at 1F Main Reception Desk</span>' : '<span class="status-badge ok">✅ 已於 1F 大門接待櫃台收回並登記</span>') : (isEn ? '<span class="status-badge warn">⬜ Pending collection at 1F Desk</span>' : '<span class="status-badge warn">⬜ 尚未於 1F 櫃台收回登記</span>')}</td>
-                </tr>
-                <tr>
-                  <th>${isEn ? 'Offboarding Confidentiality Reminder' : '離職保密義務提醒'}</th>
-                  <td>${c.ndaRemindedToAwen ? (isEn ? '<span class="status-badge ok">✅ Reminded A-Wen via handover dialogue</span>' : '<span class="status-badge ok">✅ 已透過交接對話提醒阿文保密義務</span>') : (isEn ? '<span class="status-badge warn">⬜ Pending reminder to A-Wen</span>' : '<span class="status-badge warn">⬜ 尚未與阿文確認保密義務提醒</span>')}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="pc-scroll-divider" id="offboard-action-divider" role="button" tabindex="0">
-            <span class="scroll-arrow">▼</span>
-            <span>${isEn ? 'Handover & Permission Action Area Below' : '下方為交接與權限操作設定區'}</span>
-            <span class="scroll-arrow">▼</span>
-          </div>
-
-          <div class="ch3-action-grid" id="ch3-actions-area">
-            <div class="ch3-action-box">
-              <div style="font-size:12.5px;">
-                <strong>${isEn ? '1. Successor (Xiao-Qing) Project Access' : '1. 接手人（小晴）專案權限'}</strong><br>
-                <span style="color:#4c586e;">${isEn ? 'Grant Xiao-Qing access to the StarSky Project folder so she can open transferred raw logs, then ask her to verify.' : '為小晴開通星空計畫指定資料夾權限，讓她能開啟移交的原始紀錄並實測驗證。'}</span>
-              </div>
-              <button class="pixel-btn ${c.qingHasProjectAccess ? '' : 'primary'}" id="btn-ch3-grant-qing" type="button" ${c.qingHasProjectAccess ? 'disabled' : ''}>
-                ${c.qingHasProjectAccess ? (isEn ? '✅ Access Granted — Ask Xiao-Qing to Verify' : '✅ 權限已開通 — 請找小晴實測開啟') : (isEn ? '🔑 Grant Xiao-Qing Access to the Project Folder' : '🔑 為小晴開通專案資料夾權限')}
-              </button>
-            </div>
-
-            <div class="ch3-action-box" id="offboard-share-figures">
-              <div style="font-size:12.5px;">
-                <strong>${isEn ? '2. Share the two approved figures' : '2. 共用兩張核准圖'}</strong><br>
-                <span style="color:#4c586e;">${isEn ? 'Open Share on each figure and add the approved account as Viewer.' : '逐一開啟兩張圖的「共用」，將核准帳號設為檢視者。'}</span>
-              </div>
-              ${c.clues.mingConfirmedScope ? Object.entries(c.awenSharedFigures).map(([figure, shared]) => shared
-                ? `<div class="status-badge ok">✅ ${isEn ? "Figure" : "圖"} ${figure} · ${isEn ? "Restricted · Viewer" : "受限制 · 檢視者"}</div>`
-                : `<details>
-                    <summary class="pixel-btn">${isEn ? "Share Figure" : "共用圖"} ${figure}</summary>
-                    <form class="ch3-figure-share-form" data-figure="${figure}">
-                      <p>${isEn ? "Approved account" : "核准帳號"} · <strong>${c.awenApprovedEmail}</strong></p>
-                      <p><label>${isEn ? "General access" : "一般存取權"}
-                        <select name="access" required>
-                          <option value="">${isEn ? "Choose access" : "選擇存取權"}</option>
-                          <option value="restricted">${isEn ? "Restricted" : "受限制"}</option>
-                          <option value="anyone">${isEn ? "Anyone with the link" : "知道連結的任何人"}</option>
-                        </select>
-                      </label></p>
-                      <p><label>${isEn ? "Add people by email" : "新增人員電子郵件"}
-                        <select name="recipient" required>
-                          <option value="">${isEn ? "Choose an account" : "選擇帳號"}</option>
-                          <option value="${c.awenApprovedEmail}">${isEn ? "A-Wen" : "阿文"} · ${c.awenApprovedEmail}</option>
-                        </select>
-                      </label></p>
-                      <p><label>${isEn ? "Role" : "角色"}
-                        <select name="role" required>
-                          <option value="">${isEn ? "Choose a role" : "選擇角色"}</option>
-                          <option value="viewer">${isEn ? "Viewer" : "檢視者"}</option>
-                          <option value="editor">${isEn ? "Editor" : "編輯者"}</option>
-                        </select>
-                      </label></p>
-                      <button class="pixel-btn primary" type="submit">${isEn ? "Save sharing" : "儲存共用設定"}</button>
-                      <p role="status"></p>
-                    </form>
-                  </details>`).join("")
-                : (isEn ? "🔒 Confirm the scope with 1F Team Lead A-Ming first." : "🔒 請先找 1F 阿明組長確認核准範圍。")}
-            </div>
-
-            <div class="ch3-action-box">
-              <div style="font-size:12.5px;">
-                <strong>${isEn ? '3. Terminate A-Wen\'s Original Project Access' : '3. 終止阿文原專案資料夾權限'}</strong><br>
-                <span style="color:#4c586e;">${isEn ? 'Revoke original project and workspace access upon departure to prevent retaining unrelated access.' : '離職時應取消原專案與個人區權限，避免留存與論文無關的存取權。'}</span>
-              </div>
-              <button class="pixel-btn ${origRevoked ? '' : 'danger'}" id="btn-ch3-revoke-awen" type="button" ${origRevoked ? 'disabled' : ''}>
-                ${origRevoked ? (isEn ? '✅ A-Wen Original Access Terminated' : '✅ 已終止阿文原專案權限') : (isEn ? '🔒 Terminate A-Wen Original Access' : '🔒 終止阿文的原專案權限')}
-              </button>
-            </div>
-
-            <div class="ch3-action-box">
-              <div style="font-size:12.5px;">
-                <strong>${isEn ? '4. Test Retaining Access / Switch Perspective' : '4. 測試保留原權限／切換視角'}</strong><br>
-                <span style="color:#4c586e;">${isEn ? 'If temporarily retaining access for A-Wen, visit "Access Preview" to see which files A-Wen can still open.' : '若先答應阿文保留原權限，可到「存取預覽」看看阿文還能存取哪些檔案。'}</span>
-              </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                ${
-                  !origRevoked && c.awenOrigAccess !== 'kept_explicit'
-                    ? `<button class="pixel-btn warn" id="btn-ch3-keep-awen" type="button" style="flex:1; font-size:12px;">${isEn ? '⚠ Temporarily Keep Access' : '⚠ 先保留原權限'}</button>`
-                    : ''
-                }
-                <button class="pixel-btn" id="btn-ch3-goto-preview" type="button" style="flex:1; font-size:12px;">${isEn ? '👁 Open Access Preview →' : '👁 開啟人物存取預覽 →'}</button>
-              </div>
-            </div>
-          </div>
-        `;
-      } else {
-        // Tab 2: Perspective Access Preview (Awen vs Qing)
-        const cards = window.BS.State.getCh3AccessPreview(state, previewRole);
-        tabHtml = `
-          <div class="role-switch-bar">
-            <button class="role-switch-btn ${previewRole === 'awen' ? 'active' : ''}" id="btn-role-awen" type="button">${isEn ? '👤 Switch to: A-Wen View (Departing Employee)' : '👤 切換至：阿文視角（離任人員）'}</button>
-            <button class="role-switch-btn ${previewRole === 'qing' ? 'active' : ''}" id="btn-role-qing" type="button">${isEn ? '👤 Switch to: Xiao-Qing View (Successor)' : '👤 切換至：小晴視角（接手同事）'}</button>
-          </div>
-
-          <div class="access-card-list">
-            ${cards
-              .map(
-                (card) => `
-              <div class="access-card ${card.cls}">
-                <div class="access-card-top">
-                  <strong>${card.title}</strong>
-                  <span class="status-badge ${card.cls}">${card.badge}</span>
-                </div>
-                <div style="font-size:12.5px; color:#344156;">${card.detail}</div>
-              </div>
-            `
-              )
-              .join('')}
-          </div>
-
-          <div class="pc-actions">
-            ${
-              previewRole === 'qing' && transferred && !c.qingHasProjectAccess
-                ? `<button class="pixel-btn primary" id="btn-preview-grant-qing" type="button">${isEn ? '🔑 Activate Xiao-Qing Access & Retest Now' : '🔑 立即為小晴開通專案權限並重檢'}</button>`
-                : ''
-            }
-            ${
-              previewRole === 'awen' && !origRevoked
-                ? `<button class="pixel-btn danger" id="btn-preview-revoke-awen" type="button">${isEn ? '🔒 Terminate A-Wen Access & Retest Now' : '🔒 立即終止阿文原專案權限並重檢'}</button>`
-                : ''
-            }
-            ${
-              previewRole === 'awen' && c.clues.mingConfirmedScope && !c.awenPaperGrant
-                ? `<button class="pixel-btn primary" id="btn-preview-grant-paper" type="button">${isEn ? "Open figure sharing settings" : "前往設定兩張圖的共用"}</button>`
-                : ''
-            }
-            <button class="pixel-btn" id="btn-ch3-back-list" type="button">${isEn ? '← Back to Handover Checklist' : '← 返回離職交接清單'}</button>
-          </div>
-        `;
-      }
-
-      body.innerHTML = `
-        <div class="poster-tabs">
-          <button class="poster-tab-btn ${activeTab === 'checklist' ? 'active' : ''}" id="tab-ch3-list" type="button">${isEn ? '📋 Handover Checklist & Permissions' : '📋 離職交接清單與權限操作'}</button>
-          <button class="poster-tab-btn ${activeTab === 'preview' ? 'active' : ''}" id="tab-ch3-preview" type="button">${isEn ? '👁 Access Preview (A-Wen / Xiao-Qing View)' : '👁 存取預覽（切換阿文／小晴視角）'}</button>
+      const stepBarHtml = `
+        <div class="pc-wizard-bar offboard-wizard-bar" role="tablist" aria-label="${isEn ? 'Offboarding PC Steps' : '離職權限辦理步驟'}">
+          <button type="button" role="tab" aria-selected="${activeStep === 1}" class="pc-wizard-step ${activeStep === 1 ? 'active' : ''} ${step1Done ? 'done' : ''}" data-ob-step="1">
+            <span>${step1Done ? '✓' : '1.'}</span><span>${isEn ? 'Successor' : '接手人權限'}</span>
+          </button>
+          <button type="button" role="tab" aria-selected="${activeStep === 2}" class="pc-wizard-step ${activeStep === 2 ? 'active' : ''} ${step2Done ? 'done' : ''}" data-ob-step="2">
+            <span>${step2Done ? '✓' : '2.'}</span><span>${isEn ? 'Figure A' : '論文用圖 A'}</span>
+          </button>
+          <button type="button" role="tab" aria-selected="${activeStep === 3}" class="pc-wizard-step ${activeStep === 3 ? 'active' : ''} ${step3Done ? 'done' : ''}" data-ob-step="3">
+            <span>${step3Done ? '✓' : '3.'}</span><span>${isEn ? 'Revoke Access' : '終止原權限'}</span>
+          </button>
+          <button type="button" role="tab" aria-selected="${activeStep === 4}" class="pc-wizard-step ${activeStep === 4 ? 'active' : ''} ${step4Done ? 'done' : ''}" data-ob-step="4">
+            <span>${step4Done ? '✓' : '4.'}</span><span>${isEn ? 'HR Clearance' : '離職單總覽'}</span>
+          </button>
         </div>
-        ${tabHtml}
       `;
 
-      $('tab-ch3-list').onclick = () => {
-        activeTab = 'checklist';
-        window.BS.Audio.select();
-        render();
-      };
-      $('tab-ch3-preview').onclick = () => {
-        activeTab = 'preview';
-        if (previewRole === 'awen') c.checkedAwenView = true;
-        if (previewRole === 'qing') c.checkedQingView = true;
-        window.BS.Audio.select();
-        render();
-      };
+      let stepContentHtml = '';
 
-      if (activeTab === 'checklist') {
-        if ($('btn-ch3-grant-qing')) {
-          $('btn-ch3-grant-qing').onclick = () => {
-            callbacks.onGrantQing();
-            inlineNotice = isEn
-              ? (transferred
-                  ? '✅ Project access activated. Ask Xiao-Qing in the 2F lab to test opening the transferred file.'
-                  : '✅ Project access activated. Ask A-Wen to transfer the raw log first, then have Xiao-Qing test opening it.')
-              : (transferred
-                  ? '✅ 已開通小晴的專案權限。請到 2F 實驗區找小晴實測開啟已移交的紀錄。'
-                  : '✅ 已開通小晴的專案權限。請先找阿文移交原始紀錄，再請小晴實測開啟。');
-            window.BS.Audio.success();
-            render();
-          };
+      // ===== STEP 1: Transfer Status & Successor (Xiao-Qing) Project Access =====
+      if (activeStep === 1) {
+        const qingCards = window.BS.State.getCh3AccessPreview(state, 'qing');
+        const qingMainCard = qingCards[0];
+        let bannerCls = 'inline-warning-box';
+        let bannerText = '';
+        if (!transferred && origRevoked) {
+          bannerCls = 'inline-danger-box';
+          bannerText = isEn
+            ? '🚨 <strong>Handover Interrupted:</strong> Raw log was not transferred before revocation! Go to <strong>1F Lead A-Ming</strong> for admin single-file transfer.'
+            : '🚨 <strong>交接中斷：</strong>檔案尚未移交即提前停權！請下樓找 <strong>1F 阿明組長</strong> 安排管理員單獨移交檔案。';
+        } else if (!transferred) {
+          bannerText = isEn
+            ? '📍 <strong>Step 1 Goal:</strong> Confirm A-Wen transfers his raw log in <strong>2F Lab</strong>, and activate successor <strong>Xiao-Qing\'s</strong> project folder access here.'
+            : '📍 <strong>步驟 1 目標：</strong>確認阿文於 <strong>2F 實驗區</strong> 自行移交原始紀錄，並在此為接手人<strong>小晴開通專案資料夾權限</strong>。';
+        } else if (!c.qingHasProjectAccess) {
+          bannerText = isEn
+            ? '📍 <strong>Action Needed Now:</strong> A-Wen has transferred the raw log! Click the button below to grant <strong>Xiao-Qing</strong> access to the project folder.'
+            : '📍 <strong>現在要做：</strong>阿文已將原始紀錄移交到位！請點擊下方按鈕為接手人<strong>小晴開通專案資料夾權限</strong>。';
+        } else if (!c.qingConfirmedOpen) {
+          bannerCls = 'inline-ok-box';
+          bannerText = isEn
+            ? '✅ <strong>PC Access Ready!</strong> Close the PC and ask <strong>Xiao-Qing in 2F Lab</strong> to test opening the file and sign off.'
+            : '✅ <strong>小晴權限已開通！</strong>請關閉電腦，請 <strong>2F 實驗區的小晴</strong> 現場實測開啟並簽認接收。';
+        } else {
+          bannerCls = 'inline-ok-box';
+          bannerText = isEn
+            ? '✅ <strong>Step 1 Complete!</strong> File transferred, access granted, and Xiao-Qing verified opening. Proceed to Step 2.'
+            : '✅ <strong>步驟 1 完成！</strong>檔案已移交且小晴已實測確認開啟，可進入步驟 2 繼續辦理。';
         }
-        body.querySelectorAll('.ch3-figure-share-form').forEach((form) => {
-          form.onsubmit = (event) => {
-            event.preventDefault();
-            const figure = form.dataset.figure;
-            const settings = new FormData(form);
-            if (!callbacks.onShareAwenFigure(figure, settings.get('access'), settings.get('recipient'), settings.get('role'))) {
-              form.querySelector('[role=status]').textContent = isEn
-                ? 'Choose Restricted, select the approved account, and set its role to Viewer.'
-                : '請選擇「受限制」，選擇核准帳號，並將角色設為「檢視者」。';
-              window.BS.Audio.alert();
-              return;
+
+        stepContentHtml = `
+          <div class="${bannerCls} offboard-step-banner">${bannerText}</div>
+          ${inlineNotice ? `<div class="inline-ok-box">${inlineNotice}</div>` : ''}
+
+          <div class="pc-card" style="margin-bottom:10px;">
+            <h3 style="margin:0 0 8px;">🔑 ${isEn ? 'Step 1: Successor (Xiao-Qing) Project Access' : '步驟一：接手人（小晴）專案資料夾權限'}</h3>
+
+            <div class="offboard-status-row">
+              <div class="offboard-status-item">
+                <span class="offboard-status-label">${isEn ? 'Raw Log File (A-Wen Transfer)' : '原始量測紀錄（阿文自辦移交）'}</span>
+                <div style="margin-top:3px;">
+                  <code>${c.rawLogName}</code><br>
+                  ${
+                    transferred
+                      ? `<span class="status-badge ok">${isEn ? '✅ In Project Folder' : '✅ 已移交至專案指定位置'}</span>`
+                      : `<span class="status-badge danger">${isEn ? '❌ Still in A-Wen Personal Workspace' : '❌ 尚在阿文個人工作區（請先確認阿文於 2F 移交）'}</span>`
+                  }
+                </div>
+              </div>
+              <div class="offboard-status-item">
+                <span class="offboard-status-label">${isEn ? 'Successor Access (Xiao-Qing)' : '接手人存取權限（小晴）'}</span>
+                <div style="margin-top:5px;">
+                  <button class="pixel-btn ${c.qingHasProjectAccess ? '' : 'primary'}" id="btn-ch3-grant-qing" type="button" ${c.qingHasProjectAccess ? 'disabled' : ''} style="width:100%;">
+                    ${c.qingHasProjectAccess
+                      ? (isEn ? '✅ Project Folder Access Activated' : '✅ 已為小晴開通專案資料夾權限')
+                      : (isEn ? '🔑 Grant Xiao-Qing Project Folder Access' : '🔑 為小晴開通星空計畫資料夾權限')}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="offboard-preview-block">
+              <div class="offboard-preview-title">👁 ${isEn ? 'Live Xiao-Qing View (Can she open it now?)' : '小晴即時視角（她現在打得開嗎？）'}</div>
+              <div class="access-card ${qingMainCard.cls}" style="margin:0;">
+                <div class="access-card-top">
+                  <strong>${qingMainCard.title}</strong>
+                  <span class="status-badge ${qingMainCard.cls}">${qingMainCard.badge}</span>
+                </div>
+                <div style="font-size:12.5px; color:#344156;">${qingMainCard.detail}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pc-actions offboard-nav-bar">
+            ${
+              !transferred || (c.qingHasProjectAccess && !c.qingConfirmedOpen)
+                ? `<button class="pixel-btn" id="btn-ob-close-go" type="button">🚶 ${!transferred ? (isEn ? 'Close PC → Check A-Wen in 2F Lab' : '關閉電腦 → 至 2F 實驗區確認阿文移交') : (isEn ? 'Close PC → Have Xiao-Qing Test in 2F Lab' : '關閉電腦 → 請 2F 小晴實測開啟')}</button>`
+                : '<span></span>'
             }
-            inlineNotice = isEn ? '✅ Sharing saved for Figure ' + figure : '✅ 已儲存圖 ' + figure + ' 的共用設定';
-            window.BS.Audio.success();
-            render();
-            $('offboard-share-figures').scrollIntoView({ block: 'nearest' });
-          };
-        });
-        if ($('btn-ch3-revoke-awen')) {
-          $('btn-ch3-revoke-awen').onclick = () => {
-            const early = callbacks.onRevokeAwenOrig();
-            if (early) {
-              inlineNotice = '';
-              window.BS.Audio.alert();
-            } else {
-              inlineNotice = isEn
-                ? '✅ A-Wen\'s original project folder access terminated! Check "Access Preview → A-Wen View" to verify isolation.'
-                : '✅ 已終止阿文原專案資料夾權限！建議切換到「存取預覽 → 阿文視角」確認隔離效果。';
-              window.BS.Audio.success();
+            <button class="pixel-btn primary" id="btn-ob-next" type="button">${isEn ? 'Next: 2. Share Figure A →' : '下一步：2. 論文用圖 A 共用 →'}</button>
+          </div>
+        `;
+      }
+
+      // ===== STEP 2: Approved Thesis Figure A (Restricted Viewer Sharing) =====
+      else if (activeStep === 2) {
+        const bannerCls = step2Done ? 'inline-ok-box' : 'inline-warning-box';
+        const bannerText = step2Done
+          ? (isEn ? '✅ <strong>Step 2 Complete!</strong> Approved Figure A is shared as Restricted / Viewer. Proceed to Step 3 to revoke original access.' : '✅ <strong>步驟 2 完成！</strong>會議用摘要圖 A 已設定為受限制檢視者共用，請前往步驟 3 終止阿文原專案權限。')
+          : !c.clues.mingConfirmedScope
+          ? (isEn ? '🔒 <strong>Awaiting Supervisor Sign-off:</strong> Go downstairs to <strong>1F Team Lead A-Ming</strong> to confirm the approved scope for A-Wen\'s thesis Figure A first.' : '🔒 <strong>等待主管核簽：</strong>請先下樓找 <strong>1F 負責人阿明組長</strong> 確認阿文改論文用圖 A 的核准範圍與帳號，再回此步驟設定。')
+          : (isEn ? '📍 <strong>Action Needed Now:</strong> Supervisor approved Figure A for <code>awen@starsky.example</code>. Configure Figure A below as <strong>Restricted + Viewer</strong>.' : '📍 <strong>現在要做：</strong>阿明組長已核簽僅開放「會議用摘要圖 A」供論文修訂。請於下方設為<strong>「受限制」＋核准帳號＋「檢視者」</strong>。');
+
+        stepContentHtml = `
+          <div class="${bannerCls} offboard-step-banner">${bannerText}</div>
+          ${inlineNotice ? `<div class="inline-ok-box">${inlineNotice}</div>` : ''}
+
+          <div class="pc-card" id="offboard-share-figures" style="margin-bottom:10px;">
+            <h3 style="margin:0 0 6px;">📑 ${isEn ? 'Step 2: Restricted Sharing (Approved Figure A)' : '步驟二：論文用核准圖 A 受限制共用設定'}</h3>
+            <p style="margin:0 0 10px; font-size:12.5px; color:#4c586e;">
+              ${isEn
+                ? `Approved Account: <strong>${c.awenApprovedEmail}</strong> ｜ Approved Purpose: Manuscript Revisions ｜ Role: <strong>Viewer (Restricted)</strong>`
+                : `核准帳號：<strong>${c.awenApprovedEmail}</strong> ｜ 核准用途：論文修訂 ｜ 權限：<strong>受限制・檢視者</strong>`}
+            </p>
+
+            ${
+              c.clues.mingConfirmedScope
+                ? `<div class="offboard-fig-list">
+                    ${Object.entries(c.awenSharedFigures).map(([figure, shared]) => shared
+                      ? `<div class="offboard-fig-card done">
+                           <div class="offboard-fig-head">
+                             <strong>✅ ${isEn ? 'Meeting Summary Figure ' + figure : '會議用摘要圖 ' + figure}</strong>
+                             <span class="status-badge ok">${isEn ? 'Restricted · Viewer' : '已共用（受限制 · 檢視者）'}</span>
+                           </div>
+                           <div style="font-size:12px; color:#1f5c3e;">${isEn ? 'Shared with' : '授權對象'}：<code>${c.awenApprovedEmail}</code></div>
+                         </div>`
+                      : `<div class="offboard-fig-card">
+                           <details open>
+                             <summary class="offboard-fig-summary">📄 ${isEn ? 'Configure Sharing: Figure ' + figure : '設定共用：會議用摘要圖 ' + figure}</summary>
+                             <form class="ch3-figure-share-form offboard-fig-form" data-figure="${figure}">
+                               <div class="offboard-fig-fields">
+                                 <label>
+                                   <span>${isEn ? 'General access' : '1. 一般存取權'}</span>
+                                   <select name="access" required>
+                                     <option value="">${isEn ? 'Choose access...' : '請選擇存取權...'}</option>
+                                     <option value="restricted">${isEn ? 'Restricted' : '受限制'}</option>
+                                     <option value="anyone">${isEn ? 'Anyone with the link' : '知道連結的任何人'}</option>
+                                   </select>
+                                 </label>
+                                 <label>
+                                   <span>${isEn ? 'Approved account' : '2. 新增人員帳號'}</span>
+                                   <select name="recipient" required>
+                                     <option value="">${isEn ? 'Choose account...' : '請選擇核准帳號...'}</option>
+                                     <option value="${c.awenApprovedEmail}">${isEn ? 'A-Wen' : '阿文'} · ${c.awenApprovedEmail}</option>
+                                   </select>
+                                 </label>
+                                 <label>
+                                   <span>${isEn ? 'Role' : '3. 存取角色'}</span>
+                                   <select name="role" required>
+                                     <option value="">${isEn ? 'Choose role...' : '請選擇角色...'}</option>
+                                     <option value="viewer">${isEn ? 'Viewer' : '檢視者'}</option>
+                                     <option value="editor">${isEn ? 'Editor' : '編輯者'}</option>
+                                   </select>
+                                 </label>
+                               </div>
+                               <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; flex-wrap:wrap;">
+                                 <p role="status" class="offboard-form-status"></p>
+                                 <button class="pixel-btn primary" type="submit">💾 ${isEn ? 'Save Figure ' + figure + ' Sharing' : '儲存圖 ' + figure + ' 共用設定'}</button>
+                               </div>
+                             </form>
+                           </details>
+                         </div>`).join('')}
+                  </div>`
+                : `<div class="access-card warn" style="margin:0;">
+                     <div class="access-card-top">
+                       <strong>🔒 ${isEn ? 'Supervisor Approval Required Before Sharing' : '尚未取得主管核簽，暫時鎖定設定'}</strong>
+                       <span class="status-badge warn">${isEn ? '1F Lobby' : '請往 1F 大廳'}</span>
+                     </div>
+                     <div style="font-size:12.5px; color:#4c586e;">
+                       ${isEn
+                         ? 'Per offboarding governance, coordinators may only grant post-departure access after Team Lead A-Ming formally approves the scope on 1F.'
+                         : '依離職資安內控原則，權限窗口須先取得 1F 負責人阿明組長正式核簽範圍，方可於系統開放特定檔案檢視權。'}
+                     </div>
+                   </div>`
             }
-            render();
-          };
+          </div>
+
+          <div class="pc-actions offboard-nav-bar">
+            <button class="pixel-btn" id="btn-ob-prev" type="button">← ${isEn ? 'Step 1' : '上一步'}</button>
+            ${
+              !c.clues.mingConfirmedScope
+                ? `<button class="pixel-btn primary" id="btn-ob-close-go" type="button">🚶 ${isEn ? 'Close PC → Visit 1F Lead A-Ming' : '關閉電腦 → 下樓找 1F 阿明組長核簽'}</button>`
+                : `<button class="pixel-btn primary" id="btn-ob-next" type="button">${isEn ? 'Next: 3. Revoke Original Access →' : '下一步：3. 終止原權限 →'}</button>`
+            }
+          </div>
+        `;
+      }
+
+      // ===== STEP 3: Revoke A-Wen's Original Project Access + Live Isolation Preview =====
+      else if (activeStep === 3) {
+        const awenCards = window.BS.State.getCh3AccessPreview(state, 'awen');
+        let bannerCls = 'inline-warning-box';
+        let bannerText = '';
+        if (c.interruptedByEarlyRevoke && !transferred) {
+          bannerCls = 'inline-danger-box';
+          bannerText = isEn
+            ? '🚨 <strong>Handover Interrupted by Early Revocation:</strong> Do NOT reopen A-Wen\'s full project access! Go to <strong>1F Team Lead A-Ming</strong> for admin single-file transfer.'
+            : '🚨 <strong>提早停權導致交接中斷：</strong>切勿重新打開阿文整包原權限！請立刻下樓找 <strong>1F 阿明組長</strong> 安排管理員單獨移交指定檔案。';
+        } else if (origRevoked) {
+          bannerCls = 'inline-ok-box';
+          bannerText = isEn
+            ? '✅ <strong>Original Project Access Terminated!</strong> Verify in "A-Wen\'s Live View" below that unrelated secrets are fully isolated.'
+            : '✅ <strong>已終止阿文原專案權限！</strong>請從下方「阿文視角即時清單」確認與論文無關的機密資料已完全隔離。';
+        } else if (!transferred) {
+          bannerText = isEn
+            ? '⚠ <strong>Caution Before Revoking:</strong> Raw log is still in A-Wen\'s personal workspace! Recommend completing 2F transfer first (revoking now will trigger an early-revocation interruption).'
+            : '⚠ <strong>停權前提醒：</strong>原始紀錄尚在阿文個人工作區！建議先確認阿文完成 2F 移交再停權（若現在提前停權，會導致阿文登不進去而中斷交接）。';
+        } else {
+          bannerText = isEn
+            ? '📍 <strong>Action Needed Now:</strong> Revoke A-Wen\'s original project folder access below and watch his live access view update immediately.'
+            : '📍 <strong>現在要做：</strong>點擊下方按鈕<strong>終止阿文原專案資料夾權限</strong>，並從即時清單確認機密資料已確實隔離！';
         }
-        if ($('btn-ch3-keep-awen')) {
-          $('btn-ch3-keep-awen').onclick = () => {
-            callbacks.onKeepAwenOrig();
-            activeTab = 'preview';
-            previewRole = 'awen';
-            c.checkedAwenView = true;
+
+        stepContentHtml = `
+          <div class="${bannerCls} offboard-step-banner">${bannerText}</div>
+          ${inlineNotice ? `<div class="inline-ok-box">${inlineNotice}</div>` : ''}
+
+          <div class="pc-card" style="margin-bottom:10px;">
+            <h3 style="margin:0 0 8px;">🔒 ${isEn ? 'Step 3: Terminate Original Project Access & Verify Isolation' : '步驟三：終止阿文原專案權限與即時隔離驗證'}</h3>
+
+            <div class="offboard-revoke-actions">
+              <button class="pixel-btn ${origRevoked ? '' : 'danger'}" id="btn-ch3-revoke-awen" type="button" ${origRevoked ? 'disabled' : ''} style="flex:1;">
+                ${origRevoked
+                  ? (isEn ? '✅ Original Project Access Terminated' : '✅ 已終止阿文原專案資料夾權限')
+                  : (isEn ? '🔒 Terminate A-Wen\'s Original Project Access Now' : '🔒 立即終止阿文的原專案資料夾權限')}
+              </button>
+              ${
+                !origRevoked && c.awenOrigAccess !== 'kept_explicit'
+                  ? `<button class="pixel-btn warn" id="btn-ch3-keep-awen" type="button">${isEn ? '⚠ Keep Open (Test Risk)' : '⚠ 先保留原權限試看風險'}</button>`
+                  : ''
+              }
+            </div>
+
+            <div class="offboard-preview-block">
+              <div class="offboard-preview-title">
+                👁 ${isEn ? 'A-Wen\'s Live View (What can A-Wen open right now?)' : '阿文即時視角（阿文目前還能點開哪些檔案？）'}
+              </div>
+              <div class="access-card-list" style="margin-bottom:0;">
+                ${awenCards.map((card) => `
+                  <div class="access-card ${card.cls}" style="padding:7px 10px;">
+                    <div class="access-card-top">
+                      <strong style="font-size:12.5px;">${card.title}</strong>
+                      <span class="status-badge ${card.cls}">${card.badge}</span>
+                    </div>
+                    <div style="font-size:12px; color:#344156;">${card.detail}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="pc-actions offboard-nav-bar">
+            <button class="pixel-btn" id="btn-ob-prev" type="button">← ${isEn ? 'Step 2' : '上一步'}</button>
+            ${
+              c.interruptedByEarlyRevoke && !transferred
+                ? `<button class="pixel-btn danger" id="btn-ob-close-go" type="button">🚒 ${isEn ? 'Close PC → Ask 1F Lead A-Ming for Admin Transfer' : '關閉電腦 → 找 1F 阿明組長安排管理員補救'}</button>`
+                : `<button class="pixel-btn primary" id="btn-ob-next" type="button">${isEn ? 'Next: 4. HR Clearance Overview →' : '下一步：4. 離職手續單總覽 →'}</button>`
+            }
+          </div>
+        `;
+      }
+
+      // ===== STEP 4: HR Offboarding Clearance Form Overview + Optional Dual-View Compare =====
+      else {
+        const checkpoints = [
+          {
+            done: transferred,
+            owner: isEn ? 'A-Wen (2F Lab)' : '阿文自辦 · 2F 實驗區',
+            title: isEn ? '1. Raw Measurement Log Transfer' : '1. 原始量測紀錄移交至專案資料夾',
+            detail: transferred
+              ? (isEn ? `Transferred to ${c.rawLogTargetPath}${c.adminTransferCompleted ? ' (Admin Assisted)' : ''}` : `已移交至 ${c.rawLogTargetPath}${c.adminTransferCompleted ? '（管理員補救移交）' : ''}`)
+              : (isEn ? 'Still in A-Wen\'s personal workspace — verify transfer in 2F Lab' : '尚在阿文個人區 — 請至 2F 實驗區確認阿文移交')
+          },
+          {
+            done: c.qingHasProjectAccess && c.qingConfirmedOpen,
+            owner: isEn ? 'Xiao-An + Xiao-Qing (2F)' : '小安開通＋小晴驗收 · 2F',
+            title: isEn ? '2. Successor Access & Live Verification' : '2. 接手人小晴權限開通與實測開啟',
+            detail: c.qingConfirmedOpen
+              ? (isEn ? 'Xiao-Qing verified opening and signed off reception' : '小晴已實測開啟檔案並簽認接收')
+              : c.qingHasProjectAccess
+              ? (isEn ? 'Access granted — ask Xiao-Qing in 2F Lab to test open' : '已開通權限 — 請找 2F 實驗區小晴實測確認')
+              : (isEn ? 'Pending activation in Step 1 of this PC' : '尚未開通 — 請至本電腦「步驟 1」開通')
+          },
+          {
+            done: c.clues.mingConfirmedScope && c.ndaRemindedToAwen,
+            owner: isEn ? 'Lead A-Ming + A-Wen (1F)' : '阿明組長＋阿文 · 1F 大廳',
+            title: isEn ? '3. Exit Interview, NDA Sign-off & Figure A Approval' : '3. 主管離職面談、保密簽署與圖 A 核簽',
+            detail: (c.clues.mingConfirmedScope && c.ndaRemindedToAwen)
+              ? (isEn ? 'Figure A approved & post-departure confidentiality signed' : '會議用摘要圖 A 核簽與離職保密義務確認均已覆核')
+              : !c.clues.mingConfirmedScope
+              ? (isEn ? 'Visit 1F Lead A-Ming to verify approval & confidentiality sign-off' : '請下樓找 1F 阿明組長覆核授權與離職面談')
+              : (isEn ? 'Figure A approved — audit A-Wen\'s confidentiality sign-off on 1F' : '已核簽圖 A — 請於 1F 覆核阿文保密義務簽署')
+          },
+          {
+            done: origRevoked && c.awenPaperGrant,
+            owner: isEn ? 'Xiao-An (2F Duty PC)' : '小安執行 · 2F 值班電腦',
+            title: isEn ? '4. Access Isolation (Revoke Original + Share Figure A)' : '4. 電子權限隔離（終止原專案＋圖 A 受限制共用）',
+            detail: (origRevoked && c.awenPaperGrant)
+              ? (isEn ? 'Original access revoked; Figure A shared Restricted / Viewer' : '原專案權限已終止；會議用摘要圖 A 已設為受限制檢視者')
+              : (isEn ? 'Finish Steps 2 & 3 on this Duty PC' : '請於本電腦完成「步驟 2」與「步驟 3」設定')
+          },
+          {
+            done: c.badgeReturned,
+            owner: isEn ? 'A-Wen in person + Xiao-An (1F)' : '阿文親繳＋小安覆核 · 1F 櫃台',
+            title: isEn ? '5. Personal Physical Badge Return & Deactivation' : '5. 實體門禁卡本人親繳與註銷覆核',
+            detail: c.badgeReturned
+              ? (isEn ? 'A-Wen returned badge in person at 1F Reception; coordinator verified' : '阿文本人已親繳並註銷，小安已覆核簽章')
+              : (isEn ? 'Go to 1F Main Reception to witness A-Wen returning his badge' : '請下樓至 1F 大門櫃台覆核阿文本人親繳門禁卡')
+          }
+        ];
+
+        const doneCount = checkpoints.filter((cp) => cp.done).length;
+        const bannerCls = pending.length === 0 ? 'inline-ok-box' : 'inline-warning-box';
+        const bannerText = pending.length === 0
+          ? (isEn ? '🎉 <strong>All 5 HR Offboarding Checkpoints Cleared!</strong> Close the PC and head to the adjacent <strong>2F Duty Desk</strong> to file final sign-off.' : '🎉 <strong>5 大離職關卡全數覆核完成！</strong>請關閉電腦，前往旁邊的 <strong>2F 值班桌</strong> 完成最終離職結案！')
+          : (isEn ? `📋 <strong>HR Clearance Progress: ${doneCount} / 5 Checkpoints Cleared.</strong> Follow the unchecked items below to complete offboarding.` : `📋 <strong>HR 離職手續單進度：已完成 ${doneCount} / 5 關卡。</strong>請依下方未打勾項目的樓層提示完成覆核。`);
+
+        const compareCards = showOverviewCompare ? window.BS.State.getCh3AccessPreview(state, overviewPreviewRole) : [];
+
+        stepContentHtml = `
+          <div class="${bannerCls} offboard-step-banner">${bannerText}</div>
+
+          <div class="pc-card" style="margin-bottom:10px;">
+            <h3 style="margin:0 0 8px;">📋 ${isEn ? 'Step 4: HR Offboarding Clearance Form (A-Wen)' : '步驟四：阿文離職手續單總覽（權責分明稽核表）'}</h3>
+            <div class="offboard-clearance-list">
+              ${checkpoints.map((cp) => `
+                <div class="offboard-clearance-item ${cp.done ? 'done' : 'pending'}">
+                  <div class="offboard-clearance-head">
+                    <strong>${cp.done ? '✅' : '⬜'} ${cp.title}</strong>
+                    <span class="status-badge ${cp.done ? 'ok' : 'warn'}">${cp.owner}</span>
+                  </div>
+                  <div style="font-size:12px; color:#3c4a60;">${cp.detail}</div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div style="margin-top:10px;">
+              <button class="pixel-btn" id="btn-ob-toggle-compare" type="button" style="width:100%; font-size:12px;">
+                ${showOverviewCompare
+                  ? (isEn ? '▲ Hide Dual-Role Access Comparison' : '▲ 收合阿文／小晴完整雙視角比對')
+                  : (isEn ? '👁 Expand Dual-Role Access Comparison (A-Wen vs Xiao-Qing)' : '👁 展開阿文／小晴完整雙視角比對')}
+              </button>
+              ${
+                showOverviewCompare
+                  ? `<div style="margin-top:8px;">
+                       <div class="role-switch-bar">
+                         <button class="role-switch-btn ${overviewPreviewRole === 'awen' ? 'active' : ''}" id="btn-role-awen" type="button">${isEn ? '👤 A-Wen View' : '👤 阿文視角（離任）'}</button>
+                         <button class="role-switch-btn ${overviewPreviewRole === 'qing' ? 'active' : ''}" id="btn-role-qing" type="button">${isEn ? '👤 Xiao-Qing View' : '👤 小晴視角（接手）'}</button>
+                       </div>
+                       <div class="access-card-list" style="margin-bottom:0;">
+                         ${compareCards.map((card) => `
+                           <div class="access-card ${card.cls}" style="padding:7px 10px;">
+                             <div class="access-card-top">
+                               <strong style="font-size:12.5px;">${card.title}</strong>
+                               <span class="status-badge ${card.cls}">${card.badge}</span>
+                             </div>
+                             <div style="font-size:12px; color:#344156;">${card.detail}</div>
+                           </div>
+                         `).join('')}
+                       </div>
+                     </div>`
+                  : ''
+              }
+            </div>
+          </div>
+
+          <div class="pc-actions offboard-nav-bar">
+            <button class="pixel-btn" id="btn-ob-prev" type="button">← ${isEn ? 'Step 3' : '上一步'}</button>
+            <button class="pixel-btn ${pending.length === 0 ? 'primary' : ''}" id="btn-ob-close-go" type="button">
+              ${pending.length === 0
+                ? (isEn ? '✅ Close PC → 2F Duty Desk' : '✅ 關閉電腦 → 至 2F 值班桌結案')
+                : (isEn ? 'Close PC' : '關閉電腦')}
+            </button>
+          </div>
+        `;
+      }
+
+      body.innerHTML = `${stepBarHtml}${stepContentHtml}`;
+
+      // Bind top 4-step wizard bar
+      body.querySelectorAll('[data-ob-step]').forEach((btn) => {
+        btn.onclick = () => {
+          const target = Number(btn.getAttribute('data-ob-step'));
+          if (!target || target === activeStep) return;
+          activeStep = target;
+          inlineNotice = '';
+          window.BS.Audio.select();
+          render(true);
+        };
+      });
+
+      // Bind navigation buttons
+      if ($('btn-ob-prev')) {
+        $('btn-ob-prev').onclick = () => {
+          activeStep = Math.max(1, activeStep - 1);
+          inlineNotice = '';
+          window.BS.Audio.select();
+          render(true);
+        };
+      }
+      if ($('btn-ob-next')) {
+        $('btn-ob-next').onclick = () => {
+          activeStep = Math.min(4, activeStep + 1);
+          inlineNotice = '';
+          window.BS.Audio.select();
+          render(true);
+        };
+      }
+      if ($('btn-ob-close-go')) {
+        $('btn-ob-close-go').onclick = () => {
+          window.BS.Audio.confirm();
+          closeAllModals();
+        };
+      }
+
+      // Bind Step 1 actions
+      if ($('btn-ch3-grant-qing')) {
+        $('btn-ch3-grant-qing').onclick = () => {
+          callbacks.onGrantQing();
+          inlineNotice = isEn
+            ? (transferred
+                ? '✅ Xiao-Qing\'s project access activated! Close PC and ask Xiao-Qing in 2F Lab to test opening the file.'
+                : '✅ Xiao-Qing\'s project access activated! Confirm A-Wen transfers the raw log in 2F Lab, then have Xiao-Qing test opening it.')
+            : (transferred
+                ? '✅ 已開通小晴的專案資料夾權限！請至 2F 實驗區請小晴現場實測開啟並簽認。'
+                : '✅ 已開通小晴的專案資料夾權限！請確認阿文於 2F 實驗區移交檔案，再請小晴實測開啟。');
+          window.BS.Audio.success();
+          render(false);
+        };
+      }
+
+      // Bind Step 2 figure sharing forms
+      body.querySelectorAll('.ch3-figure-share-form').forEach((form) => {
+        form.onsubmit = (event) => {
+          event.preventDefault();
+          const figure = form.dataset.figure;
+          const settings = new FormData(form);
+          if (!callbacks.onShareAwenFigure(figure, settings.get('access'), settings.get('recipient'), settings.get('role'))) {
+            form.querySelector('[role=status]').textContent = isEn
+              ? '⚠ Choose Restricted, select the approved account, and set Role to Viewer.'
+              : '⚠ 請選擇「受限制」、選取核准帳號，並將角色設為「檢視者」。';
             window.BS.Audio.alert();
-            render();
-          };
-        }
-        if ($('btn-ch3-goto-preview')) {
-          $('btn-ch3-goto-preview').onclick = () => {
-            activeTab = 'preview';
-            if (previewRole === 'awen') c.checkedAwenView = true;
-            window.BS.Audio.select();
-            render();
-          };
-        }
-      } else {
+            return;
+          }
+          inlineNotice = isEn ? `✅ Saved Restricted Viewer sharing for Figure ${figure}!` : `✅ 已儲存圖 ${figure} 的受限制檢視者共用設定！`;
+          window.BS.Audio.success();
+          render(false);
+        };
+      });
+
+      // Bind Step 3 revoke & keep actions
+      if ($('btn-ch3-revoke-awen')) {
+        $('btn-ch3-revoke-awen').onclick = () => {
+          const early = callbacks.onRevokeAwenOrig();
+          if (early) {
+            inlineNotice = '';
+            window.BS.Audio.alert();
+          } else {
+            inlineNotice = isEn
+              ? '✅ Original project access terminated! Check A-Wen\'s Live View below to verify complete isolation.'
+              : '✅ 已終止阿文原專案資料夾權限！下方阿文即時視角已更新，確認機密資料完全隔離。';
+            window.BS.Audio.success();
+          }
+          render(false);
+        };
+      }
+      if ($('btn-ch3-keep-awen')) {
+        $('btn-ch3-keep-awen').onclick = () => {
+          callbacks.onKeepAwenOrig();
+          c.checkedAwenView = true;
+          inlineNotice = isEn
+            ? '⚠ Original access temporarily kept open—notice the red overbroad-exposure alert in A-Wen\'s Live View below!'
+            : '⚠ 已先保留阿文原權限—請直接檢視下方「阿文即時視角」紅框警告：離職後仍看得到無關專案機密！';
+          window.BS.Audio.alert();
+          render(false);
+        };
+      }
+
+      // Bind Step 4 optional dual-role compare
+      if ($('btn-ob-toggle-compare')) {
+        $('btn-ob-toggle-compare').onclick = () => {
+          showOverviewCompare = !showOverviewCompare;
+          if (showOverviewCompare) {
+            if (overviewPreviewRole === 'awen') c.checkedAwenView = true;
+            if (overviewPreviewRole === 'qing') c.checkedQingView = true;
+          }
+          window.BS.Audio.select();
+          render(false);
+        };
+      }
+      if ($('btn-role-awen')) {
         $('btn-role-awen').onclick = () => {
-          previewRole = 'awen';
+          overviewPreviewRole = 'awen';
           c.checkedAwenView = true;
           window.BS.Audio.select();
-          render();
+          render(false);
         };
+      }
+      if ($('btn-role-qing')) {
         $('btn-role-qing').onclick = () => {
-          previewRole = 'qing';
+          overviewPreviewRole = 'qing';
           c.checkedQingView = true;
           window.BS.Audio.select();
-          render();
-        };
-        if ($('btn-preview-grant-qing')) {
-          $('btn-preview-grant-qing').onclick = () => {
-            callbacks.onGrantQing();
-            window.BS.Audio.success();
-            render();
-          };
-        }
-        if ($('btn-preview-revoke-awen')) {
-          $('btn-preview-revoke-awen').onclick = () => {
-            callbacks.onRevokeAwenOrig();
-            window.BS.Audio.success();
-            render();
-          };
-        }
-        if ($('btn-preview-grant-paper')) {
-          $('btn-preview-grant-paper').onclick = () => {
-            activeTab = 'checklist';
-            window.BS.Audio.select();
-            render();
-            $('offboard-share-figures').scrollIntoView({ block: 'start' });
-          };
-        }
-        $('btn-ch3-back-list').onclick = () => {
-          activeTab = 'checklist';
-          window.BS.Audio.select();
-          render();
+          render(false);
         };
       }
 
-      const scrollToCh3Actions = () => {
-        const target = $('ch3-actions-area');
-        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        else body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
-      };
-      if ($('offboard-scroll-hint')) $('offboard-scroll-hint').onclick = scrollToCh3Actions;
-      if ($('offboard-action-divider')) $('offboard-action-divider').onclick = scrollToCh3Actions;
-
-      if (prevScrollTop > 0 && body) {
-        body.scrollTop = prevScrollTop;
-      }
+      if (body) body.scrollTop = resetScroll ? 0 : prevScrollTop;
     }
 
-    render();
+    render(true);
   }
 
   // ===== Chapter 4 Helpers: Live Saved Inventory & Lab Notebook Renderers =====
@@ -4600,17 +4472,17 @@
         : '📋 第五章筆記 — 阿文的最後一天（SELECT）';
       $('clues-body').innerHTML = `
         <div class="section-card">
-          <h3>🏢 ${isEn ? 'Dual-Floor Route Map' : '雙樓層交接路線圖'}</h3>
+          <h3>🏢 ${isEn ? 'Dual-Floor HR Clearance Map (Roles & Responsibilities)' : '雙樓層 HR 離職權責分工路線圖'}</h3>
           <ul style="margin:6px 0 0; padding-left:18px;">
             <li>${isEn
-              ? '<strong>2F Office</strong>: Duty PC (Handover checklist + A-Wen / Xiao-Qing access preview), Duty Desk (Handover).'
-              : '<strong>2F 辦公區</strong>：值班電腦（交接清單＋阿文／小晴存取預覽）、值班桌（交班）。'}</li>
+              ? '<strong>2F Office (Xiao-An: Offboarding & InfoSec Coordinator)</strong>: Duty PC (4-step permission wizard: grant Xiao-Qing → share Figure A → revoke A-Wen → HR clearance overview), Duty Desk (final sign-off).'
+              : '<strong>2F 辦公區（小安：離職／資安窗口）</strong>：值班電腦（4 步驟引導式權限系統：開通小晴 → 圖 A 共用 → 終止原權限 → 離職手續單總覽）、值班桌（最終結案）。'}</li>
             <li>${isEn
-              ? '<strong>2F Lab</strong>: A-Wen (Transfer raw log, remind confidentiality), Xiao-Qing (Test open and confirm reception), Lab PC (Inspect original vs target location).'
-              : '<strong>2F 實驗區</strong>：阿文（移交原始紀錄、提醒保密義務）、小晴（實測開啟紀錄並確認接收）、實驗紀錄電腦（對照原位置與接手位置）。'}</li>
+              ? '<strong>2F Lab</strong>: A-Wen (transfers his own raw log, then goes to 1F himself for exit formalities), Xiao-Qing (tests opening the file & signs off as successor), Lab PC (path cross-check).'
+              : '<strong>2F 實驗區</strong>：阿文（自行移交原始紀錄，完成後會自己下樓至 1F 辦手續）、小晴（實測開啟並簽認接收）、實驗紀錄電腦（對照原位置與接手位置）。'}</li>
             <li>${isEn
-              ? '<strong>1F Lobby</strong>: Team Lead A-Ming (Approve the two figures and Viewer account; or initiate admin transfer if revoked early), 1F Main Reception Desk (Collect and record A-Wen\'s physical access badge).'
-              : '<strong>1F 大門大廳</strong>：阿明組長（核定兩張圖及檢視者；或誤提早停權時啟動管理員協助移交）、1F 大門接待櫃台（收回並登記阿文的實體門禁卡）。'}</li>
+              ? '<strong>1F Lobby</strong>: Team Lead A-Ming (exit interview, confidentiality sign-off & Figure A approval; or admin single-file transfer if revoked early), 1F Main Reception (A-Wen returns his badge in person; Xiao-An witnesses & verifies).'
+              : '<strong>1F 大門大廳</strong>：阿明組長（離職面談、核簽論文用圖 A 與保密簽署；或提前停權時啟動管理員移交）、1F 接待櫃台（阿文本人親繳門禁卡，小安現場覆核註銷）。'}</li>
           </ul>
         </div>
 
@@ -4620,11 +4492,11 @@
             <li>${c.rawLogLocation === 'project' ? '✅' : '⬜'} <strong>${isEn ? 'Raw Log Transfer' : '原始紀錄移交'}</strong>：<code>${c.rawLogName}</code>（${c.rawLogLocation === 'project' ? (isEn ? 'Transferred to project folder' : '已移交至專案指定位置') : (isEn ? 'Still in A-Wen personal workspace' : '仍在阿文個人工作區')}）</li>
             <li>${c.qingHasProjectAccess ? '✅' : '⬜'} <strong>${isEn ? 'Xiao-Qing Project Access' : '小晴專案存取權限'}</strong>：${c.qingHasProjectAccess ? (isEn ? 'Activated' : '已開通') : (isEn ? 'Pending activation at 2F Duty PC' : '尚未於 2F 值班電腦開通')}</li>
             <li>${c.qingConfirmedOpen ? '✅' : '⬜'} <strong>${isEn ? 'Xiao-Qing Tested Opening' : '小晴親自確認開啟'}</strong>：${c.qingConfirmedOpen ? (isEn ? 'Confirmed' : '小晴已確認接收') : (isEn ? 'Visit 2F Lab to have Xiao-Qing test opening' : '請到 2F 實驗區找小晴實測確認')}</li>
-            <li>${c.clues.mingConfirmedScope ? '✅' : '⬜'} <strong>${isEn ? '1F Team Lead Approved Scope' : '1F 阿明組長核定範圍'}</strong>：${c.clues.mingConfirmedScope ? (isEn ? '2 figures only · approved Viewer · manuscript revisions' : '僅兩張會議圖・指定帳號檢視・論文修訂') : (isEn ? 'Consult 1F Team Lead A-Ming downstairs' : '請下樓找 1F 阿明組長確認')}</li>
+            <li>${c.clues.mingConfirmedScope ? '✅' : '⬜'} <strong>${isEn ? '1F Team Lead Approved Scope' : '1F 阿明組長核定範圍'}</strong>：${c.clues.mingConfirmedScope ? (isEn ? 'Figure A only · approved Viewer · manuscript revisions' : '僅會議用摘要圖 A・指定帳號檢視・論文修訂') : (isEn ? 'Consult 1F Team Lead A-Ming downstairs' : '請下樓找 1F 阿明組長確認')}</li>
             <li>${c.awenOrigAccess === 'revoked' ? '✅' : '⬜'} <strong>${isEn ? 'Terminate A-Wen Original Access' : '終止阿文原專案權限'}</strong>：${c.awenOrigAccess === 'revoked' ? (isEn ? 'Terminated' : '已終止') : (isEn ? '🚨 Still Open!' : '🚨 仍開放中！')}</li>
-            <li>${c.awenPaperGrant ? '✅' : '⬜'} <strong>${isEn ? 'Configure 2 Figures Grant' : '設定兩張圖受限制共用'}</strong>：${c.awenPaperGrant ? (isEn ? 'Both figures shared' : '兩張圖均已共用') : (isEn ? 'Not yet configured' : '尚未設定')}</li>
-            <li>${c.badgeReturned ? '✅' : '⬜'} <strong>${isEn ? '1F Badge Return' : '1F 實體門禁卡收回'}</strong>：${c.badgeReturned ? (isEn ? 'Collected & logged at 1F Desk' : '已於 1F 櫃台登記收回') : (isEn ? 'Visit 1F Main Reception Desk downstairs' : '請下樓至 1F 大門接待櫃台登記')}</li>
-            <li>${c.ndaRemindedToAwen ? '✅' : '⬜'} <strong>${isEn ? 'Confidentiality Reminder' : '離職保密義務提醒'}</strong>：${c.ndaRemindedToAwen ? (isEn ? 'Reminded and confirmed with A-Wen' : '已向阿文提醒確認') : (isEn ? 'Confirm reminder with A-Wen at 2F Lab' : '請找 2F 實驗區阿文確認提醒')}</li>
+            <li>${c.awenPaperGrant ? '✅' : '⬜'} <strong>${isEn ? 'Configure Figure A Grant' : '設定圖 A 受限制共用'}</strong>：${c.awenPaperGrant ? (isEn ? 'Figure A shared (Restricted · Viewer)' : '圖 A 已完成受限制共用') : (isEn ? 'Not yet configured' : '尚未設定')}</li>
+            <li>${c.badgeReturned ? '✅' : '⬜'} <strong>${isEn ? '1F Badge Return (In Person)' : '1F 實體門禁卡本人親繳覆核'}</strong>：${c.badgeReturned ? (isEn ? 'Witnessed & logged at 1F Desk' : '已於 1F 櫃台見證阿文親繳並覆核') : (isEn ? 'Visit 1F Main Reception Desk downstairs' : '請下樓至 1F 大門接待櫃台覆核')}</li>
+            <li>${c.ndaRemindedToAwen ? '✅' : '⬜'} <strong>${isEn ? 'Exit Confidentiality Sign-off' : '離職面談與保密簽署覆核'}</strong>：${c.ndaRemindedToAwen ? (isEn ? 'Verified with A-Ming / A-Wen' : '已覆核阿文離職保密確認簽署') : (isEn ? 'Verify with Lead A-Ming or A-Wen on 1F' : '請於 1F 找阿明組長或阿文覆核')}</li>
           </ul>
         </div>
       `;
@@ -4706,7 +4578,8 @@
         <ul style="margin:6px 0 0; padding-left:18px;">
           <li>${c.meetingVersion ? '✅' : '⬜'} <strong>${isEn ? 'Approved Meeting Version' : '會議用核准版本'}</strong>：${c.meetingVersion ? (isEn ? 'A-Wen prepared a 2-figure meeting edition (StarSky_Conference_Summary_Fig_v2).' : '阿文已整理只含兩張圖的會議版（StarSky_會議用摘要圖_v2）。') : (isEn ? 'Unconfirmed (ask colleague A-Wen at Lab).' : '尚未確認（可到實驗區問同事阿文）。')}</li>
           <li>${c.ndaScope ? '✅' : '⬜'} <strong>${isEn ? 'Vendor NDA Verification (NDA-CS-2026)' : '廠商 NDA 簽署查核（NDA-CS-2026）'}</strong>：${c.ndaScope ? (isEn ? 'Confirmed StarSea Tech signed valid NDA; covers 2 summary figures for Ms. Su\'s meeting only; excludes raw logs, process notes, and subcontractors.' : '已確認星海科技已簽署有效 NDA（效期內），僅涵蓋兩張摘要圖供蘇小姐開會用，不含原始數據、製程筆記與協力廠商。') : (isEn ? 'Ask Team Lead A-Ming to confirm the NDA sharing scope. The duty PC has the contract registry.' : '請找辦公區阿明組長確認 NDA 分享範圍。值班電腦可查詢合約清單。')}</li>
-          <li>${c.visitorLog ? '✅' : '⬜'} <strong>${isEn ? 'Visitor Logbook' : '訪客接待登記'}</strong>：${c.visitorLog ? (isEn ? 'Checked logbook: Approved photo at logo wall; entering lab requires full escort and no sensitive data in frame.' : '已核對登記簿：核准入口形象牆拍照；若進實驗區須全程陪同且不得拍入敏感資訊。') : (isEn ? 'Unconfirmed (inspect 1F Reception Desk).' : '尚未確認（可調查訪客入口接待處）。')}</li>
+          <li>${c.visitorLog ? '✅' : '⬜'} <strong>${isEn ? 'Visitor Logbook & Confidentiality Pledge' : '訪客接待登記與保密切結書'}</strong>：${c.visitorLog ? (isEn ? 'Checked logbook: Visitors must first fill out the online Confidentiality Pledge form on the Center website; approved photo at logo wall; entering lab requires full escort and no sensitive data in frame.' : '已核對登記簿：實務上須先提醒訪客上中心官網填寫線上保密切結書表單；核准入口形象牆拍照，若進實驗區須全程陪同且不得拍入敏感資訊。') : (isEn ? 'Unconfirmed (inspect 1F Reception Desk).' : '尚未確認（可調查訪客入口接待處）。')}</li>
+          <li>${c.visitorNdaForm ? '✅' : '⬜'} <strong>${isEn ? 'Center Website Confidentiality Pledge Form' : '中心官網線上保密切結書'}</strong>：${c.visitorNdaForm ? (isEn ? 'Reminded Mr. Chen to submit the online Confidentiality Pledge form on the Center website.' : '已提醒陳先生至中心官網完成線上保密切結書表單填報。') : (isEn ? 'Remind Mr. Chen to fill out the online Confidentiality Pledge form on the Center website.' : '實務上請提醒訪客先上中心官網填寫線上保密切結書表單。')}（<a href="https://docs.google.com/forms/d/e/1FAIpQLSeqQxsrliXPTP1qUvnLULPez4yoNFa7eg2I1rKasj5v0de0WA/viewform" target="_blank" rel="noopener noreferrer">${isEn ? 'Open Form Link' : '中心線上表單連結'}</a>）</li>
           <li>${c.visitorPurpose ? '✅' : '⬜'} <strong>${isEn ? 'Photo Purpose' : '訪客拍攝用途'}</strong>：${c.visitorPurpose ? (isEn ? 'Mr. Chen confirmed photos are for a public outreach visit report.' : '陳先生表示照片將放進對外公開的參訪紀錄報告。') : (isEn ? 'Ask visitor Mr. Chen.' : '尚未詢問訪客陳先生。')}</li>
         </ul>
       </div>
@@ -4893,28 +4766,18 @@
     }
   ];
 
-  function inkAutoPortrait(label) {
-    return `<div class="ink-auto-portrait" role="img" aria-label="${label}">
-      ${Array.from({ length: 8 }, (_, i) => `<img src="assets/inkstudio/frames/xiaoan_${i}.png" width="180" height="210" alt="" ${i ? 'hidden' : ''}>`).join('')}
-    </div>`;
-  }
-
-  const voxelPalettes = {
-    colleague: ['#292f42', '#edb38c', '#527ca3', '#364459', '#f3d383'],
-    lead: ['#645d59', '#dbab87', '#3e5669', '#2b3742', '#e5c66e'],
-    qing: ['#503448', '#f1ba9e', '#865b87', '#493750', '#b6f0dd'],
-    visitor: ['#413c35', '#dfb08a', '#9b744c', '#4b4a4d', '#e8bc64'],
-    su: ['#262638', '#efb497', '#376b67', '#253b4b', '#f3a6c7']
+  const CHARACTER_FRAME_ASSETS = {
+    an: 'xiaoan',
+    colleague: 'awen',
+    lead: 'aming',
+    qing: 'xiaoqing',
+    visitor: 'chen',
+    su: 'su'
   };
 
-  function voxelPortrait(profile, isEn) {
-    const [hair, skin, coat, trousers, badge] = voxelPalettes[profile.key];
-    const parts = ['hair', 'head', 'body', 'arm-left', 'arm-right', 'leg-left', 'leg-right'];
-    return `<div class="ink-voxel-stage" role="img" aria-label="${isEn ? profile.name_en : profile.name}"
-      style="--hair:${hair};--skin:${skin};--coat:${coat};--trousers:${trousers};--badge:${badge}">
-      <div class="ink-voxel-model">${parts.map(part => `<div class="ink-voxel-part ${part}">
-        ${['front','back','left','right','top','bottom'].map(face => `<span class="${face}"></span>`).join('')}
-      </div>`).join('')}</div>
+  function inkAutoPortrait(asset, label) {
+    return `<div class="ink-auto-portrait" role="img" aria-label="${label}">
+      ${Array.from({ length: 8 }, (_, i) => `<img src="assets/inkstudio/frames/${asset}_${i}.png" width="180" height="210" alt="" ${i ? 'hidden' : ''}>`).join('')}
     </div>`;
   }
 
@@ -4945,14 +4808,15 @@
             const desc = isEn ? c.desc_en : c.desc;
             const badge = isEn ? c.badge_en : c.badge;
             const keyPoint = isEn ? c.keyPoint_en : c.keyPoint;
+            const asset = CHARACTER_FRAME_ASSETS[c.key] || 'xiaoan';
             return `
               <div class="character-card">
-                ${c.key === "an" ? inkAutoPortrait(isEn ? c.name_en : c.name) : voxelPortrait(c, isEn)}
+                ${inkAutoPortrait(asset, isEn ? c.name_en : c.name)}
                 <div class="character-info">
                   <div class="character-header-line">
                     <div class="character-name-group">
-                      <span class="character-name">${c.name}</span>
-                      <span class="character-name-en">${c.name_en}</span>
+                      <span class="character-name">${isEn ? c.name_en : c.name}</span>
+                      ${isEn ? '' : `<span class="character-name-en">${c.name_en}</span>`}
                     </div>
                     <span class="character-role-badge ${c.badgeClass || ''}">${badge}</span>
                   </div>
@@ -4968,13 +4832,17 @@
         </div>
       `;
 
-      const frames = bodyEl.querySelector('.ink-auto-portrait');
+      const portraitNodes = Array.from(bodyEl.querySelectorAll('.ink-auto-portrait'));
       let frame = 0;
       function rotate() {
-        if (!frames.isConnected || activeModal !== 'characters' ||
+        if (!portraitNodes.length || !portraitNodes[0].isConnected || activeModal !== 'characters' ||
             window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        frame = (frame + 1) % frames.children.length;
-        Array.from(frames.children).forEach((img, index) => { img.hidden = index !== frame; });
+        frame = (frame + 1) % 8;
+        portraitNodes.forEach((node) => {
+          Array.from(node.children).forEach((img, index) => {
+            img.hidden = index !== frame;
+          });
+        });
         setTimeout(rotate, 320);
       }
       setTimeout(rotate, 320);
@@ -5200,7 +5068,7 @@
 
         <div class="section-card">
           <h3>
-            <span>${isEn ? '2. Original Access Termination & restricted sharing' : '2. 原專案權限終止與兩張圖受限制共用'}</span>
+            <span>${isEn ? '2. Original Access Termination & Figure A Restricted Sharing' : '2. 原專案權限終止與會議用摘要圖 A 受限制共用'}</span>
             <span class="status-badge ${sections.access.badge.cls}">${sections.access.badge.text}</span>
           </h3>
           <p style="margin:4px 0;">${sections.access.detail}</p>
@@ -5414,12 +5282,12 @@
             <tr>
               <td>${isEn ? 'Verify NDA & Reply to Partner Email' : '查核 NDA 並回覆來信'}</td>
               <td>${isEn ? 'Document Classification & Access Control / Publication & External Collaboration' : '文件分級標示與存取管理／文件發表與外部合作管理'}</td>
-              <td>${isEn ? 'First verify vendor has signed valid NDA, active term, and authorized personnel; verify recipient, version, link permissions and expiry; provide only necessary data and log records.' : '先確認廠商是否已簽署有效 NDA、效期與適用對象；再確認收件者、版本、連結權限與期限，僅提供必要資料並留存紀錄。'}</td>
+              <td>${isEn ? 'First verify vendor has signed valid NDA, active term, and authorized personnel; verify recipient, version, and restricted link access; provide only necessary data and log records.' : '先確認廠商是否已簽署有效 NDA、效期與適用對象；再確認收件者、版本與指定收件人唯讀權限，僅提供必要資料並留存紀錄。'}</td>
             </tr>
             <tr>
               <td>${isEn ? 'Visitor Reception & Photography' : '接待與拍照'}</td>
               <td>${isEn ? 'Physical & Environmental Security' : '實體環境與出入控管'}</td>
-              <td>${isEn ? 'Verify logbook and intended purpose, escort per approved scope; check whiteboard, screens, and sample rack tags before taking photos.' : '確認登記與用途、依核准範圍陪同；拍照前檢查白板、螢幕與樣品標籤。'}</td>
+              <td>${isEn ? 'Remind visitors to submit the Center website <a href="https://docs.google.com/forms/d/e/1FAIpQLSeqQxsrliXPTP1qUvnLULPez4yoNFa7eg2I1rKasj5v0de0WA/viewform" target="_blank" rel="noopener noreferrer">Confidentiality Pledge form</a> first, verify logbook and intended purpose, escort per approved scope, and check whiteboard, screens, and sample tags before taking photos.' : '實務上提醒訪客先至中心官網填寫<a href="https://docs.google.com/forms/d/e/1FAIpQLSeqQxsrliXPTP1qUvnLULPez4yoNFa7eg2I1rKasj5v0de0WA/viewform" target="_blank" rel="noopener noreferrer">線上保密切結書表單</a>，確認登記與用途、依核准範圍陪同；拍照前檢查白板、螢幕與樣品標籤。'}</td>
             </tr>
             <tr>
               <td>${isEn ? 'Restrict Link & Report Incident' : '限制連結並通報'}</td>
