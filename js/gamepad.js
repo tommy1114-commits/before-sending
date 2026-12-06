@@ -35,6 +35,70 @@
   let navNextRepeatAt = 0;
   let focusedEl = null;
   let lastModalSignature = '';
+  let calibration = null;
+  let customBindings = null;
+  const bindingSteps = ['up', 'down', 'left', 'right', 'A', 'B'];
+  const bindingLabels = { up: ['上', 'Up'], down: ['下', 'Down'], left: ['左', 'Left'], right: ['右', 'Right'], A: ['確認', 'Confirm'], B: ['返回', 'Back'] };
+
+  function bindingActive(gp, binding) {
+    return binding.kind === 'button' ? isButtonDown(gp, binding.index)
+      : ((gp.axes[binding.index] || 0) - binding.rest) * binding.sign > 0.5;
+  }
+
+  function buttonFor(gp, name) {
+    const binding = customBindings?.[name];
+    if (binding) return bindingActive(gp, binding);
+    const index = BTN[name];
+    if (customBindings && Object.values(customBindings).some(b => b.kind === 'button' && b.index === index)) return false;
+    return isButtonDown(gp, index);
+  }
+
+  function showCalibrationStep() {
+    const step = bindingSteps[calibration.step];
+    const label = bindingLabels[step][isEn() ? 1 : 0];
+    $('gamepad-calibration-step').textContent = (calibration.step + 1) + ' / 6 · ' +
+      (isEn() ? 'Press or tilt for ' + label : '請按下或推動搖桿：' + label);
+  }
+
+  function openCalibration() {
+    const gp = getActiveGamepad();
+    if (!gp) return;
+    releaseOverworldDir();
+    clearVisualDeckState();
+    calibration = { step: 0, bindings: {}, rest: Array.from(gp.axes || []), waitFor: null };
+    $('gamepad-calibration').showModal();
+    showCalibrationStep();
+  }
+
+  function pollCalibration(gp) {
+    if (calibration.waitFor) {
+      if (bindingActive(gp, calibration.waitFor)) return;
+      calibration.waitFor = null;
+      if (calibration.step === bindingSteps.length) {
+        customBindings = calibration.bindings;
+        $('gamepad-calibration').close();
+        return;
+      }
+      showCalibrationStep();
+      return;
+    }
+    const step = bindingSteps[calibration.step];
+    const button = Array.from(gp.buttons).findIndex((_, index) => isButtonDown(gp, index));
+    const axis = Array.from(gp.axes || []).findIndex((value, index) => Math.abs(value - (calibration.rest[index] || 0)) > 0.65);
+    let binding = null;
+    if (button >= 0) binding = { kind: 'button', index: button };
+    else if (calibration.step < 4 && axis >= 0) {
+      const rest = calibration.rest[axis] || 0;
+      binding = { kind: 'axis', index: axis, rest, sign: Math.sign(gp.axes[axis] - rest) };
+    }
+    if (!binding) return;
+    if (Object.values(calibration.bindings).some(previous => previous.kind === binding.kind &&
+        previous.index === binding.index && previous.sign === binding.sign)) return;
+    calibration.bindings[step] = binding;
+    calibration.step++;
+    calibration.waitFor = binding;
+    $('gamepad-calibration-step').textContent = isEn() ? 'Release the control.' : '請鬆開按鍵或讓搖桿回正。';
+  }
 
   function isEn() {
     return !!(window.BS && window.BS.I18n && window.BS.I18n.getLang() === 'en');
@@ -89,11 +153,13 @@
 
   function updateBadgeUI() {
     document.documentElement.classList.toggle('gamepad-connected', connectedIndex !== null);
+    $('gamepad-calibration-title').textContent = isEn() ? 'Gamepad setup' : '手把按鍵校正';
+    $('gamepad-calibration-cancel').textContent = isEn() ? 'Cancel' : '取消';
     const badge = $('gamepad-badge');
     if (!badge) return;
     if (connectedIndex !== null) {
       badge.classList.remove('hidden');
-      badge.textContent = isEn() ? '🎮 Gamepad connected' : '🎮 藍牙手把已連線';
+      badge.textContent = isEn() ? '🎮 Gamepad setup' : '🎮 手把設定';
     } else {
       badge.classList.add('hidden');
     }
@@ -125,6 +191,8 @@
 
   function markDisconnected() {
     const wasConnected = connectedIndex !== null;
+    if (calibration) $('gamepad-calibration').close();
+    customBindings = null;
     releaseOverworldDir();
     clearVisualDeckState();
     clearGpFocus();
@@ -420,6 +488,7 @@
 
   // ===== Direction Reading (D-Pad + Left Stick + Generic Axis Fallback) =====
   function readPrimaryDir(gp) {
+    if (customBindings) return bindingSteps.slice(0, 4).find(dir => bindingActive(gp, customBindings[dir])) || null;
     if (isButtonDown(gp, BTN.DPAD_UP)) return 'up';
     if (isButtonDown(gp, BTN.DPAD_DOWN)) return 'down';
     if (isButtonDown(gp, BTN.DPAD_LEFT)) return 'left';
@@ -610,6 +679,11 @@
       markConnected(gp, true);
     }
 
+    if (calibration) {
+      pollCalibration(gp);
+      return;
+    }
+
     const modal = window.BS.UI.getActiveModal();
     const inOverlayOrMenu =
       isLangScreenVisible() ||
@@ -678,14 +752,14 @@
     }
 
     // 3. Discrete face & system buttons (edge-triggered)
-    const curA = isButtonDown(gp, BTN.A);
-    const curB = isButtonDown(gp, BTN.B);
-    const curX = isButtonDown(gp, BTN.X);
-    const curY = isButtonDown(gp, BTN.Y);
-    const curLB = isButtonDown(gp, BTN.LB);
-    const curRB = isButtonDown(gp, BTN.RB);
-    const curSelect = isButtonDown(gp, BTN.SELECT);
-    const curStart = isButtonDown(gp, BTN.START);
+    const curA = buttonFor(gp, 'A');
+    const curB = buttonFor(gp, 'B');
+    const curX = buttonFor(gp, 'X');
+    const curY = buttonFor(gp, 'Y');
+    const curLB = buttonFor(gp, 'LB');
+    const curRB = buttonFor(gp, 'RB');
+    const curSelect = buttonFor(gp, 'SELECT');
+    const curStart = buttonFor(gp, 'START');
 
     // Sync virtual GBA buttons visual pressed state on transitions
     if (curA !== !!prevButtons.A) setDeckButtonPressed('touch-a', curA, true);
@@ -717,6 +791,12 @@
 
   function init(appHooks) {
     hooks = appHooks;
+    $('gamepad-badge').addEventListener('click', openCalibration);
+    $('gamepad-calibration').addEventListener('close', () => {
+      calibration = null;
+      prevButtons = {};
+      clearVisualDeckState();
+    });
 
     window.addEventListener('gamepadconnected', (e) => {
       if (connectedIndex === null && e.gamepad?.connected) {

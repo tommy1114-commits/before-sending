@@ -349,7 +349,7 @@
             <span><kbd>Tab</kbd> SELECT</span>
             <span><kbd>Esc</kbd>/<kbd>P</kbd> START</span>
           </div>
-          <div class="gamepad-badge hidden" id="gamepad-badge" role="status" aria-live="polite">🎮 藍牙手把已連線</div>
+          <button type="button" class="gamepad-badge hidden" id="gamepad-badge">🎮 手把設定</button>
         </div>
 
         <!-- Right B / A Buttons -->
@@ -362,6 +362,11 @@
   </div>
 
   <!-- Mobile Landscape Lock Overlay -->
+  <dialog id="gamepad-calibration" aria-labelledby="gamepad-calibration-title">
+    <h2 id="gamepad-calibration-title">手把按鍵校正</h2>
+    <p id="gamepad-calibration-step" role="status"></p>
+    <form method="dialog"><button id="gamepad-calibration-cancel" class="pixel-btn" type="submit">取消</button></form>
+  </dialog>
   <div class="landscape-lock-overlay" id="landscape-lock-overlay" aria-hidden="true">
     <div class="landscape-lock-content">
       <div class="landscape-lock-icon">📱 ↺</div>
@@ -378,7 +383,7 @@
   <script defer src="js/ui.js?v=4.4-release"></script>
   <script defer src="js/story.js?v=4.4-release"></script>
   <script defer src="js/analytics.js?v=3.3"></script>
-  <script defer src="js/gamepad.js?v=3.8-tablet-gamepad"></script>
+  <script defer src="js/gamepad.js?v=3.8-pad-calibration"></script>
   <script defer src="js/main.js?v=3.8-tablet-gamepad"></script>
 
   <!-- Cloudflare Web Analytics -->
