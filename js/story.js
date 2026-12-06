@@ -15,6 +15,10 @@
         return true;
       }
       if (targetId === 'lobby_sign') {
+        if (state.chapter === 5 && state.ch5) {
+          handleCh5LobbyBoard(state);
+          return true;
+        }
         window.BS.UI.startDialogue([
           {
             speaker: '1F 大廳形象牆',
@@ -22,6 +26,22 @@
             portrait: 'reception',
             text: '中研院RCCI實驗室一樓大廳形象牆。這裡是訪客核准拍照區，構圖專業且完全不會拍到管制實驗區內部資訊。',
             text_en: 'Academia Sinica RCCI Lab 1F Logo Wall. This is the designated visitor photo spot—framed safely so no restricted lab information is visible.'
+          }
+        ]);
+        return true;
+      }
+      if (targetId === 'filing_cabinet') {
+        if (state.chapter === 5 && state.ch5) {
+          handleCh5FilingCabinet(state);
+          return true;
+        }
+        window.BS.UI.startDialogue([
+          {
+            speaker: '2F 防火公文櫃與 NDA 歸檔櫃',
+            speaker_en: '2F Fireproof Filing Cabinet & NDA Archive',
+            portrait: 'desk',
+            text: '上鎖管制的 2F 防火公文櫃，用來存放蓋有「機密」印章的紙本實驗紀錄與保密協議正本，借閱皆須在清冊登記。',
+            text_en: 'Locked 2F fireproof filing cabinet for Confidential-stamped paper lab logs and original NDA records. All access requires registry sign-out.'
           }
         ]);
         return true;
@@ -2443,8 +2463,8 @@
               speaker: '2F 實驗白板',
               speaker_en: '2F Lab Whiteboard',
               portrait: 'desk',
-              text: '白板上寫著星空計畫厚度量測的四輪規劃：\n• M-01：依公開教學做基準量測\n• M-02：只改退火時間\n• M-03：只改爐溫\n• M-04：退火時間與爐溫一起搭配測試',
-              text_en: 'The whiteboard outlines the four StarSky thickness measurement runs:\n• M-01: Public tutorial baseline\n• M-02: Annealing time only\n• M-03: Furnace temperature only\n• M-04: Annealing time & furnace temperature combined'
+              text: '白板上標出星空計畫兩組實驗編號的對應關係：\n• Z-01～Z-03（今日主線｜退火爐）：ZnO:Mg 表面粗糙度測試（Z-01 公開文獻基準、Z-02 少量摻鎂、Z-03 調整退火條件），做完後到 2F 值班電腦分類建檔。\n• M-01～M-04（選做練習｜實驗筆記本）：早期薄膜厚度量測筆記，可用來練習如何用編號將紙本筆記連回原始檔，並保留試錯紀錄。',
+              text_en: 'The whiteboard explains both StarSky experiment ID series:\n• Z-01–Z-03 (Today’s Main Task | Annealing Furnace): ZnO:Mg roughness runs (Z-01 public baseline, Z-02 Mg-doped, Z-03 modified anneal), then catalog 3 records at the 2F Duty PC.\n• M-01–M-04 (Optional Practice | Lab Notebook): Earlier film-thickness runs for practicing raw-file linking and trial-history retention.'
             }
           ]);
           break;
@@ -2485,13 +2505,18 @@
         onComplete: () => {
           ctx.advanceTime(5);
           ctx.refreshHUD();
+          const readyForPC = state.ch4.experimentsCompleted >= 3;
           window.BS.UI.startDialogue([
             {
               speaker: '同事 阿文（2F 實驗區）',
               speaker_en: 'Colleague: A-Wen (2F Lab)',
               portrait: 'colleague',
-              text: '太好了！四輪實驗筆記跟原始讀數檔都對起來了，第 03 輪改善不明顯的結果也有保留下來。\n趁記憶還清楚，我們去左邊 2F 辦公區的值班電腦，把星空計畫這三份資料整理分類並建進清單吧！',
-              text_en: 'Great! All four lab runs and raw exports are linked, and M-03 (minimal improvement) is preserved too.\nWhile it\'s fresh, let\'s head to the Duty PC in the 2F Office to organize and catalog the four StarSky records!'
+              text: readyForPC
+                ? '太好了！M-01～M-04 筆記與原始檔都對起來了，第 03 輪改善不明顯的紀錄也有保留下來。\n今天退火爐的 Z-01～Z-03 也都做完了，快去左邊 2F 值班電腦把這三份資料整理建檔吧！'
+                : '太好了！M-01～M-04 筆記與原始檔都對起來了，第 03 輪試錯紀錄也有保留下來。\n接下來去實驗區上方用退火爐做完今天的 Z-01～Z-03 測試，再去 2F 值班電腦把三份資料整理建檔吧！',
+              text_en: readyForPC
+                ? 'Great! All M-01–M-04 notebook entries and raw exports are linked, and M-03 is preserved.\nSince today\'s Z-01–Z-03 annealing runs are also done, let\'s head to the 2F Duty PC to organize the three StarSky records!'
+                : 'Great! The M-01–M-04 traceability practice is complete and M-03 is preserved.\nNext, finish today\'s Z-01–Z-03 runs at the annealing furnace above, then organize the three records at the 2F Duty PC!'
             }
           ], () => {
             ctx.refreshHUD();
@@ -2506,15 +2531,15 @@
       if (!c.talkedToAwen) {
         window.BS.UI.startDialogue([
           {
-            speaker: isMonitor ? '儀器電腦（原始讀數檔）' : '實驗筆記本（M-01～M-04）',
-            speaker_en: isMonitor ? 'Instrument PC (Raw Files)' : 'Lab Notebook (M-01–M-04)',
+            speaker: isMonitor ? '儀器電腦（原始讀數檔）' : '選做｜實驗筆記本（M-01～M-04）',
+            speaker_en: isMonitor ? 'Instrument PC (Raw Files)' : 'Optional | Lab Notebook (M-01–M-04)',
             portrait: isMonitor ? 'monitor' : 'desk',
             text: isMonitor
-              ? '螢幕上開著幾個檔名很像的量測 CSV 檔案與整理表格。先找旁邊的阿文問問他想查哪一輪吧！'
-              : '實驗台上攤開著星空計畫的紙本實驗筆記，已經寫到第 03 輪。先跟旁邊剛忙完的阿文聊一下吧！',
+              ? '螢幕上開著幾個檔名很像的量測 CSV 檔案與整理表格。先找旁邊的阿文問問他今天要做哪組測試吧！'
+              : '實驗台上攤開著星空計畫早期的厚度量測筆記（M-01～M-04，寫到第 03 輪），可作為今天 Z-01～Z-03 退火實驗的編號追溯參考。先跟旁邊剛忙完的阿文聊一下吧！',
             text_en: isMonitor
-              ? 'Several similarly named CSV files and a summary spreadsheet are open on screen. Talk to A-Wen right beside you to see which run he needs!'
-              : 'The StarSky lab notebook lies open on the bench with Runs 01–03 logged. Talk to A-Wen nearby first!'
+              ? 'Several similarly named CSV files and a summary spreadsheet are open on screen. Talk to A-Wen right beside you first!'
+              : 'An earlier StarSky thickness lab notebook (M-01–M-04, up to Run 03) lies open as an optional traceability reference for today\'s Z-01–Z-03 annealing series. Talk to A-Wen nearby first!'
           }
         ]);
         return;
@@ -2523,19 +2548,19 @@
       if (!c.labRecordsCompleted) {
         window.BS.UI.startDialogue([
           {
-            speaker: isMonitor ? '儀器電腦（原始讀數檔）' : '實驗筆記本（M-01～M-04）',
-            speaker_en: isMonitor ? 'Instrument PC (Raw Files)' : 'Lab Notebook (M-01–M-04)',
+            speaker: isMonitor ? '儀器電腦（原始讀數檔）' : '選做｜實驗筆記本（M-01～M-04）',
+            speaker_en: isMonitor ? 'Instrument PC (Raw Files)' : 'Optional | Lab Notebook (M-01–M-04)',
             portrait: isMonitor ? 'monitor' : 'desk',
             text: !c.m02Linked
-              ? '這裡可以對照第 02 輪實驗筆記與三個候選檔案。要現在核對並連結 M-02 的原始讀數嗎？'
-              : '第 02 輪的原始檔已連結。要打開實驗筆記補完第 04 輪（M-04）的設定、觀察結果與原始檔嗎？',
+              ? '這是早期薄膜厚度量測的選做練習（M-01～M-04），可練習用實驗編號對照原始檔並保留試錯紀錄（不影響今天 Z-01～Z-03 主線進度）。要現在核對並連結 M-02 的原始讀數嗎？'
+              : 'M-02 原始檔已連結。要打開筆記繼續完成 M-04 設定與 M-03 留存確認嗎？',
             text_en: !c.m02Linked
-              ? 'You can cross-check the Run 02 notebook and the three candidate files here. Open them now to link M-02?'
-              : 'M-02 raw file is linked. Open the lab notebook now to complete Run 04 (M-04)?',
+              ? 'This optional exercise uses the earlier M-01–M-04 thickness notebook to practice raw-file linking and trial retention (separate from today\'s main Z-01–Z-03 furnace runs). Open it now to link M-02?'
+              : 'M-02 raw file is linked. Open the lab notebook now to finish reviewing M-04 and M-03?',
             choices: [
               {
-                label: '📓 打開實驗筆記與候選檔案',
-                label_en: '📓 Open Lab Notebook & Candidate Files',
+                label: '📓 打開選做實驗筆記（M-01～M-04）',
+                label_en: '📓 Open Optional Lab Notebook (M-01–M-04)',
                 onSelect: () => openCh4LabRecordsWorkflow(state)
               },
               {
@@ -2551,8 +2576,8 @@
 
       window.BS.UI.startDialogue([
         {
-          speaker: isMonitor ? '儀器電腦（原始讀數檔）' : '實驗筆記本（M-01～M-04）',
-          speaker_en: isMonitor ? 'Instrument PC (Raw Files)' : 'Lab Notebook (M-01–M-04)',
+          speaker: isMonitor ? '儀器電腦（原始讀數檔）' : '選做｜實驗筆記本（M-01～M-04）',
+          speaker_en: isMonitor ? 'Instrument PC (Raw Files)' : 'Optional | Lab Notebook (M-01–M-04)',
           portrait: isMonitor ? 'monitor' : 'desk',
           text: 'M-02 已連結至「量測.csv」，M-04（爐溫 400 °C、退火 40 分鐘、M-04_原始讀數.csv）也已補齊存檔，第 03 輪紀錄一併保留。',
           text_en: 'M-02 is linked to measurement.csv, M-04 (400 °C, 40 min anneal, M-04_raw_readings.csv) is logged and saved, and M-03 is preserved.'
@@ -2648,8 +2673,8 @@
             speaker: '同事 小晴（1F 大廳）',
             speaker_en: 'Colleague: Xiao-Qing (1F Lobby)',
             portrait: 'qing',
-            text: '嗨小安！我在一樓處理行政文件。聽說阿文剛在 2F 量測實驗區做完第四輪量測，你先上去幫他核對實驗筆記和整理資料吧！',
-            text_en: 'Hi Xiao-An! I\'m handling some admin paperwork on 1F. Heard A-Wen just finished Run 04 in the 2F Lab—go help him check the lab notebook and organize the records first!'
+            text: '嗨小安！我在一樓處理行政文件。阿文正在 2F 實驗區用退火爐做 ZnO:Mg 薄膜測試（Z-01～Z-03），你先上去幫他完成實驗並到 2F 值班電腦整理分類資料吧！',
+            text_en: 'Hi Xiao-An! I\'m handling admin paperwork on 1F. A-Wen is running the ZnO:Mg annealing series (Z-01–Z-03) in the 2F Lab—go help him run the tests and organize the records at the 2F Duty PC!'
           }
         ]);
         return;
@@ -2661,7 +2686,7 @@
           speaker_en: 'Colleague: Xiao-Qing (1F Lobby)',
           portrait: 'qing',
           text: '哇，星空計畫的三份資料都整理分類完成了嗎？謝謝你們平時就留好編號、來源與保護界線，之後接手或盤點一定超順暢！可以上 2F 值班桌完成第四章交班囉！',
-          text_en: 'Oh, you finished organizing all four StarSky records? Thank you for keeping experiment IDs, sources, and protection boundaries so clear—future handovers and audits will be a breeze! Head to the 2F Duty Desk to finish Chapter 4!'
+          text_en: 'Oh, you finished organizing all three StarSky records? Thank you for keeping experiment IDs, sources, and protection boundaries so clear—future handovers and audits will be a breeze! Head to the 2F Duty Desk to finish Chapter 4!'
         }
       ]);
     }
@@ -2670,12 +2695,12 @@
       const c = state.ch4;
       let msg = '';
       let msgEn = '';
-      if (!c.labRecordsCompleted) {
-        msg = '實驗做完收尾時，記得用實驗編號與匯出時間把原始檔連回筆記；改善不明顯的條件也要保留紀錄，既是避免後人重踩，也是營業秘密獨立研發的憑證。';
-        msgEn = 'When wrapping up experiments, link raw exports back via experiment IDs and timestamps; retain runs with minimal improvement too to avoid repeating dead ends and to document independent R&D.';
+      if (c.experimentsCompleted < 3) {
+        msg = '今天退火爐的三組測試（Z-01～Z-03）做完後，記得用實驗編號將原始檔連回筆記；旁邊的 M-01～M-04 厚度量測筆記也可以選做練習，改善不明顯的試錯紀錄同樣要保留，當作獨立研發憑證。';
+        msgEn = 'After running today\'s three furnace tests (Z-01–Z-03), link raw files via experiment IDs. You can also try the optional M-01–M-04 thickness notebook nearby—retaining low-gain trials helps document independent R&D.';
       } else if (!c.organizeCompleted) {
-        msg = '整理清單時，同一個研究計畫可以分區存放一般紀錄、受控資料夾與申請文件區。完整機密數值留在受控資料夾，專利送件清單也要核對實際附件，未納入申請的調校紀錄要另行登記。';
-        msgEn = 'When organizing an inventory, one project can separate general logs, controlled folders, and patent filing areas. Keep full numeric secrets in controlled folders, verify exact patent attachments, and register unfiled calibration notes separately.';
+        msg = '整理清單時，同一個研究計畫要分區存放一般紀錄（Z-01 公開基準）、受控資料夾（Z-02／Z-03 優化條件）與專利申報文件區；完整機密數值留在受控資料夾，並核對實際送件與未送件界線。';
+        msgEn = 'When organizing the inventory, separate general logs (Z-01 public baseline), controlled folders (Z-02/Z-03 optimization), and internal patent request files—keeping full numeric secrets controlled and marking filing boundaries clearly.';
       } else {
         msg = '這次星空計畫的紀錄整理與分類做得非常紮實，編號可追溯、公開與保密界線也清清楚楚。可以到值班桌完成第四章交班囉！';
         msgEn = 'The StarSky recordkeeping and classification are rock solid—every run is traceable and protection boundaries are crystal clear. You can finish Chapter 4 handover at the Duty Desk!';
@@ -2781,22 +2806,22 @@
           speaker: '值班備忘錄（2F 辦公區）',
           speaker_en: 'Duty Memo (2F Office)',
           portrait: 'desk',
-          text: '下午 4:00，同事阿文拿著剛整理好的三份研究文件急匆匆走進 2F 辦公區，等一下小晴要接手盤點並準備會議資料。',
-          text_en: '4:00 PM. Colleague A-Wen rushes into 2F office holding 3 research documents. Xiao-Qing will take over soon to prepare meeting materials.'
+          text: '下午 4:00，例行文件定稿與歸檔時間。同事阿文剛整理好本週產出的三份研究與活動文件，準備依規定標示並各歸其位；待會小晴也會來領用相關資料。',
+          text_en: '4:00 PM — Routine document finalization & filing check. Colleague A-Wen has compiled 3 newly finalized files ready for labeling and proper storage; Xiao-Qing will drop by shortly to pick up what she needs.'
         },
         {
           speaker: '阿文（同事）',
           speaker_en: 'A-Wen (Colleague)',
           portrait: 'colleague',
-          text: '小安！這三份資料等一下要交接給小晴，但各份的內容和用途都不太一樣。我們得先逐份看清楚，決定要不要加上機密標示，並標在顯眼的位置（簡報封面與頁腳、紙本首頁蓋印），小晴接手才清楚怎麼處理！',
-          text_en: 'Xiao-An! These 3 files will be handed over to Xiao-Qing, but their contents and purposes differ. We must review each to decide whether to add a Confidentiality Label in prominent spots (slides cover/footer, paper cover stamp) so she knows how to handle them!'
+          text: '小安！這三份文件剛定稿，各份內容和用途都不太一樣。平常產出或定稿的當下就該先做好機密分級與顯著標示，並各自妥善歸位，這樣日後不論誰來取用（像等一下小晴要來拿資料）都才不會誤判或外流！',
+          text_en: 'Xiao-An! These 3 files were just finalized, and each serves a different purpose. Newly finished documents must be classified, labeled conspicuously right away, and stored properly—so anyone using them later (like Xiao-Qing shortly) never mis-handles or leaks them!'
         },
         {
           speaker: '小安（值班研究助理）',
           speaker_en: 'Xiao-An (Duty Research Assistant)',
           portrait: 'player',
-          text: '沒問題！我們逐份查看內容和用途，確認哪些含有未公開的自研技術，加上正確標示並預覽版面效果後，再交給小晴！',
-          text_en: 'No problem! Let us check contents and purposes, identify undisclosed know-how, apply proper Confidentiality Labels, preview layouts, and hand them to Xiao-Qing!'
+          text: '沒問題！我們先打開 2F 值班電腦逐份判定標示並預覽位置，標好之後再親手把它們分別存進加密資料夾、鎖入防火公文櫃與張貼到 1F 大廳公布欄，最後跟小晴核對一次！',
+          text_en: 'Got it! First we will review contents & purposes on 2F Duty PC to label each conspicuously, then place each in its proper spot—encrypted folder, locked filing cabinet, and 1F Lobby bulletin—and check in with Xiao-Qing!'
         }
       ], () => {
         ctx.refreshHUD();
@@ -2825,13 +2850,14 @@
 
     function handleCh5Colleague(state) {
       const c = state.ch5;
+      const cu = c.custody || {};
       if (!c.markingCompleted) {
         window.BS.UI.startDialogue([
           {
             speaker: '阿文（同事）',
             portrait: 'colleague',
-            text: '這三份文件分別是：成果發表會活動海報、量測調校方法內部簡報，以及關鍵樣品量測原始紙本手稿。我們打開工作台，逐份確認內容、用途與機密標示吧！',
-            text_en: 'These three documents are: Symposium Event Poster, Measurement & Calibration Method Internal Presentation, and Key Sample Measurement Original Paper Manuscript. Let us open the workbench and review contents, intended purposes, and Confidentiality Labels for each!',
+            text: '這三份剛定稿的文件分別是：成果發表會活動海報、量測調校方法內部簡報，以及關鍵樣品量測原始紙本手稿。定稿當下就得先做好機密標示，我們打開工作台逐份確認吧！',
+            text_en: 'These three newly finalized files are: Event Poster, Tuning Methods Deck, and Raw Sample Paper Log. Every file needs proper labeling upon finalization—let us open the workbench!',
             choices: [
               {
                 label: '🏷️ 打開文件標示與版面預覽工作台',
@@ -2843,7 +2869,7 @@
                     },
                     onCompleted: () => {
                       ctx.refreshHUD();
-                      window.BS.UI.showToast('🎉 三份文件標示已完成！請找辦公區的小晴接手文件。', false, 5000);
+                      window.BS.UI.showToast('🎉 三份文件標示已完成！請依標示完成空間歸位保管（電腦加密／公文櫃上鎖／1F 張貼）。', false, 5200);
                     }
                   });
                 }
@@ -2859,42 +2885,271 @@
         return;
       }
 
+      if (!window.BS.State.isCh5CustodyComplete(state)) {
+        const pendingCustody = [];
+        if (!cu.slidesStored) pendingCustody.push('於 2F 值班電腦將機密簡報存入加密受控資料夾');
+        if (!cu.paperLocked) pendingCustody.push('到 2F 組長室旁的防火公文櫃將紙本手稿上鎖登錄');
+        if (!cu.posterPosted) pendingCustody.push('下樓至 1F 大廳形象區公布欄張貼公開活動海報');
+        const pendingCustodyEn = [];
+        if (!cu.slidesStored) pendingCustodyEn.push('Store Confidential Slides in encrypted folder on 2F Duty PC');
+        if (!cu.paperLocked) pendingCustodyEn.push('Lock stamped Paper Log in 2F Fireproof Cabinet');
+        if (!cu.posterPosted) pendingCustodyEn.push('Post Event Poster on 1F Lobby Bulletin Board');
+
+        window.BS.UI.startDialogue([
+          {
+            speaker: '阿文（同事）',
+            portrait: 'colleague',
+            text: `三份文件的標示都標妥了！接下來要把「標示」真正落實成「保管行動」，免得標了卻還散放在桌面或開放資料夾：\n• ${pendingCustody.join('\n• ')}`,
+            text_en: `All three labels are set! Now turn those labels into real storage actions so nothing is left unsecured:\n• ${pendingCustodyEn.join('\n• ')}`
+          }
+        ]);
+        return;
+      }
+
       window.BS.UI.startDialogue([
         {
           speaker: '阿文（同事）',
           portrait: 'colleague',
-          text: '三份文件的機密標示都標妥了！海報維持公開版面、簡報在封面和頁腳標密、紙本首頁蓋印，一目了然！趕快拿去交給辦公區的小晴接手吧！',
-          text_en: 'Confidentiality Labels for all three documents are complete! The poster remains public, the slides are marked confidential on cover and footer, and the paper manuscript is stamped on the cover—crystal clear! Take them to Xiao-Qing in the office now!'
+          text: '標示完成又各歸其位——海報貼去 1F 大廳、簡報鎖進加密資料夾、紙本手稿也鎖進 2F 公文櫃落實桌面淨空！趕快跟辦公區的小晴確認領用與分享原則吧！',
+          text_en: 'Labeled and properly stored—poster on 1F Lobby wall, slides in encrypted folder, paper log locked in 2F cabinet with a clean desk! Check in with Xiao-Qing in 2F office now!'
         }
       ]);
     }
 
     function handleCh5OfficePC(state) {
+      const c = state.ch5;
+      const cu = c.custody || {};
+      const choices = [
+        {
+          label: c.markingCompleted
+            ? '🏷️ 重新檢視文件標示與版面預覽工作台'
+            : '🏷️ 進入文件標示與版面預覽工作台',
+          label_en: c.markingCompleted
+            ? '🏷️ Review Document Labeling Workbench'
+            : '🏷️ Enter Document Labeling & Layout Preview Workbench',
+          onSelect: () => {
+            window.BS.UI.openMarkingModal(state, {
+              onProgress: () => {
+                ctx.refreshHUD();
+              },
+              onCompleted: () => {
+                ctx.refreshHUD();
+                window.BS.UI.showToast('🎉 三份文件標示已完成！請依標示完成空間歸位保管（電腦加密／公文櫃上鎖／1F 張貼）。', false, 5200);
+              }
+            });
+          }
+        }
+      ];
+
+      if (c.markingCompleted && !cu.slidesStored) {
+        choices.push({
+          label: '🔒 將「調校方法內部簡報（機密）」存入加密受控資料夾（僅限專案授權成員）',
+          label_en: '🔒 Store Confidential Tuning Deck in Encrypted Controlled Folder (Team Only)',
+          onSelect: () => {
+            cu.slidesStored = true;
+            ctx.advanceTime(2);
+            ctx.refreshHUD();
+            window.BS.Audio.success();
+            window.BS.UI.showToast('✅ 已將機密簡報存入 2F 加密受控資料夾，僅專案授權成員可存取！', false, 4200);
+            window.BS.UI.startDialogue([
+              {
+                speaker: '小安（2F 值班電腦）',
+                speaker_en: 'Xiao-An (2F Duty PC)',
+                portrait: 'pc',
+                text: '已將標示【機密】的「StarSky_儀器調校與最佳化參數流程.pptx」移入加密受控資料夾，權限設為僅限專案核心成員存取，避免一般共用區誤轉傳！',
+                text_en: 'Moved the CONFIDENTIAL "StarSky_Instrument_Tuning_and_Parameters.pptx" into the encrypted controlled folder, restricted to authorized project members only!'
+              }
+            ]);
+          }
+        });
+        choices.push({
+          label: '🌐 先放進全實驗室開放共用資料夾，方便其他組或訪客隨時下載',
+          label_en: '🌐 Drop into Open Lab Shared Folder so anyone can download anytime',
+          onSelect: () => {
+            window.BS.Audio.alert();
+            window.BS.UI.startDialogue([
+              {
+                speaker: '2F 值班電腦（權限警示）',
+                speaker_en: '2F Duty PC (Access Warning)',
+                portrait: 'alert',
+                text: '⚠️ 這份簡報剛才已判定為【機密】，內含未公開調校參數！若放進無門檻的開放共用資料夾，就算封面標了機密，也等於欠缺「合理保密措施」的實質存取控管。請改存進加密受控資料夾！',
+                text_en: '⚠️ This deck is marked CONFIDENTIAL and holds undisclosed tuning parameters! Placing it in an open shared folder undermines Reasonable Confidentiality Measures despite its label. Store it in the encrypted folder instead!'
+              }
+            ], () => handleCh5OfficePC(state));
+          }
+        });
+      }
+
+      choices.push({
+        label: '離開電腦',
+        label_en: 'Leave computer',
+        onSelect: () => {}
+      });
+
+      let pcMsg = '螢幕開啟「文件機密標示與版面預覽工作台」。可逐份檢視文件內容、用途與機密標示決策，並即時預覽簡報封面／頁腳或紙本首頁印記。';
+      let pcMsgEn = 'The screen displays the "Document Labeling & Layout Preview Workbench". Inspect contents, purposes, and labeling decisions with live layout previews.';
+      if (c.markingCompleted && !cu.slidesStored) {
+        pcMsg = '三份文件都已完成標示！接下來請透過值班電腦，將標示為【機密】的「調校方法內部簡報」存入正確的數位保存位置。';
+        pcMsgEn = 'All 3 documents are labeled! Next, store the CONFIDENTIAL "Tuning Methods Deck" in the proper digital repository here on Duty PC.';
+      } else if (c.markingCompleted && cu.slidesStored) {
+        pcMsg = '✅「調校方法內部簡報」已存入加密受控資料夾！你也可再次檢視標示工作台預覽。';
+        pcMsgEn = '✅ The Confidential Tuning Deck is secured in the encrypted controlled folder! You may also review the labeling workbench again.';
+      }
+
       window.BS.UI.startDialogue([
         {
           speaker: '2F 值班電腦',
           portrait: 'monitor',
-          text: '螢幕開啟「文件機密標示與版面預覽工作台」。可逐份檢視文件內容、用途與機密標示決策，並即時預覽簡報封面／頁腳或紙本首頁印記。',
-          text_en: 'The screen displays the "Document Labeling & Layout Preview Workbench". You can inspect document contents, purposes, and labeling decisions, previewing slide cover/footer or paper manuscript stamps in real time.',
+          text: pcMsg,
+          text_en: pcMsgEn,
+          choices
+        }
+      ]);
+    }
+
+    function handleCh5FilingCabinet(state) {
+      const c = state.ch5;
+      const cu = c.custody || {};
+      if (!c.markingCompleted) {
+        window.BS.UI.startDialogue([
+          {
+            speaker: '2F 防火公文櫃',
+            speaker_en: '2F Fireproof Filing Cabinet',
+            portrait: 'desk',
+            text: '上鎖管制的 2F 防火公文櫃。請先到 2F 值班電腦完成三份文件的機密標示判定（特別是確認紙本手稿首頁加蓋機密紅章與管制編號），再回來歸檔上鎖！',
+            text_en: 'Locked 2F fireproof filing cabinet. Complete the labeling decisions for all 3 files at 2F Duty PC first (including stamping the paper manuscript), then return here to lock it away!'
+          }
+        ]);
+        return;
+      }
+
+      if (cu.paperLocked) {
+        window.BS.UI.startDialogue([
+          {
+            speaker: '2F 防火公文櫃',
+            speaker_en: '2F Fireproof Filing Cabinet',
+            portrait: 'desk',
+            text: '✅ 蓋有「【機密】CONFIDENTIAL · 管制編號 CS-DOC-2026-03」紅章的原始紙本手稿已安全鎖入 2F 防火公文櫃，借閱清冊已完成登錄，辦公桌面保持淨空！',
+            text_en: '✅ The paper manuscript stamped "CONFIDENTIAL · Control No: CS-DOC-2026-03" is locked inside the 2F fireproof cabinet and logged in the registry. Clean-desk policy enforced!'
+          }
+        ]);
+        return;
+      }
+
+      window.BS.UI.startDialogue([
+        {
+          speaker: '2F 防火公文櫃',
+          speaker_en: '2F Fireproof Filing Cabinet',
+          portrait: 'desk',
+          text: '手上的紙本實驗紀錄手稿已在首頁加蓋【機密】紅章與管制編號（CS-DOC-2026-03）。這份記載未公開低溫量測原始數據的文件該如何實體保管？',
+          text_en: 'The paper lab manuscript now bears a red CONFIDENTIAL stamp & control number (CS-DOC-2026-03). How should this physical record of unpublished cryogenic raw data be stored?',
           choices: [
             {
-              label: '🏷️ 進入文件標示與版面預覽工作台',
-              label_en: '🏷️ Enter Document Labeling & Layout Preview Workbench',
+              label: '🔒 鎖入 2F 防火公文櫃並於借閱清冊登錄（落實桌面淨空）',
+              label_en: '🔒 Lock in 2F Fireproof Filing Cabinet & log in registry (Clean-desk policy)',
               onSelect: () => {
-                window.BS.UI.openMarkingModal(state, {
-                  onProgress: () => {
-                    ctx.refreshHUD();
-                  },
-                  onCompleted: () => {
-                    ctx.refreshHUD();
-                    window.BS.UI.showToast('🎉 三份文件標示已完成！請找辦公區的小晴接手文件。', false, 5000);
+                cu.paperLocked = true;
+                ctx.advanceTime(2);
+                ctx.refreshHUD();
+                window.BS.Audio.stamp();
+                window.BS.UI.showToast('✅ 已將機密紙本手稿鎖入 2F 防火公文櫃並完成登記！', false, 4200);
+                window.BS.UI.startDialogue([
+                  {
+                    speaker: '小安（2F 防火公文櫃）',
+                    speaker_en: 'Xiao-An (2F Fireproof Cabinet)',
+                    portrait: 'player',
+                    text: '喀嚓上鎖！原始紙本手稿已鎖進 2F 防火公文櫃並在清冊登記管制編號，以後誰想借閱都必須簽借並準時歸還，桌面上也保持淨空！',
+                    text_en: 'Locked tight! The paper manuscript is secured in the 2F fireproof cabinet under its control number—any future loan requires registry sign-out, and our desks remain clean!'
                   }
-                });
+                ]);
               }
             },
             {
-              label: '離開電腦',
-              label_en: 'Leave computer',
+              label: '📄 先平放在共用辦公桌面上，方便大家隨時翻閱、下週再收',
+              label_en: '📄 Leave it on the shared office desk for convenience until next week',
+              onSelect: () => {
+                window.BS.Audio.alert();
+                window.BS.UI.startDialogue([
+                  {
+                    speaker: '2F 防火公文櫃（實體保密提醒）',
+                    speaker_en: '2F Fireproof Cabinet (Physical Security Alert)',
+                    portrait: 'alert',
+                    text: '⚠️ 紙本即使蓋了機密紅章，若放任散落在開放桌面無人看管，來往人員或訪客都可能翻拍窺見原始數據，難以構成「合理保密措施」！請確實鎖入公文櫃。',
+                    text_en: '⚠️ Even with a red Confidential stamp, leaving raw data on an open desk risks casual viewing or photography, failing Reasonable Confidentiality Measures! Lock it inside the cabinet.'
+                  }
+                ], () => handleCh5FilingCabinet(state));
+              }
+            },
+            {
+              label: '等一下再收',
+              label_en: 'Handle later',
+              onSelect: () => {}
+            }
+          ]
+        }
+      ]);
+    }
+
+    function handleCh5LobbyBoard(state) {
+      const c = state.ch5;
+      const cu = c.custody || {};
+      if (!c.markingCompleted) {
+        window.BS.UI.startDialogue([
+          {
+            speaker: '1F 大廳形象區公布欄',
+            speaker_en: '1F Lobby Bulletin Board',
+            portrait: 'reception',
+            text: '1F 大廳形象區公布欄。請先回 2F 值班電腦確認三份文件的機密等級與用途（確認「活動海報」不含未公開自研技術），再拿下來張貼宣傳！',
+            text_en: '1F Lobby Bulletin Board. First verify confidentiality levels & purposes for all 3 files at 2F Duty PC (confirming the Event Poster has no undisclosed know-how), then bring it down to post!'
+          }
+        ]);
+        return;
+      }
+
+      if (cu.posterPosted) {
+        window.BS.UI.startDialogue([
+          {
+            speaker: '1F 大廳形象區公布欄',
+            speaker_en: '1F Lobby Bulletin Board',
+            portrait: 'poster',
+            text: '✅ 確認為【一般／公開】的「星空計畫研發成果發表交流會」活動海報已美觀地張貼於 1F 大廳形象區公布欄，歡迎外部產學界訪客閱覽報名！',
+            text_en: '✅ The PUBLIC "StarSky Project Presentation Symposium" poster is neatly posted on the 1F Lobby Bulletin Board for visiting researchers and partners!'
+          }
+        ]);
+        return;
+      }
+
+      window.BS.UI.startDialogue([
+        {
+          speaker: '1F 大廳形象區公布欄',
+          speaker_en: '1F Lobby Bulletin Board',
+          portrait: 'poster',
+          text: '已確認「星空計畫研發成果發表交流會」活動海報無任何未公開自研技術，並維持乾淨的【一般／公開】宣傳版面。要現在張貼到大廳公布欄嗎？',
+          text_en: 'Verified that the "StarSky Symposium Event Poster" contains no undisclosed know-how and maintains a clean PUBLIC layout. Post it on the 1F Lobby Bulletin Board now?',
+          choices: [
+            {
+              label: '📌 張貼公開活動海報於 1F 大廳形象區公布欄',
+              label_en: '📌 Post the Public Event Poster on 1F Lobby Bulletin Board',
+              onSelect: () => {
+                cu.posterPosted = true;
+                ctx.advanceTime(2);
+                ctx.refreshHUD();
+                window.BS.Audio.success();
+                window.BS.UI.showToast('✅ 已將公開活動海報張貼於 1F 大廳形象區公布欄！', false, 4000);
+                window.BS.UI.startDialogue([
+                  {
+                    speaker: '小安（1F 大廳公布欄）',
+                    speaker_en: 'Xiao-An (1F Lobby Bulletin)',
+                    portrait: 'poster',
+                    text: '海報張貼完成！不對公開宣傳品濫標機密，才能讓活動順利對外推廣，同時凸顯真正機密文件標示的嚴肅性！',
+                    text_en: 'Poster mounted! Avoiding over-classification on public outreach materials lets events proceed smoothly while preserving the seriousness of real Confidential markings!'
+                  }
+                ]);
+              }
+            },
+            {
+              label: '先暫緩',
+              label_en: 'Wait a moment',
               onSelect: () => {}
             }
           ]
@@ -2907,29 +3162,56 @@
         {
           speaker: '負責人 阿明組長',
           portrait: 'lead',
-          text: '小安，文件標示是營業秘密合理保密措施非常關鍵的一環！\n\n' +
+          text: '小安，文件標示與標管合一是營業秘密合理保密措施非常關鍵的一環！\n\n' +
             '原則很明確：\n' +
-            '① 確認內容：確認是否含有未公開的自研技術、參數或實驗數據？若純為公開宣傳海報，無須標密。\n' +
-            '② 顯著標示：含未公開 know-how 的電子簡報，應於封面與每頁頁腳標註機密；紙本文件應於首頁顯著加蓋機密印章與編號。\n' +
-            '③ 清楚交接：標示讓接手人知道怎麼處理，分享前仍要確認對象及權限！',
-          text_en: 'Xiao-An, document labeling is a crucial cornerstone of Reasonable Confidentiality Measures for trade secrets!\n\n' +
-            'The principles are straightforward:\n' +
-            '① Verify Content: Does it contain undisclosed proprietary know-how, parameters, or experimental data? Pure public promotional posters need no confidential label.\n' +
-            '② Prominent Labeling: Electronic presentations with undisclosed know-how must be marked confidential on the cover and footer of every slide; paper documents must bear a prominent confidential stamp and tracking number on the cover.\n' +
-            '③ Clear Handover: Labels instruct handlers how to treat materials; always verify recipient identity and permissions before sharing!'
+            '① 定稿即標：文件在日常產出／定稿當下就應依內容判斷（純公開海報不濫標），不必等交接才補標。\n' +
+            '② 顯著標示：含未公開 know-how 的電子簡報，應於封面與每頁頁腳標註機密；紙本應於首頁加蓋機密紅章與編號。\n' +
+            '③ 各歸其位：電子機密入加密受控資料夾、紙本鎖入 2F 公文櫃；標示讓經手人知道怎麼處理，分享前仍要確認對象及權限！',
+          text_en: 'Xiao-An, document labeling and matching custody are critical to Reasonable Confidentiality Measures!\n\n' +
+            'Key principles:\n' +
+            '① Label Upon Finalization: Classify files right when finalized (never over-classify public posters), never wait until handover.\n' +
+            '② Prominent Placement: Mark confidential decks on title cover & slide footers; stamp paper logs with red seal & control number on cover.\n' +
+            '③ Matching Custody: Store confidential decks in encrypted folders & lock paper logs in 2F cabinet. Labels guide handlers—always verify recipient & permissions before sharing!'
         }
       ]);
     }
 
     function handleCh5Qing(state) {
       const c = state.ch5;
+      const cu = c.custody || {};
       if (!c.markingCompleted) {
         window.BS.UI.startDialogue([
           {
             speaker: '接手同事 小晴',
             portrait: 'qing',
-            text: '小安，等阿文和你把三份文件的機密標示都確認好，再交給我喔！接手時我需要確認每一份的標示，才知道接下來要存放在哪裡、能不能對外分享。',
-            text_en: "Xiao-An, once you and A-Wen have verified the Confidentiality Labels on all three documents, hand them to me! When taking over, I must check each label so I know where to store it and whether it can be shared externally."
+            text: '小安，我等一下要來領用這週的成果海報、調校簡報跟紙本紀錄！請你們在定稿當下先做好三份文件的機密標示並各自歸位，這樣我拿取使用時才能一眼辨識保管規範，不至於誤傳！',
+            text_en: 'Xiao-An, I will be picking up this week\'s event poster, tuning deck, and paper log shortly! Please complete the Confidentiality Labels and store each file properly first—so anyone accessing them knows the custody rules right away!'
+          }
+        ]);
+        return;
+      }
+
+      if (!window.BS.State.isCh5CustodyComplete(state)) {
+        const missingZh = [];
+        const missingEn = [];
+        if (!cu.slidesStored) {
+          missingZh.push('2F 值班電腦：將機密「調校方法內部簡報」存入加密受控資料夾');
+          missingEn.push('2F Duty PC: Store Confidential Tuning Deck in encrypted controlled folder');
+        }
+        if (!cu.paperLocked) {
+          missingZh.push('2F 防火公文櫃（組長室旁）：將蓋好紅章的「紙本手稿」上鎖登記並保持桌面淨空');
+          missingEn.push('2F Fireproof Cabinet (near Lead Office): Lock & log stamped Paper Log');
+        }
+        if (!cu.posterPosted) {
+          missingZh.push('1F 大廳形象區公布欄：張貼已確認可公開的「活動海報」');
+          missingEn.push('1F Lobby Bulletin Board: Post the verified Public Event Poster');
+        }
+        window.BS.UI.startDialogue([
+          {
+            speaker: '接手同事 小晴',
+            portrait: 'qing',
+            text: `三份文件的機密標示我都看過了，標在封面、頁腳跟首頁紅章都非常顯眼！不過「光貼標籤還不夠」，還沒放到對應位置的檔案容易在桌面或開放區外流：\n• ${missingZh.join('\n• ')}\n\n請先把它們各歸其位，再回來跟我確認喔！`,
+            text_en: `I checked all three labels—cover, footers, and cover red stamp are super clear! However, labels alone are not enough if files sit unsecured:\n• ${missingEn.join('\n• ')}\n\nPlace each in its proper spot first, then check back with me!`
           }
         ]);
         return;
@@ -2940,26 +3222,26 @@
           {
             speaker: '接手同事 小晴',
             portrait: 'qing',
-            text: '太好了，三份文件都標示完成了！讓我一份一份核對：',
-            text_en: 'Wonderful, labeling is complete for all three documents! Let me verify each one:'
+            text: '太棒了，我剛剛依序核對完你們的日常標示與空間歸位成果：',
+            text_en: 'Awesome! I just verified all three files—both their labels and where you placed them:'
           },
           {
             speaker: '接手同事 小晴',
             portrait: 'qing',
-            text: '①【活動海報】：標示為「公開／一般」，確認內容沒有未公開自研技術！我等一下會直接拿去 1F 大廳形象區公布欄張貼，並發布公開報名資訊。',
-            text_en: '① [Event Poster]: Marked "Public / General", confirmed to contain no undisclosed know-how! I will post it on the 1F Lobby bulletin board shortly and release public registration details.'
+            text: '①【活動海報】：標示【公開／一般】且無未公開自研技術，你們已經漂亮張貼在 1F 大廳形象區公布欄了，等一下來賓就能直接掃碼報名！',
+            text_en: '① [Event Poster]: Marked PUBLIC with zero undisclosed know-how and already posted cleanly on the 1F Lobby Bulletin Board—guests can scan and register right away!'
           },
           {
             speaker: '接手同事 小晴',
             portrait: 'qing',
-            text: '②【調校方法內部簡報】：封面和每頁頁腳都清楚標註了「機密／限專案內部使用」！這份含有未公開最佳化參數，我會放入加密受控資料夾；日後若有外部合作廠商想要索取，我會先向阿明組長確認 NDA 與授權範圍，絕不私自轉發！',
-            text_en: '② [Calibration Method Internal Presentation]: Cover and all slide footers clearly state "Confidential / Internal Project Use Only"! Since this contains undisclosed optimization parameters, I will place it in an encrypted controlled folder. If external partners request it later, I will verify the NDA and authorization scope with Team Lead A-Ming first—never forwarding privately!'
+            text: '②【調校方法內部簡報】：封面和每頁頁腳都標著【機密】，也已存入 2F 加密受控資料夾！我在授權清單內可正常開啟查閱；日後若有外部合作廠商想要索取，我會先向阿明組長確認 NDA 與授權範圍，絕不私自轉發！',
+            text_en: '② [Tuning Methods Deck]: Labeled CONFIDENTIAL on cover & slide footers and secured inside the 2F encrypted folder! I can access it as an authorized member; if external partners ask for it, I will check NDA & authorization scope with Team Lead A-Ming first!'
           },
           {
             speaker: '接手同事 小晴',
             portrait: 'qing',
-            text: '③【原始紙本手稿】：首頁蓋有醒目的「機密」紅章與管制編號！因為記載第一手量測數據，我今天核對完會立刻鎖進 2F 防火公文櫃，離開座位時落實桌面淨空；日後借閱皆需在清冊登記。',
-            text_en: '③ [Original Paper Manuscript]: Cover stamped with a conspicuous red "Confidential" stamp and control number! As it records raw first-hand measurement data, I will lock it in the 2F fireproof filing cabinet immediately after review and enforce a clean desk policy; any future loans must be recorded in the registry.'
+            text: '③【原始紙本手稿】：首頁蓋了醒目「機密」紅章與管制編號，而且你們已經立刻鎖進 2F 防火公文櫃並在清冊登記、維持桌面淨空！日後團隊同仁借閱都會比照登記辦理。',
+            text_en: '③ [Paper Manuscript]: Red CONFIDENTIAL stamp & control number on cover, already locked in the 2F fireproof cabinet with clean-desk policy & registry sign-out enforced!'
           },
           {
             speaker: '接手同事 小晴',
@@ -2974,8 +3256,8 @@
             {
               speaker: '接手同事 小晴',
               portrait: 'qing',
-              text: '文件交接核對完成！你可以直接向我完成交班，或是回 2F 值班桌填寫交班紀錄簿！',
-              text_en: 'Document handover verification complete! You can complete handover directly with me, or return to 2F Duty Desk to log handover notes!',
+              text: '標示與保管歸位全部核對完成！你可以直接向我結案交班，或是回 2F 值班桌填寫交班紀錄簿！',
+              text_en: 'Labeling and storage verification complete! You can wrap up handover directly with me, or return to 2F Duty Desk to log handover notes!',
               choices: [
                 {
                   label: '✍ 現在完成第三章交班',
@@ -2998,8 +3280,8 @@
         {
           speaker: '接手同事 小晴',
           portrait: 'qing',
-          text: '三份文件我都按照標示妥善安排了！記得核心守則：「標示讓接手人知道怎麼處理，分享前仍要確認對象及權限。」隨時可完成交班喔！',
-          text_en: 'All three documents have been properly arranged according to their labels! Remember the core rule: "Labels inform handlers how to treat materials; always verify recipient and permissions before sharing." Ready for handover whenever you are!',
+          text: '三份文件我都確認依標示妥善保管了！記得核心守則：「標示讓接手人知道怎麼處理，分享前仍要確認對象及權限。」隨時可完成交班喔！',
+          text_en: 'All three documents are verified and properly stored per their labels! Remember: "Labels inform handlers how to treat materials; always verify recipient and permissions before sharing." Ready for handover anytime!',
           choices: [
             {
               label: '✍ 填寫交班紀錄並完成第三章',
@@ -3071,13 +3353,52 @@
         return;
       }
 
+      if (!window.BS.State.isCh5CustodyComplete(state)) {
+        const cu = c.custody || {};
+        const pendingZh = [];
+        const pendingEn = [];
+        if (!cu.slidesStored) {
+          pendingZh.push('2F 值班電腦：將機密簡報存入加密受控資料夾');
+          pendingEn.push('2F Duty PC: Store Confidential Slides in encrypted folder');
+        }
+        if (!cu.paperLocked) {
+          pendingZh.push('2F 防火公文櫃（組長室旁）：將紙本手稿鎖入公文櫃');
+          pendingEn.push('2F Fireproof Cabinet: Lock stamped Paper Log away');
+        }
+        if (!cu.posterPosted) {
+          pendingZh.push('1F 大廳形象區公布欄：張貼公開活動海報');
+          pendingEn.push('1F Lobby Bulletin: Post Public Event Poster');
+        }
+        window.BS.UI.startDialogue([
+          {
+            speaker: '2F 值班桌（第三章交班）',
+            portrait: 'desk',
+            text: `⚠ 三份文件雖已標示，但尚未全數歸位保管！還有：\n• ${pendingZh.join('\n• ')}\n\n確定要先直接交班，還是先完成歸位保管並向小晴確認呢？`,
+            text_en: `⚠ All 3 documents are labeled, but not all are stored in their proper places yet!\n• ${pendingEn.join('\n• ')}\n\nHand over now anyway, or finish proper storage and verify with Xiao-Qing first?`,
+            choices: [
+              {
+                label: '先去完成空間歸位與小晴確認（推薦）',
+                label_en: 'Finish spatial storage & Xiao-Qing check first (Recommended)',
+                onSelect: () => {}
+              },
+              {
+                label: '✍ 直接結案交班（紀錄尚有未歸位缺口）',
+                label_en: '✍ Complete handover now (Log incomplete storage gaps)',
+                onSelect: () => completeCh5Handover(state)
+              }
+            ]
+          }
+        ]);
+        return;
+      }
+
       if (!c.verifiedWithQing) {
         window.BS.UI.startDialogue([
           {
             speaker: '2F 值班桌（第三章交班）',
             portrait: 'desk',
-            text: '三份文件的標示都完成了！請先找辦公區的接手同事小晴交接文件，確認保管方式與分享原則，即可完成交班。',
-            text_en: 'Labels for all three documents are complete! Please hand them over to Xiao-Qing in the office to confirm storage methods and sharing rules before completing handover.'
+            text: '三份文件都已標示並歸位保管了！請先找辦公區的領用同事小晴核對一次現場保管結果與分享原則，即可完成交班。',
+            text_en: 'All three documents are labeled and stored properly! Please check in with Xiao-Qing in the office to verify custody and sharing rules before completing handover.'
           }
         ]);
         return;
@@ -3087,8 +3408,8 @@
         {
           speaker: '2F 值班桌（第三章交班）',
           portrait: 'desk',
-          text: '文件標示與版面預覽精準落實，小晴也已核對並清楚後續保管與分享規範！要現在完成第三章交班嗎？',
-          text_en: 'Document labeling and layout previews are accurately implemented, and Xiao-Qing has verified storage and sharing protocols! Complete handover for Chapter 3 now?',
+          text: '日常文件標示與空間歸位保管精準落實，小晴也已核對並確認對外分享規範！要現在完成第三章交班嗎？',
+          text_en: 'Daily document labeling and spatial storage are accurately implemented, and Xiao-Qing has verified sharing protocols! Complete handover for Chapter 3 now?',
           choices: [
             {
               label: '✍ 填寫第三章交班紀錄並完成本章',

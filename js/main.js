@@ -327,19 +327,25 @@
           : (isEn ? '🚨 Go to 1F and report to A-Ming!' : '🚨 下樓找 1F 阿明組長補救移交！');
     } else if (currentChapter === 5 && state.ch5) {
       const c = state.ch5;
+      const cu = c.custody || {};
       const markedDone = (c.docs || []).filter((d) => d && d.isCorrect).length;
+      const custodyDone = [cu.posterPosted, cu.slidesStored, cu.paperLocked].filter(Boolean).length;
       statusPill.classList.remove('hidden');
       if (!c.markingCompleted) {
         statusPill.textContent = isEn
           ? `Goal: Label 3 docs (${markedDone}/3)`
-          : `目標：標示三份文件 (${markedDone}/3)`;
+          : `目標：定稿標示 (${markedDone}/3)`;
+      } else if (!window.BS.State.isCh5CustodyComplete(state)) {
+        statusPill.textContent = isEn
+          ? `Goal: Store files (${custodyDone}/3)`
+          : `目標：空間歸位保管 (${custodyDone}/3)`;
       } else if (!c.verifiedWithQing) {
-        statusPill.textContent = isEn ? 'Pending handoff: Talk to Xiao-Qing' : '待小晴接手：找 2F 小晴交接';
+        statusPill.textContent = isEn ? 'Verify w/ Xiao-Qing on 2F' : '待核對：找 2F 小晴確認';
       } else {
         statusPill.textContent = isEn ? '✨ Done! Hand over to Xiao-Qing or desk' : '✨ 任務完成！向小晴或回值班桌完成交班';
         if (!handoverToastShown) {
           handoverToastShown = true;
-          window.BS.UI.showToast(isEn ? '🎉 Document labels verified! Hand over to Xiao-Qing or at desk.' : '🎉 文件標示與交接已核對完成！向小晴或回值班桌完成交班。', false, 5200);
+          window.BS.UI.showToast(isEn ? '🎉 Labeling & storage verified! Hand over to Xiao-Qing or at desk.' : '🎉 文件標示與歸位保管皆已核對！向小晴或回值班桌完成交班。', false, 5200);
         }
       }
     } else if (currentChapter === 4 && state.ch4) {
@@ -1748,12 +1754,21 @@
     } else if (currentChapter === 5 && state.ch5) {
       // Chapter 3 (Internal 5): 這份文件要怎麼標？
       const c = state.ch5;
-      const allDone = c.markingCompleted && c.verifiedWithQing && !state.handoverDone;
+      const cu = c.custody || {};
+      const custodyAllDone = window.BS.State.isCh5CustodyComplete(state);
+      const allDone = c.markingCompleted && custodyAllDone && c.verifiedWithQing && !state.handoverDone;
 
       if (player.floor === 2) {
-        if (!c.markingCompleted) {
+        if (!c.markingCompleted || !cu.slidesStored) {
           drawQuestBubble(3, 8.5, '!', '#f59e0b', '#1e293b');
-        } else if (!c.verifiedWithQing) {
+        }
+        if (c.markingCompleted && !cu.paperLocked) {
+          drawQuestBubble(12.5, 14.3, '!', '#f59e0b', '#1e293b');
+        }
+        if (c.markingCompleted && !cu.posterPosted) {
+          drawQuestBubble(2.5, 2.5, '▼', '#38bdf8', '#0f172a');
+        }
+        if (c.markingCompleted && custodyAllDone && !c.verifiedWithQing) {
           const qing = npcs.find((n) => n.id === 'npc_qing');
           if (qing && qing.floor === 2) {
             drawNpcBubble(qing, '!', '#38bdf8', '#0f172a');
@@ -1764,6 +1779,13 @@
             drawNpcBubble(qing, '✓', '#22c55e', '#ffffff');
           }
           drawQuestBubble(3, 11.5, '✓', '#22c55e', '#ffffff');
+        }
+      } else {
+        // 1F Lobby in Ch3
+        if (c.markingCompleted && !cu.posterPosted) {
+          drawQuestBubble(2.5, 6.3, '!', '#f59e0b', '#1e293b');
+        } else {
+          drawQuestBubble(2.5, 2.5, '▲', allDone ? '#22c55e' : '#38bdf8', allDone ? '#ffffff' : '#0f172a');
         }
       }
     } else if (currentChapter === 3 && state.ch3) {

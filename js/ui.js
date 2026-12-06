@@ -539,16 +539,16 @@
       if (result.hasRisk) {
         isWarn = true;
         rank = '!';
-        kicker = isEn ? '⚠ CHAPTER 3 ENDED · Incomplete Labeling' : '⚠ CHAPTER 3 ENDED · 標示尚未完備';
-        headline = isEn ? 'Chapter 3 Ended (Unlabeled Documents Remain)' : '第三章結束（尚有未標示文件）';
+        kicker = isEn ? '⚠ CHAPTER 3 ENDED · Labeling or Storage Incomplete' : '⚠ CHAPTER 3 ENDED · 標示或歸位尚未完備';
+        headline = isEn ? 'Chapter 3 Ended (Pending Items Remain)' : '第三章結束（尚有未完成項目）';
         extraNote = isEn
-          ? 'Review the handover notes to identify omitted markings, then replay to complete full labeling and handover!'
-          : '查看交班紀錄確認哪些文件標示有缺漏，再挑戰一次完整標示與小晴交接！';
+          ? 'Review the handover notes to see which labels or spatial storage steps (encrypting slides, locking cabinet, posting poster) are missing, then replay!'
+          : '查看交班紀錄確認哪些標示或空間保管動作（加密資料夾、公文櫃上鎖、1F 張貼）尚未完成，再挑戰一次完整結案！';
       } else {
         rank = 'S';
         extraNote = isEn
-          ? 'All 3 documents accurately labeled; Xiao-Qing knows custody rules: "Markings guide custody; verify recipient and rights before sharing"!'
-          : '三份文件標示精準到位，小晴清楚保管作為，牢記「標示讓接手人知道怎麼處理，分享前仍要確認對象及權限」！';
+          ? 'All 3 finalized documents labeled conspicuously and stored properly! Remember: "Markings guide custody; verify recipient and rights before sharing"!'
+          : '日常文件定稿即完成標示並各歸其位，領用人亦清楚保管與授權規範：「標示讓接手人知道怎麼處理，分享前仍要確認對象及權限」！';
       }
     } else if (isCh4) {
       icon = result.banner.icon;
@@ -3031,8 +3031,8 @@
     const titleEl = $('lookup-title');
     if (titleEl) {
       titleEl.textContent = isEn
-        ? '📓 2F Lab — Raw File Lookup & M-04 Lab Notebook'
-        : '📓 2F 量測實驗區 — 找原始檔與補實驗筆記';
+        ? '📓 2F Lab (Optional) — M-01–M-04 Notebook Traceability'
+        : '📓 2F 量測實驗區（選做）— M-01～M-04 筆記追溯練習';
     }
 
     if (c.m02Linked && !c.m04Saved) {
@@ -3089,8 +3089,8 @@
             </div>
             <p style="font-size:12.5px; color:#334155; line-height:1.55; margin:0 0 8px;">
               ${isEn
-                ? 'A-Wen just finished Run 04 and wants to compare against Run 02 (annealing time adjusted only). Cross-check the lab notebook and the three candidate files below.'
-                : '阿文剛做完第四輪量測，想找出第二輪「只改退火時間」的原始讀數來比較。請對照實驗筆記與三個候選檔案：'}
+                ? 'Optional practice (earlier StarSky film-thickness batch M-01–M-04, paired with today\'s Z-01–Z-03 annealing series): A-Wen needs Run 02\'s raw readings. Cross-check the notebook and the three candidate files below.'
+                : '選做練習（星空計畫早期厚度量測 M-01～M-04，用來練習今天 Z-01～Z-03 退火實驗同樣的編號追溯原則）：阿文想找出第 02 輪「只改退火時間」的原始讀數。請對照筆記與三個候選檔案：'}
             </p>
 
             <details class="ch4-evidence" id="ch4-ev-m02-note" ${m02NoteOpen ? 'open' : ''}>
@@ -4267,7 +4267,9 @@
           <div>
             ${
               allCompleted
-                ? `<button class="pixel-btn primary" id="btn-finish-marking" type="button">🎉 ${isEn ? 'All 3 Documents Done! Hand over to Xiao-Qing ▶' : '三份文件標示已完成！去找小晴交接 ▶'}</button>`
+                ? `<button class="pixel-btn primary" id="btn-finish-marking" type="button">🎉 ${isEn
+                    ? (window.BS.State.isCh5CustodyComplete(state) ? 'All Labeled & Stored! Check In w/ Xiao-Qing ▶' : 'All 3 Labeled! Proceed to Spatial Custody ▶')
+                    : (window.BS.State.isCh5CustodyComplete(state) ? '標示與歸位完成！找小晴核對 ▶' : '三份文件標示完成！前往空間歸位保管 ▶')}</button>`
                 : `<button class="pixel-btn" id="btn-close-marking-temp" type="button">${isEn ? 'Close Workbench' : '暫時離開工作台'}</button>`
             }
           </div>
@@ -4394,32 +4396,36 @@
     if (state.chapter === 5) {
       const c = state.ch5;
       const d = c.docs;
+      const cu = c.custody || {};
       $('clues-title').textContent = isEn
         ? '📋 Chapter 3 Notes — How to Label this Document?'
         : '📋 第三章筆記 — 這份文件要怎麼標？（SELECT）';
       $('clues-body').innerHTML = `
         <div class="section-card">
-          <h3>🏢 ${isEn ? 'Mission Guidance' : '本章任務指引'}</h3>
+          <h3>🏢 ${isEn ? 'Routine Finalization & Custody Roadmap' : '日常定稿標示與空間歸位路線圖'}</h3>
           <ul style="margin:6px 0 0; padding-left:18px;">
             <li>${isEn
-              ? '<strong>2F Office / Duty PC</strong>: Review 3 documents delivered by A-Wen (event poster, tuning deck, paper log). Determine confidentiality levels and preview layouts.'
-              : '<strong>2F 辦公區／值班電腦</strong>：檢視阿文交付的三份文件（活動海報、調校方法簡報、紙本量測紀錄），判定機密等級並預覽封面與頁腳／首頁印記。'}</li>
+              ? '<strong>1. Label Upon Finalization (2F Duty PC)</strong>: Classify 3 newly finalized files (poster, tuning deck, paper log) & preview conspicuous labels.'
+              : '<strong>1. 定稿即標（2F 值班電腦）</strong>：檢視本週新定稿的三份文件（活動海報、調校簡報、紙本手稿），判定機密等級並預覽封面／頁腳／紅章。'}</li>
             <li>${isEn
-              ? '<strong>2F Office</strong>: Hand over labeled documents to Xiao-Qing; verify custody & sharing principle ("Markings guide custody; verify recipient and rights before sharing").'
-              : '<strong>2F 辦公區</strong>：將標示好的文件交接給小晴，確認保管與分享授權原則（「標示讓接手人知道怎麼處理，分享前仍要確認對象及權限」）。'}</li>
+              ? '<strong>2. Matching Spatial Custody (3 Locations)</strong>: Store confidential deck in 2F Duty PC encrypted folder; lock & log stamped paper log in 2F Fireproof Cabinet (near Lead Office); post public poster on 1F Lobby Bulletin Board.'
+              : '<strong>2. 標管合一空間歸位（3 處地點）</strong>：機密簡報存入 2F 值班電腦加密資料夾、蓋章紙本鎖入 2F 防火公文櫃（組長室旁）、公開海報張貼至 1F 大廳形象區公布欄。'}</li>
             <li>${isEn
-              ? '<strong>2F Duty Desk</strong>: Complete Chapter 3 handover.'
-              : '<strong>2F 值班桌</strong>：完成第三章交班。'}</li>
+              ? '<strong>3. Verify w/ Xiao-Qing & Handover (2F Office)</strong>: Have downstream colleague Xiao-Qing verify placements & sharing rules, then complete Chapter 3 handover.'
+              : '<strong>3. 小晴核對與交班（2F 辦公區）</strong>：請後續領用同事小晴實地確認歸位與授權原則（「標示讓接手人知道怎麼處理，分享前仍要確認對象及權限」），即可完成交班。'}</li>
           </ul>
         </div>
 
         <div class="section-card">
-          <h3>🔍 ${isEn ? 'Current Labeling & Handover Progress' : '目前標示與交接進度'}</h3>
+          <h3>🔍 ${isEn ? 'Labeling & Spatial Storage Progress' : '目前標示與空間歸位進度'}</h3>
           <ul style="margin:6px 0 0; padding-left:18px;">
-            <li>${d[0].isCorrect ? '✅' : '⬜'} <strong>${isEn ? 'Doc 1: Public Event Poster' : '文件一：可公開的活動海報'}</strong>：${d[0].isCorrect ? (isEn ? 'Confirmed as [General / Public]' : '已確認標示為【一般／公開】') : (isEn ? 'Pending labeling confirmation' : '尚未確認標示')}</li>
-            <li>${d[1].isCorrect ? '✅' : '⬜'} <strong>${isEn ? 'Doc 2: Tuning Deck' : '文件二：含未公開調校方法的簡報'}</strong>：${d[1].isCorrect ? (isEn ? 'Marked [Confidential] on cover & footers' : '已標註【機密】於封面與每頁頁腳') : (isEn ? 'Pending labeling confirmation' : '尚未確認標示')}</li>
-            <li>${d[2].isCorrect ? '✅' : '⬜'} <strong>${isEn ? 'Doc 3: Paper Log with Raw Data' : '文件三：含原始數據的紙本紀錄'}</strong>：${d[2].isCorrect ? (isEn ? 'Stamped [Confidential] with control number on cover' : '已於首頁加蓋【機密】戳印與管制編號') : (isEn ? 'Pending labeling confirmation' : '尚未確認標示')}</li>
-            <li>${c.verifiedWithQing ? '✅' : '⬜'} <strong>${isEn ? 'Xiao-Qing Verification' : '小晴接手確認'}</strong>：${c.verifiedWithQing ? (isEn ? 'Xiao-Qing confirmed custody; ready for handover!' : '小晴已確認保管方式，可隨時交班！') : (isEn ? 'Visit Xiao-Qing at 2F Office for handover' : '尚未找 2F 辦公區小晴接手交接')}</li>
+            <li>${d[0].isCorrect ? '✅' : '⬜'} <strong>${isEn ? 'Label 1: Public Event Poster' : '標示一：可公開的活動海報'}</strong>：${d[0].isCorrect ? (isEn ? 'Confirmed as [General / Public]' : '已確認標示為【一般／公開】') : (isEn ? 'Pending labeling' : '尚未確認標示')}</li>
+            <li>${d[1].isCorrect ? '✅' : '⬜'} <strong>${isEn ? 'Label 2: Tuning Deck' : '標示二：含未公開調校方法的簡報'}</strong>：${d[1].isCorrect ? (isEn ? 'Marked [Confidential] on cover & footers' : '已標註【機密】於封面與每頁頁腳') : (isEn ? 'Pending labeling' : '尚未確認標示')}</li>
+            <li>${d[2].isCorrect ? '✅' : '⬜'} <strong>${isEn ? 'Label 3: Paper Log with Raw Data' : '標示三：含原始數據的紙本手稿'}</strong>：${d[2].isCorrect ? (isEn ? 'Stamped [Confidential] with control number on cover' : '已於首頁加蓋【機密】戳印與管制編號') : (isEn ? 'Pending labeling' : '尚未確認標示')}</li>
+            <li>${cu.slidesStored ? '✅' : '⬜'} <strong>${isEn ? 'Custody 1: 2F Duty PC Encrypted Folder' : '歸位一：2F 值班電腦加密受控資料夾'}</strong>：${cu.slidesStored ? (isEn ? 'Confidential deck stored securely' : '機密簡報已存入加密受控資料夾') : (isEn ? 'Pending upload to encrypted folder on 2F PC' : '標示完成後請於 2F 值班電腦存入加密資料夾')}</li>
+            <li>${cu.paperLocked ? '✅' : '⬜'} <strong>${isEn ? 'Custody 2: 2F Fireproof Filing Cabinet' : '歸位二：2F 防火公文櫃（組長室旁）'}</strong>：${cu.paperLocked ? (isEn ? 'Paper manuscript locked & logged' : '紙本手稿已上鎖並登錄清冊（桌面淨空）') : (isEn ? 'Pending lock-up at 2F Fireproof Cabinet' : '標示完成後請至 2F 公文櫃上鎖登記')}</li>
+            <li>${cu.posterPosted ? '✅' : '⬜'} <strong>${isEn ? 'Custody 3: 1F Lobby Bulletin Board' : '歸位三：1F 大廳形象區公布欄'}</strong>：${cu.posterPosted ? (isEn ? 'Public event poster posted' : '公開活動海報已張貼於 1F 大廳') : (isEn ? 'Pending posting at 1F Lobby Bulletin' : '標示完成後請下樓至 1F 大廳張貼海報')}</li>
+            <li>${c.verifiedWithQing ? '✅' : '⬜'} <strong>${isEn ? 'Xiao-Qing Verification' : '小晴領用核對確認'}</strong>：${c.verifiedWithQing ? (isEn ? 'Xiao-Qing confirmed custody; ready for handover!' : '小晴已實地確認保管與分享原則，可隨時交班！') : (isEn ? 'Check in with Xiao-Qing at 2F Office after storage' : '歸位完成後請找 2F 辦公區小晴核對')}</li>
           </ul>
         </div>
       `;
@@ -4429,28 +4435,33 @@
     if (state.chapter === 4) {
       const c = state.ch4;
       const savedCount = Array.isArray(c.savedInventory) ? c.savedInventory.length : 0;
+      const expDone = c.experimentsCompleted || 0;
       $('clues-title').textContent = isEn
         ? '📋 Chapter 4 Notes — R&D Records Organization'
         : '📋 第四章筆記 — 研發資料整理（SELECT）';
       $('clues-body').innerHTML = `
         <div class="section-card">
-          <h3>🏢 ${isEn ? 'Chapter 4 Workflow Guidance' : '第四章任務動線與流程'}</h3>
+          <h3>🏢 ${isEn ? 'Chapter 4 Workflow & Experiment ID Guide' : '第四章任務動線與實驗編號說明'}</h3>
           <ul style="margin:6px 0 0; padding-left:18px;">
             <li>${isEn
-              ? '<strong>Optional: 2F Measurement Lab (A-Wen)</strong>: Match Run 02 (M-02) to its raw export file, then review A-Wen\'s Run 04 (M-04) draft and keep M-03 trial history.'
-              : '<strong>選做：2F 量測實驗區（找阿文）</strong>：對照筆記與儀器匯出時間找出第 02 輪原始讀數，並幫阿文把關第 04 輪筆記寫法與保留第 03 輪試錯紀錄。'}</li>
+              ? '<strong>Main Step 1 — 2F Annealing Furnace (Z-01–Z-03)</strong>: Talk to A-Wen and run the 3 ZnO:Mg surface-roughness experiments (Z-01 public baseline, Z-02 Mg-doped, Z-03 modified anneal).'
+              : '<strong>主線 1｜2F 退火爐（Z-01～Z-03）</strong>：先找阿文討論，完成今日 ZnO:Mg 表面粗糙度三組測試（Z-01 基準組、Z-02 少量摻鎂、Z-03 調整退火）。'}</li>
             <li>${isEn
-              ? '<strong>Main task: 2F Duty PC</strong>: Organize all 3 StarSky records (baseline measurement, condition optimization batch, patent preparation materials, and a separate device calibration log).'
-              : '<strong>主線：2F 辦公區值班電腦</strong>：逐份檢視檔案摘要與送件清單，完成 3 份星空計畫資料的分類、存放位置與範圍／狀態登記，即可完成交班過關！'}</li>
+              ? '<strong>Main Step 2 — 2F Duty PC (3 StarSky Records)</strong>: Organize the 3 records (Z-01 public baseline, Z-02/Z-03 controlled optimization batch, and internal patent request materials).'
+              : '<strong>主線 2｜2F 辦公區值班電腦（3 份資料建檔）</strong>：將 Z-01 基準量測、Z-02/Z-03 退火條件優化，與專利內部申報資料分類存放與登記界線，即可完成交班！'}</li>
+            <li>${isEn
+              ? '<strong>Optional Practice — 2F Lab Notebook (M-01–M-04)</strong>: Earlier film-thickness runs kept on the bench to practice linking M-02 to its raw export and retaining M-03 trial history alongside M-04.'
+              : '<strong>選做｜2F 實驗台筆記本（M-01～M-04）</strong>：早期薄膜厚度量測紀錄，可練習以編號將 M-02 連回原始檔，並把關 M-04 寫法與保留 M-03 試錯歷程。'}</li>
           </ul>
         </div>
 
         <div class="section-card">
           <h3>🔍 ${isEn ? 'Current Progress Status' : '目前進度狀態'}</h3>
           <ul style="margin:6px 0 0; padding-left:18px;">
-            <li>${c.m02Linked ? '✅' : '⬜'} <strong>${isEn ? 'Find M-02 Raw Readings' : '找第 02 輪原始檔'}</strong>：${c.m02Linked ? (isEn ? 'Linked M-02 to measurement.csv.' : '已連結 M-02 與 量測.csv。') : (isEn ? 'Talk to A-Wen in 2F Lab to compare notebook & candidate files.' : '請在 2F 實驗區找阿文核對筆記與候選檔案。')}</li>
-            <li>${c.m04Saved ? '✅' : '⬜'} <strong>${isEn ? 'Review M-04 Draft & Keep M-03' : '把關 M-03 筆記與保留 M-03'}</strong>：${c.m04Saved ? (isEn ? 'Saved M-04 concrete settings & raw file; retained M-03.' : '已補齊 M-04 具體數值與原始檔，並保留 M-03。') : (isEn ? 'Review M-04 draft and M-03 retention with A-Wen.' : '請幫阿文把關 M-04 寫法與 M-03 去留。')}</li>
+            <li>${expDone >= 3 ? '✅' : '⬜'} <strong>${isEn ? 'Run Z-01–Z-03 at Annealing Furnace' : '完成退火爐 Z-01～Z-03 測試'}</strong>：${expDone >= 3 ? (isEn ? 'Completed all 3 ZnO:Mg annealing runs.' : '已完成 3 組 ZnO:Mg 退火實驗。') : (isEn ? `Completed ${expDone} / 3 runs with A-Wen.` : `目前已完成 ${expDone} / 3 組測試。`)}</li>
             <li>${c.organizeCompleted ? '✅' : '⬜'} <strong>${isEn ? 'Organize 3 Records at Duty PC' : '2F 值班電腦整理 3 份資料'}</strong>：${c.organizeCompleted ? (isEn ? 'All 3 records organized and saved! Ready to clear.' : '三份資料皆已分類登記並存檔，可立即交班過關！') : (isEn ? `Saved ${savedCount} / 3 records at 2F Duty PC.` : `目前已完成 ${savedCount} / 3 筆。`)}</li>
+            <li>${c.m02Linked ? '✅' : '⬜'} <strong>${isEn ? 'Optional: Link M-02 Raw Readings' : '選做：找 M-02 第 02 輪原始檔'}</strong>：${c.m02Linked ? (isEn ? 'Linked M-02 to measurement.csv.' : '已連結 M-02 與 量測.csv。') : (isEn ? 'Optional practice at the 2F Lab Notebook.' : '可於 2F 實驗台筆記本核對候選檔案。')}</li>
+            <li>${c.m04Saved ? '✅' : '⬜'} <strong>${isEn ? 'Optional: Review M-04 Draft & Keep M-03' : '選做：把關 M-04 筆記與保留 M-03'}</strong>：${c.m04Saved ? (isEn ? 'Saved M-04 concrete settings & raw file; retained M-03.' : '已補齊 M-04 具體數值與原始檔，並保留 M-03。') : (isEn ? 'Optional practice at the 2F Lab Notebook.' : '可於 2F 實驗台筆記本把關 M-04 寫法與 M-03 去留。')}</li>
           </ul>
         </div>
 
@@ -4690,8 +4701,8 @@
       name_en: 'A-Wen',
       title: '資深研發人員',
       title_en: 'Senior Researcher',
-      chapter: '登場章節：第 2、4、5 章',
-      chapter_en: 'Appears in Ch 2, 4, 5',
+      chapter: '登場章節：第 1～5 章（全章節）',
+      chapter_en: 'All Chapters (Ch 1–5)',
       badge: '研發主力',
       badge_en: 'Researcher',
       badgeClass: 'colleague',
@@ -4706,8 +4717,8 @@
       name_en: 'Lead A-Ming',
       title: '實驗室負責人 · 計畫主持人',
       title_en: 'Lab Lead · Principal Investigator',
-      chapter: '登場章節：第 1、2、3 章',
-      chapter_en: 'Appears in Ch 1, 2, 3',
+      chapter: '登場章節：第 1～5 章（全章節）',
+      chapter_en: 'All Chapters (Ch 1–5)',
       badge: '計畫主持',
       badge_en: 'Lab Lead',
       badgeClass: 'lead',
@@ -4752,17 +4763,17 @@
       key: 'su',
       name: '蘇小姐',
       name_en: 'Ms. Su',
-      title: '星芒科技業界窗口 · 產學合作經理',
-      title_en: 'Industry Partner Contact',
-      chapter: '登場章節：第 3 章',
-      chapter_en: 'Appears in Ch 3',
+      title: '星海科技業界窗口 · 專案合作經理',
+      title_en: 'Industry Partner Contact · Starlight Tech',
+      chapter: '登場章節：第 1 章（合作郵件）',
+      chapter_en: 'Appears in Ch 1 (Partner Email)',
       badge: '合作夥伴',
       badge_en: 'Partner',
       badgeClass: 'partner',
-      desc: '業界合作夥伴「星芒科技」的研發專案經理。前來洽談產學合作案規格與技術轉移細節，代表外部企業在研發合作過程中的資訊互換與邊界維護。',
-      desc_en: 'R&D Project Manager from industry partner Starlight Tech. Coordinates collaboration specs and technology transfer, representing external partner interactions and IP boundaries.',
-      keyPoint: '交付合作廠商的文件必須清晰標示「機密（Confidential）」字樣、指定收受對象與用途限制，防杜合作過程中的二次擴散與外流。',
-      keyPoint_en: 'Deliverables shared with partners must feature clear "Confidential" watermarks, designated recipients, and purpose-bound use clauses.'
+      desc: '業界合作夥伴「星海科技」的研發專案經理（已簽署 NDA-CS-2026）。在第一章來信索取星空計畫會議用摘要圖，考驗對外分享時如何核對授權對象、文件範圍與公開連結風險。',
+      desc_en: 'R&D Project Manager from industry partner Starlight Tech (covered by NDA-CS-2026). Requests StarSky meeting summary figures via email in Chapter 1, testing external recipient, scope, and sharing-link controls.',
+      keyPoint: '對外交付檔案前必須先核對有效 NDA 的收受對象與授權範圍，僅提供核准摘要版本並設定限定對象唯讀權限，嚴禁設成公開連結或任意轉交協力廠商。',
+      keyPoint_en: 'Before sharing externally, verify active NDA recipients and scope, send only the approved summary version with restricted read-only access, and avoid public links or subcontractor forwarding.'
     }
   ];
 
@@ -4883,7 +4894,7 @@
 
         <div class="section-card">
           <h3>
-            <span>${isEn ? '2. Label Conspicuousness & Layout Preview' : '2. 標示顯著度與版面預覽落實'}</span>
+            <span>${isEn ? '2. Spatial Custody Implementation (Labels + Storage)' : '2. 空間保管歸位落實（標管合一）'}</span>
             <span class="status-badge ${sections.visual.badge.cls}">${sections.visual.badge.text}</span>
           </h3>
           <p style="margin:4px 0;">${sections.visual.detail}</p>
@@ -4892,7 +4903,7 @@
 
         <div class="section-card">
           <h3>
-            <span>${isEn ? '3. Custody Handover & External Sharing Principles' : '3. 接手保管與對外分享確認原則'}</span>
+            <span>${isEn ? '3. Downstream Usage Check & Sharing Rules' : '3. 後續領用核對與對外分享確認原則'}</span>
             <span class="status-badge ${sections.handover.badge.cls}">${sections.handover.badge.text}</span>
           </h3>
           <p style="margin:4px 0;">${sections.handover.detail}</p>
@@ -5008,19 +5019,19 @@
             </thead>
             <tbody>
               <tr>
-                <td>${isEn ? 'Reviewing M-04 Draft & Retaining M-03' : '把關 M-04 草稿與保留 M-03 試錯紀錄'}</td>
+                <td>${isEn ? 'Annealing Furnace Z-01–Z-03 (Optional: M-01–M-04 Traceability)' : '退火爐測試 Z-01～Z-03（選做：M-01～M-04 筆記追溯）'}</td>
                 <td>${isEn ? 'R&D Recordkeeping & Independent Development Proof' : '研發紀錄留存與獨立研發舉證'}</td>
-                <td>${isEn ? 'Link raw instrument exports via experiment IDs, record concrete settings, and preserve unsuccessful trials (M-03) as evidence of independent R&D.' : '以實驗編號連回原始檔、記下具體設定，並保留改善不明顯的試錯紀錄作為獨立研發憑證。'}</td>
+                <td>${isEn ? 'Link raw files via experiment IDs, record concrete parameters, and preserve unsuccessful or baseline trials as evidence of independent R&D.' : '以實驗編號連回原始檔、記下具體設定，並保留基準與試錯紀錄作為獨立研發憑證。'}</td>
               </tr>
               <tr>
                 <td>${isEn ? 'Classifying 3 StarSky Records at Duty PC' : '值班電腦分類登記三份資料'}</td>
                 <td>${isEn ? 'Document Classification & Access Control' : '文件分級標示與存取管理'}</td>
-                <td>${isEn ? 'Separate public-method baselines, trade-secret optimization batches, unpublished patent filings, and separately controlled calibration logs; keep full secret values inside controlled folders.' : '區分公開重做基準、自研營業秘密批次、已送件尚未公開之專利申請與另行受控之調校紀錄；完整數值留在受控資料夾。'}</td>
+                <td>${isEn ? 'Separate public-method baseline (Z-01), trade-secret optimization batch (Z-02/Z-03), and pre-filing internal patent request materials; keep full parameters in controlled folders.' : '區分公開方法重做基準（Z-01）、自研營業秘密優化（Z-02/Z-03）與準備內部申報資料；完整參數數值留存受控資料夾。'}</td>
               </tr>
               <tr>
-                <td>${isEn ? 'Verifying Patent Filing Manifest vs. Internal Know-how' : '核對專利送件清單與內部調校界線'}</td>
+                <td>${isEn ? 'Separating Internal IP Requests & Secret Formulations' : '區分內部專利申報摘要與受控完整配方'}</td>
                 <td>${isEn ? 'Patent & Trade Secret Boundary Management' : '專利與營業秘密邊界管理'}</td>
-                <td>${isEn ? 'Verify exact filed attachments so unpublished calibration know-how stays separately registered and protected.' : '依送件清單核對實際附件，確保未納入專利申請的內部調校紀錄另行登記並維持受控保護。'}</td>
+                <td>${isEn ? 'Before a patent application is formally filed, keep formulas and raw data confidential while separating IP-review summaries from controlled lab parameters.' : '在正式送出專利申請前仍須維持受控保密；提交智財處評估時亦區分申報摘要與完整製程配方、原始檔。'}</td>
               </tr>
             </tbody>
           </table>

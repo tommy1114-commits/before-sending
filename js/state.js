@@ -278,6 +278,11 @@
       ch5: {
         currentDocIdx: 0,
         markingCompleted: false,
+        custody: {
+          posterPosted: false,
+          slidesStored: false,
+          paperLocked: false
+        },
         verifiedWithQing: false,
         docs: [
           {
@@ -668,10 +673,16 @@
     return Boolean(c.organizeCompleted);
   }
 
+  function isCh5CustodyComplete(state) {
+    if (!state || !state.ch5 || !state.ch5.custody) return false;
+    const cu = state.ch5.custody;
+    return Boolean(cu.posterPosted && cu.slidesStored && cu.paperLocked);
+  }
+
   function isCh5FullyComplete(state) {
     if (state.chapter !== 5 || !state.ch5) return false;
     const c = state.ch5;
-    return c.markingCompleted && c.verifiedWithQing;
+    return Boolean(c.markingCompleted && isCh5CustodyComplete(state) && c.verifiedWithQing);
   }
 
   // ===== Dynamic In-Game Chapter Progress Calculator =====
@@ -858,39 +869,62 @@
     if (state.chapter === 5) {
       const c = state.ch5 || {};
       const docs = c.docs || [];
-      let done = 0;
-      if (docs[0] && docs[0].isCorrect) done++;
-      if (docs[1] && docs[1].isCorrect) done++;
-      if (docs[2] && docs[2].isCorrect) done++;
+      const cu = c.custody || {};
+      let labelDone = 0;
+      if (docs[0] && docs[0].isCorrect) labelDone++;
+      if (docs[1] && docs[1].isCorrect) labelDone++;
+      if (docs[2] && docs[2].isCorrect) labelDone++;
 
-      const isAllDone = done === 3 && Boolean(c.verifiedWithQing);
-      const waitingHandoff = done === 3 && !c.verifiedWithQing;
+      let custodyDone = 0;
+      if (cu.posterPosted) custodyDone++;
+      if (cu.slidesStored) custodyDone++;
+      if (cu.paperLocked) custodyDone++;
+
+      const done = labelDone + custodyDone;
+      const custodyAllDone = custodyDone === 3;
+      const isAllDone = labelDone === 3 && custodyAllDone && Boolean(c.verifiedWithQing);
+      const waitingHandoff = labelDone === 3 && custodyAllDone && !c.verifiedWithQing;
       let nextHint = '';
       const floor = state.currentFloor || 2;
       const on2F = floor === 2;
 
       if (isAllDone) {
         nextHint = on2F
-          ? (isEn ? '✨ All labeled & verified! Complete handover at Duty Desk or with Xiao-Qing' : '✨ 標示與交接核對完成！向小晴或回值班桌完成交班')
-          : (isEn ? '✨ All labeled & verified! Take stairs to 2F to complete handover' : '✨ 標示與交接核對完成！走樓梯上 2F 向小晴或至值班桌完成交班');
-      } else if (done < 3) {
+          ? (isEn ? '✨ All labeled, stored & verified! Complete handover at Duty Desk or with Xiao-Qing' : '✨ 標示與歸位保管皆已完成！向小晴或回值班桌完成交班')
+          : (isEn ? '✨ All labeled, stored & verified! Take stairs to 2F to complete handover' : '✨ 標示與歸位保管皆已完成！走樓梯上 2F 向小晴或至值班桌完成交班');
+      } else if (labelDone < 3) {
         nextHint = on2F
-          ? (isEn ? `Review & label all 3 documents at Duty PC (${done}/3 labeled)` : `至值班電腦檢視三份文件並完成機密標示（已完成 ${done}/3 份）`)
-          : (isEn ? `Take stairs to 2F Duty PC to label 3 documents (${done}/3 labeled)` : `走樓梯上 2F 至值班電腦檢視三份文件並完成標示（已完成 ${done}/3 份）`);
+          ? (isEn ? `Review & label all 3 finalized docs at Duty PC (${labelDone}/3 labeled)` : `至 2F 值班電腦檢視剛定稿的三份文件並完成標示（${labelDone}/3）`)
+          : (isEn ? `Take stairs to 2F Duty PC to label 3 documents (${labelDone}/3 labeled)` : `走樓梯上 2F 至值班電腦檢視文件並完成標示（${labelDone}/3）`);
+      } else if (!custodyAllDone) {
+        const todo = [];
+        if (!cu.slidesStored) todo.push(isEn ? 'encrypt slides at 2F PC' : '2F 值班電腦加密存放簡報');
+        if (!cu.paperLocked) todo.push(isEn ? 'lock paper in 2F Cabinet' : '2F 公文櫃上鎖手稿');
+        if (!cu.posterPosted) todo.push(isEn ? 'post poster at 1F Lobby' : '1F 大廳公布欄張貼海報');
+
+        if (!cu.slidesStored || !cu.paperLocked) {
+          nextHint = on2F
+            ? (isEn ? `Store labeled items (${custodyDone}/3): ${todo.join(' · ')}` : `落實歸位保管（${custodyDone}/3）：${todo.join(' · ')}`)
+            : (isEn ? `Take stairs up to 2F to store confidential items (${todo.join(' · ')})` : `走樓梯上 2F 完成機密文件歸位保管（${todo.join(' · ')}）`);
+        } else {
+          nextHint = on2F
+            ? (isEn ? 'Take stairs down to 1F Lobby Bulletin to post the public event poster' : '走樓梯下 1F 大廳形象區公布欄張貼公開活動海報')
+            : (isEn ? 'Post the public event poster on 1F Lobby Bulletin Board' : '於 1F 大廳形象區公布欄張貼公開活動海報');
+        }
       } else {
         nextHint = on2F
-          ? (isEn ? 'Pending Xiao-Qing handoff: Talk to Xiao-Qing in 2F Office to confirm custody & sharing rules' : '待小晴接手：找 2F 辦公區同事小晴交接文件，確認保管方式與分享原則')
-          : (isEn ? 'Pending Xiao-Qing handoff: Take stairs to 2F Office to hand over labeled documents' : '待小晴接手：走樓梯上 2F 找同事小晴交接文件，確認保管方式與分享原則');
+          ? (isEn ? 'All stored! Check in with Xiao-Qing in 2F Office to confirm usage & sharing rules' : '歸位完成！找 2F 辦公區小晴確認領用與對外分享原則')
+          : (isEn ? 'Take stairs up to 2F Office to check in with Xiao-Qing' : '海報已張貼！走樓梯上 2F 辦公區找小晴確認並結案');
       }
 
       return {
         icon: isAllDone ? '🌟' : '🏷️',
         title: isEn
-          ? (waitingHandoff ? 'Labeling Done · Pending Handoff' : 'Document Labeling')
-          : (waitingHandoff ? '標示完成・待小晴接手' : '文件機密標示'),
+          ? (waitingHandoff ? 'Stored · Check In w/ Xiao-Qing' : labelDone < 3 ? 'Daily Doc Labeling' : 'Label & Proper Custody')
+          : (waitingHandoff ? '已歸位・找小晴核對' : labelDone < 3 ? '日常文件標示' : '文件標示與歸位'),
         done,
-        total: 3,
-        unit: isEn ? 'Docs' : '份',
+        total: 6,
+        unit: isEn ? 'Steps' : '項',
         isAllDone,
         nextHint,
         nextHintAlert: false
@@ -1815,52 +1849,62 @@
   function evaluateChapter5Handover(state) {
     const isEn = window.BS && window.BS.I18n && window.BS.I18n.getLang() === 'en';
     const c = state.ch5;
-    const isPerfect = c.markingCompleted && c.verifiedWithQing;
+    const cu = c.custody || {};
+    const custodyDone = isCh5CustodyComplete(state);
+    const isPerfect = c.markingCompleted && custodyDone && c.verifiedWithQing;
     const endingId = isPerfect ? 'ch5_perfect_marking' : 'ch5_incomplete_marking';
     unlockCh5Ending(endingId);
 
     const banner = isPerfect
       ? {
           icon: '🏷️',
-          title: isEn ? 'Document Labeling & Custody Paradigm' : '文件標示與防護交接典範',
+          title: isEn ? 'Daily Labeling & Custody Paradigm' : '日常文件標示與歸位保管典範',
           desc: isEn
-            ? 'Accurately classified public promotional posters vs undisclosed technical documents, placed prominent Confidentiality Labels on cover, footers & paper cover, and verified custody with successor!'
-            : '精準判定公開海報與未公開技術文件，落實封面、頁腳與紙本首頁顯著機密標示，並向接手人完整交接！'
+            ? 'Accurately labeled newly finalized public vs. confidential documents upon completion, stored each in its proper physical/digital location, and verified downstream access rules with Xiao-Qing!'
+            : '在文件定稿當下精準判別公開海報與未公開技術文件、落實顯著機密標示，親手完成加密存放、公文櫃上鎖與大廳張貼，並與領用同事確認對外分享原則！'
         }
       : {
           icon: '⚠️',
-          title: isEn ? 'Document Labeling Incomplete' : '文件標示尚有未完成項目',
+          title: isEn ? 'Labeling or Custody Incomplete' : '文件標示或歸位保管尚有未完成項目',
           desc: isEn
-            ? 'Not all three documents have been properly labeled, or custody has not been verified with Xiao-Qing.'
-            : '尚未完成全部三份文件的機密標示或尚未交由小晴確認。交班紀錄已列出待辦事項！'
+            ? 'Not all documents have been labeled, properly stored/posted, or verified with Xiao-Qing. Handover notes list remaining actions!'
+            : '尚未完成全部三份文件的標示、空間歸位保管（加密／鎖櫃／張貼），或尚未向小晴核對確認！交班紀錄已列出待辦事項。'
         };
 
     const docBadge = c.markingCompleted
       ? { text: isEn ? 'Accurately Labeled' : '精準標示', cls: 'ok' }
       : { text: isEn ? 'Incomplete' : '尚未完成標示', cls: 'warn' };
     const docDetail = isEn
-      ? 'Correctly identified public event poster (maintained public layout), electronic presentation with undisclosed tuning know-how (marked confidential with scope), and paper log with key sample measurements (stamped confidential on cover).'
-      : '正確分辨可公開活動海報（維持公開版面）、含未公開調校參數之電子簡報（標註機密與授權範圍），以及含關鍵樣品量測結果之紙本手稿（首頁加蓋機密紅章）。';
+      ? 'Classified newly finalized files immediately upon completion: kept the public event poster clean, marked the tuning presentation confidential on cover & footers, and stamped the paper manuscript with a red confidential seal & control number.'
+      : '於日常定稿當下即完成分級標示：公開活動海報維持乾淨版面（不濫標）、含未公開調校參數之電子簡報標註機密與授權範圍、含原始數據之紙本手稿加蓋機密紅章與管制編號。';
     const docReminder = isEn
-      ? '“Marking allows the successor and anyone seeing the document to immediately recognize its confidentiality level and custody rules.”'
-      : '「標示是讓接手人與看見這份文件的人，第一時間知道它的機密等級與保管規範。」';
+      ? '“Classify and label documents upon daily finalization—never wait until handover—so anyone handling them recognizes the confidentiality tier immediately.”'
+      : '「文件應在日常定稿歸檔當下即完成顯著標示，而非等到交接時才補標，讓任何經手人員第一時間辨識保護等級。」';
 
-    const visualBadge = c.markingCompleted
-      ? { text: isEn ? 'Conspicuous Placement' : '位置明確', cls: 'ok' }
-      : { text: isEn ? 'Pending Preview' : '尚未預覽效果', cls: 'warn' };
-    const visualDetail = isEn
-      ? 'Electronic presentation labeled prominently on cover and footers with anti-forwarding warnings; paper manuscript prominently stamped with red confidential box and control number.'
-      : '電子簡報於封面顯著者標註機密並於每頁頁腳標記防轉傳警語；紙本紀錄於封面與首頁顯著加蓋機密方框印章及管制編號，視覺警示清晰。';
+    const custodyItemsZh = [
+      `${cu.slidesStored ? '✅' : '⬜'} 簡報存入 2F 加密受控資料夾`,
+      `${cu.paperLocked ? '✅' : '⬜'} 紙本鎖入 2F 防火公文櫃並登記`,
+      `${cu.posterPosted ? '✅' : '⬜'} 活動海報張貼於 1F 大廳公布欄`
+    ];
+    const custodyItemsEn = [
+      `${cu.slidesStored ? '✅' : '⬜'} Deck stored in 2F encrypted folder`,
+      `${cu.paperLocked ? '✅' : '⬜'} Paper locked in 2F fireproof cabinet`,
+      `${cu.posterPosted ? '✅' : '⬜'} Poster posted at 1F Lobby bulletin`
+    ];
+    const visualBadge = custodyDone
+      ? { text: isEn ? 'All Stored Properly' : '標管合一落實', cls: 'ok' }
+      : { text: isEn ? 'Custody Pending' : '尚有未歸位項目', cls: 'warn' };
+    const visualDetail = (isEn ? custodyItemsEn : custodyItemsZh).join(' ｜ ');
     const visualReminder = isEn
-      ? '“Labels should be placed in the most conspicuous locations (cover, header/footer, physical stamp) to avoid being overlooked.”'
-      : '「標示要放在最顯眼的位置（封面、頁首頁尾、紙本印記），避免夾在內文而被忽略。」';
+      ? '“Labels alone are not enough—reasonable confidentiality measures require matching storage: encrypted access control for digital files and locked clean-desk storage for paper records.”'
+      : '「光貼標籤不夠，合理保密措施必須『標管合一』：電子機密檔入加密受控資料夾、紙本手稿鎖入公文櫃並落實桌面淨空。」';
 
     const handoverBadge = c.verifiedWithQing
-      ? { text: isEn ? 'Handover Completed' : '交接落實', cls: 'ok' }
-      : { text: isEn ? 'Pending Handover' : '尚未與小晴交接', cls: 'warn' };
+      ? { text: isEn ? 'Usage & Sharing Verified' : '領用與分享覆核完成', cls: 'ok' }
+      : { text: isEn ? 'Pending Xiao-Qing Check' : '尚未與小晴確認', cls: 'warn' };
     const handoverDetail = isEn
-      ? 'Xiao-Qing adopted proper custody per markings (poster for public display, slides in encrypted folder with access checks, paper locked in filing cabinet), and established the core principle: "Marking guides the handler on proper custody; before sharing, always verify recipient and authorization."'
-      : '小晴依標示採取對應保管作為（海報公開張貼、簡報加密資料夾與權限確認、紙本鎖入公文櫃），並確立核心原則：「標示讓接手人知道怎麼處理，分享前仍要確認對象及權限」。';
+      ? 'Downstream colleague Xiao-Qing verified all three placements (1F poster posted, 2F encrypted folder accessible to authorized members, paper manuscript locked & logged), affirming: "Clear daily labels tell every handler how to keep files safe; always verify recipient and authorization before sharing."'
+      : '後續領用同事小晴實地確認三份文件皆已標示並歸位妥當（海報已張貼、簡報入加密資料夾、手稿已鎖櫃登錄），並確立核心原則：「標示讓經手人知道怎麼處理，分享前仍要確認對象及權限」。';
     const handoverReminder = isEn
       ? '“Marking guides the handler on proper custody; before sharing, always verify recipient and authorization.”'
       : '「標示讓接手人知道怎麼處理，分享前仍要確認對象及權限。」';
@@ -1903,6 +1947,7 @@
     canHandover,
     isCh3FullyComplete,
     isCh4FullyComplete,
+    isCh5CustodyComplete,
     isCh5FullyComplete,
     getChapterProgress,
     getCh3AccessPreview,

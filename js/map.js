@@ -243,6 +243,14 @@
         tiles: [{ x: 8, y: 7 }, { x: 9, y: 7 }, { x: 10, y: 7 }, { x: 11, y: 7 }],
         badgeX: 9.5,
         badgeY: 6.3
+      },
+      {
+        id: 'filing_cabinet',
+        label: '2F 防火公文櫃',
+        label_en: '2F Fireproof Filing Cabinet',
+        tiles: [{ x: 12, y: 15 }, { x: 13, y: 15 }],
+        badgeX: 12.5,
+        badgeY: 14.3
       }
     ]
   };
@@ -492,6 +500,14 @@
     ctx.fillStyle = '#a7f3d0';
     ctx.font = 'bold 5px monospace';
     ctx.fillText(isEn ? 'PHOTO SPOT (APPROVED)' : '核准拍照區 PHOTO SPOT', 1 * TILE + 7, 7 * TILE + 13);
+    if (state.chapter === 5 && state.ch5 && state.ch5.custody && state.ch5.custody.posterPosted) {
+      // Mounted public event poster on right end of lobby bulletin wall
+      px(ctx, 4 * TILE + 2, 7 * TILE + 2, 11, 13, '#fffdf5');
+      px(ctx, 4 * TILE + 3, 7 * TILE + 3, 9, 3, '#2563eb');
+      px(ctx, 4 * TILE + 7, 7 * TILE + 1, 2, 2, '#ef4444');
+      px(ctx, 4 * TILE + 4, 7 * TILE + 8, 7, 2, '#4ade80');
+      px(ctx, 4 * TILE + 4, 7 * TILE + 11, 5, 2, '#94a3b8');
+    }
 
     // 6. 1F Reception Counter (x=5..9, y=10)
     drawDesk(ctx, 5, 10, 5, '#8f6b4e', '#654a34');
@@ -773,6 +789,10 @@
     px(ctx, 12 * TILE + 4, 15 * TILE + 8, 10, 5, '#94a3b8');
     px(ctx, 13 * TILE + 2, 15 * TILE + 2, 10, 5, '#94a3b8');
     px(ctx, 13 * TILE + 2, 15 * TILE + 8, 10, 5, '#94a3b8');
+    if (isCh5 && state.ch5 && state.ch5.custody) {
+      const locked = Boolean(state.ch5.custody.paperLocked);
+      px(ctx, 13 * TILE + 9, 15 * TILE + 1, 3, 3, locked ? '#22c55e' : (tick % 36 < 18 ? '#f59e0b' : '#b45309'));
+    }
 
     // Executive Plant (2, 18)
     drawPlant(ctx, 2, 18);
@@ -861,12 +881,14 @@
   function getObjectLabel(obj, chapter) {
     const isEn = window.BS && window.BS.I18n && window.BS.I18n.getLang() === 'en';
     if (chapter === 5) {
-      if (obj.id === 'pc') return isEn ? 'Duty PC (Label Review)' : '值班電腦（文件標示檢視）';
+      if (obj.id === 'pc') return isEn ? 'Duty PC (Label & Encrypt)' : '值班電腦（標示與加密存放）';
+      if (obj.id === 'filing_cabinet') return isEn ? '2F Fireproof Cabinet (Lock Log)' : '2F 防火公文櫃（紙本上鎖）';
+      if (obj.id === 'lobby_sign') return isEn ? '1F Lobby Bulletin (Post Poster)' : '1F 大廳公布欄（張貼海報）';
       if (obj.id === 'duty_desk') return isEn ? 'Duty Desk (Ch3 Handover)' : '值班桌（第三章交班）';
     } else if (chapter === 4) {
       if (obj.id === 'pc') return isEn ? 'Duty PC (Organize Records)' : '值班電腦（整理資料與清單）';
-      if (obj.id === 'monitor') return isEn ? 'Annealing Furnace' : '金屬氧化物退火爐';
-      if (obj.id === 'samples') return isEn ? 'Lab Notebook (M-01–M-04)' : '實驗筆記本（M-01～M-04）';
+      if (obj.id === 'monitor') return isEn ? 'Annealing Furnace (Z-01–Z-03)' : '金屬氧化物退火爐（Z-01～Z-03）';
+      if (obj.id === 'samples') return isEn ? 'Lab Notebook (Optional M-01–M-04)' : '實驗筆記本（選做 M-01～M-04）';
       if (obj.id === 'duty_desk') return isEn ? 'Duty Desk (Ch4 Handover)' : '值班桌（第四章交班）';
     } else if (chapter === 3) {
       if (obj.id === 'monitor') return isEn ? 'Lab Monitor (Access Diff)' : '實驗紀錄電腦（路徑對照）';
