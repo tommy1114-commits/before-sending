@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>寄出之前｜中研院RCCI實驗室營業秘密情境小遊戲</title>
-  <link rel="stylesheet" href="css/style.css?v=3.8-tablet-gamepad">
+  <link rel="stylesheet" href="css/style.css?v=3.8-pad-settings">
 </head>
 <body>
   <!-- Preloaded Dual BGM Decks for Immediate Playback -->
@@ -59,6 +59,7 @@
               <div class="title-kicker">中研院 RCCI 實驗室 · 營業秘密情境 RPG</div>
               <h1 id="title-heading" class="pixel-hero-title">寄出之前</h1>
               <div class="title-sub-en">BEFORE SENDING</div>
+              <button type="button" class="gamepad-badge" id="title-gamepad-settings">🎮 手把設定</button>
             </div>
 
             <div class="title-menu-box" role="menu" aria-label="章節選單">
@@ -365,6 +366,7 @@
   <dialog id="gamepad-calibration" aria-labelledby="gamepad-calibration-title">
     <h2 id="gamepad-calibration-title">手把按鍵校正</h2>
     <p id="gamepad-calibration-step" role="status"></p>
+    <button id="gamepad-calibration-start" class="pixel-btn primary" type="button" disabled>開始校正</button>
     <form method="dialog"><button id="gamepad-calibration-cancel" class="pixel-btn" type="submit">取消</button></form>
   </dialog>
   <div class="landscape-lock-overlay" id="landscape-lock-overlay" aria-hidden="true">
@@ -383,7 +385,7 @@
   <script defer src="js/ui.js?v=4.4-release"></script>
   <script defer src="js/story.js?v=4.4-release"></script>
   <script defer src="js/analytics.js?v=3.3"></script>
-  <script defer src="js/gamepad.js?v=3.8-pad-calibration"></script>
+  <script defer src="js/gamepad.js?v=3.8-pad-settings"></script>
   <script defer src="js/main.js?v=3.8-tablet-gamepad"></script>
 
   <!-- Cloudflare Web Analytics -->

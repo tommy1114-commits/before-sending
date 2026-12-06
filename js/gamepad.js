@@ -61,12 +61,27 @@
   }
 
   function openCalibration() {
+    $('gamepad-calibration').showModal();
+    updateCalibrationAvailability(getActiveGamepad());
+  }
+
+  function updateCalibrationAvailability(gp) {
+    const start = $('gamepad-calibration-start');
+    const status = $('gamepad-calibration-step');
+    start.disabled = !gp;
+    const message = gp
+      ? (isEn() ? 'Controller detected. Release all controls, then tap Start calibration.' : '已偵測到手把。請鬆開按鍵並讓搖桿回正，再點「開始校正」。')
+      : (isEn() ? 'No controller detected. Pair it, then press a controller button while this page is open.' : '瀏覽器尚未偵測到手把。請先配對，再留在此畫面按一下手把按鍵。');
+    if (status.textContent !== message) status.textContent = message;
+  }
+
+  function startCalibration() {
     const gp = getActiveGamepad();
     if (!gp) return;
     releaseOverworldDir();
     clearVisualDeckState();
     calibration = { step: 0, bindings: {}, rest: Array.from(gp.axes || []), waitFor: null };
-    $('gamepad-calibration').showModal();
+    $('gamepad-calibration-start').hidden = true;
     showCalibrationStep();
   }
 
@@ -155,6 +170,8 @@
     document.documentElement.classList.toggle('gamepad-connected', connectedIndex !== null);
     $('gamepad-calibration-title').textContent = isEn() ? 'Gamepad setup' : '手把按鍵校正';
     $('gamepad-calibration-cancel').textContent = isEn() ? 'Cancel' : '取消';
+    $('gamepad-calibration-start').textContent = isEn() ? 'Start calibration' : '開始校正';
+    $('title-gamepad-settings').textContent = isEn() ? '🎮 Gamepad setup' : '🎮 手把設定';
     const badge = $('gamepad-badge');
     if (!badge) return;
     if (connectedIndex !== null) {
@@ -672,6 +689,7 @@
       if (connectedIndex !== null) {
         markDisconnected();
       }
+      if ($('gamepad-calibration').open) updateCalibrationAvailability(null);
       return;
     }
 
@@ -679,8 +697,9 @@
       markConnected(gp, true);
     }
 
-    if (calibration) {
-      pollCalibration(gp);
+    if ($('gamepad-calibration').open) {
+      if (calibration) pollCalibration(gp);
+      else updateCalibrationAvailability(gp);
       return;
     }
 
@@ -792,8 +811,12 @@
   function init(appHooks) {
     hooks = appHooks;
     $('gamepad-badge').addEventListener('click', openCalibration);
+    $('title-gamepad-settings').addEventListener('click', openCalibration);
+    $('gamepad-calibration-start').addEventListener('click', startCalibration);
+    updateBadgeUI();
     $('gamepad-calibration').addEventListener('close', () => {
       calibration = null;
+      $('gamepad-calibration-start').hidden = false;
       prevButtons = {};
       clearVisualDeckState();
     });

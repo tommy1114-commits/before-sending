@@ -4509,3 +4509,9 @@ label.gp-focus {
 .furnace-settings select { padding:4px; font:inherit; }
 .furnace-form progress { width:100%; }
  @media (prefers-reduced-motion: reduce) { .furnace-window.heating span { animation:none; background:#ffce64; } }
+
+#title-gamepad-settings { margin-top: 6px; cursor: pointer; }
+#gamepad-calibration { width: min(90vw, 420px); padding: 20px; border: 2px solid #6d8b83; border-radius: 12px; color: #223b38; background: #f6f2e4; }
+#gamepad-calibration::backdrop { background: #101d25aa; }
+#gamepad-calibration h2 { margin: 0 0 8px; }
+#gamepad-calibration form { margin-top: 8px; }
