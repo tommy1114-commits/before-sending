@@ -1206,7 +1206,9 @@
     const landText = document.querySelector('.landscape-lock-text');
     if (landText) landText.textContent = t('landscapeText');
     const landSub = document.querySelector('.landscape-lock-sub');
-    if (landSub) landSub.textContent = t('landscapeSub');
+    if (landSub) landSub.textContent = isEn
+      ? 'Use portrait mode for touch controls. If your controller is paired, press a controller button so the browser can detect it.'
+      : '觸控遊玩請轉直向。已配對手把時，按一下手把按鍵，讓瀏覽器偵測連線。';
 
     const modalTitles = {
       'pause-title': isEn ? '⏸ PAUSE — Game Paused' : '⏸ PAUSE — 遊戲暫停',

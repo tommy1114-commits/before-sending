@@ -2774,7 +2774,7 @@ html[lang="en"] .pixel-hero-title {
 }
 
 @media (orientation: landscape) and (max-height: 520px) and (hover: none) and (pointer: coarse) {
-  .landscape-lock-overlay {
+  html:not(.gamepad-connected) .landscape-lock-overlay {
     display: flex !important;
     position: fixed;
     inset: 0;

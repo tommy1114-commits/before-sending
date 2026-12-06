@@ -65,10 +65,11 @@
   }
 
   function getActiveGamepad() {
-    if (!navigator.getGamepads) return null;
+    const getGamepads = navigator.getGamepads || navigator.webkitGetGamepads;
+    if (typeof getGamepads !== 'function') return null;
     let list;
     try {
-      list = navigator.getGamepads();
+      list = getGamepads.call(navigator);
     } catch {
       return null;
     }
@@ -87,11 +88,12 @@
   }
 
   function updateBadgeUI() {
+    document.documentElement.classList.toggle('gamepad-connected', connectedIndex !== null);
     const badge = $('gamepad-badge');
     if (!badge) return;
     if (connectedIndex !== null) {
       badge.classList.remove('hidden');
-      badge.textContent = isEn() ? '🎮 Gamepad Connected (Xbox)' : '🎮 藍芽手把已連線（Xbox）';
+      badge.textContent = isEn() ? '🎮 Gamepad connected' : '🎮 藍牙手把已連線';
     } else {
       badge.classList.add('hidden');
     }
@@ -100,14 +102,21 @@
   function markConnected(gp, showNotice) {
     if (!gp) return;
     const wasConnected = connectedIndex !== null;
+    const id = gp.id || 'Gamepad';
+    if (connectedIndex !== gp.index || connectedId !== id) {
+      releaseOverworldDir();
+      clearVisualDeckState();
+      prevButtons = {};
+      navRepeatDir = null;
+    }
     connectedIndex = gp.index;
-    connectedId = gp.id || 'Gamepad';
+    connectedId = id;
     updateBadgeUI();
     if (!wasConnected && showNotice && window.BS.UI && window.BS.UI.showToast) {
       window.BS.UI.showToast(
         isEn()
-          ? '🎮 Gamepad connected (Xbox: A Confirm · B Back · START Menu · SELECT/Y Notes)'
-          : '🎮 藍芽手把已連線（Xbox：A確認 · B返回 · START選單 · SELECT/Y筆記）',
+          ? '🎮 Gamepad connected · D-pad or left stick to move · Bottom button to confirm'
+          : '🎮 藍牙手把已連線 · 方向鍵或左搖桿移動 · 下方按鍵確認',
         false,
         4200
       );
@@ -126,7 +135,7 @@
     updateBadgeUI();
     if (wasConnected && window.BS.UI && window.BS.UI.showToast) {
       window.BS.UI.showToast(
-        isEn() ? '🎮 Gamepad disconnected' : '🎮 藍芽手把已中斷連線',
+        isEn() ? '🎮 Gamepad disconnected' : '🎮 藍牙手把已中斷連線',
         false,
         2800
       );
@@ -597,7 +606,7 @@
       return;
     }
 
-    if (connectedIndex !== gp.index) {
+    if (connectedIndex !== gp.index || connectedId !== (gp.id || 'Gamepad')) {
       markConnected(gp, true);
     }
 
@@ -710,7 +719,7 @@
     hooks = appHooks;
 
     window.addEventListener('gamepadconnected', (e) => {
-      if (e && e.gamepad) {
+      if (connectedIndex === null && e.gamepad?.connected) {
         markConnected(e.gamepad, true);
       }
     });
@@ -731,9 +740,14 @@
       if (focusedEl) clearGpFocus();
     }, { passive: true });
 
-    window.addEventListener('blur', () => {
+    function clearHeldInput() {
       releaseOverworldDir();
+      clearVisualDeckState();
       navRepeatDir = null;
+    }
+    window.addEventListener('blur', clearHeldInput);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearHeldInput();
     });
 
     if (window.BS.I18n && window.BS.I18n.onLangChange) {
