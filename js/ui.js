@@ -3384,7 +3384,6 @@
         <details class="ch4-evidence" id="annealing-reference">
           <summary>${isEn ? "Read the public literature card" : "翻閱公開文獻卡"}</summary>
           <p>${isEn ? "Published work uses an undoped ZnO film as a reference for comparison." : "公開研究以未摻雜的氧化鋅薄膜作為對照。先留下基準組的表面粗糙度，後續才能比較。"}</p>
-          <p><a href="https://doi.org/10.3390/ma15248883" target="_blank" rel="noopener noreferrer">Deposition of Sol–Gel ZnO:Mg Films (Materials, 2022)</a></p>
         </details>
         ` : `
           <div class="pc-card">
