@@ -17,8 +17,8 @@
 
   const DICTIONARY = {
     zh: {
-      pageTitle: '寄出之前｜營業秘密情境RPG',
-      kicker: '營業秘密情境RPG',
+      pageTitle: '寄出之前｜實驗室營業秘密情境RPG',
+      kicker: '實驗室營業秘密情境RPG',
       gameTitle: '寄出之前',
       gameTitleSub: 'BEFORE SENDING',
       langChoiceTitle: '請選擇遊戲語言 / Please Select Language',
