@@ -342,7 +342,7 @@
         : state.chapter === 4
         ? (isEn ? 'Chapter 4: Should These Records Be Inventoried?' : '第四章「這批資料要列入清單嗎？」')
         : state.chapter === 5
-        ? (isEn ? 'Chapter 3: How to Label This Document?' : '第三章「這份文件要怎麼標？」')
+        ? (isEn ? 'Chapter 3: How Should This Document Be Labeled?' : '第三章「這份文件要怎麼標？」')
         : state.chapter === 2
         ? (isEn ? 'Chapter 2: The Night Before Submission' : '第二章「投稿前一晚」')
         : (isEn ? 'Chapter 1: Before Sending' : '第一章「寄出之前」');
@@ -376,7 +376,7 @@
         }
       },
       {
-        label: isEn ? '🌐 Switch to 繁體中文' : '🌐 切換語言 / Switch to English',
+        label: isEn ? '🌐 Switch to Traditional Chinese' : '🌐 切換語言 / Switch to English',
         action: () => {
           window.BS.Audio.select();
           if (window.BS && window.BS.I18n) {
@@ -514,7 +514,7 @@
           : isCh4
           ? 'Congratulations on completing Chapter 4: "R&D Records Organization"!'
           : isCh5
-          ? 'Congratulations on completing Chapter 3: "How to Label this Document?"!'
+          ? 'Congratulations on completing Chapter 3: "How Should This Document Be Labeled?"!'
           : isCh2
           ? 'Congratulations on completing Chapter 2: "Night Before Submission"!'
           : 'Congratulations on completing Chapter 1: "Before Sending"!')
@@ -542,7 +542,7 @@
         kicker = isEn ? '⚠ CHAPTER 3 ENDED · Labeling or Storage Incomplete' : '⚠ CHAPTER 3 ENDED · 標示或歸位尚未完備';
         headline = isEn ? 'Chapter 3 Ended (Pending Items Remain)' : '第三章結束（尚有未完成項目）';
         extraNote = isEn
-          ? 'Review the handover notes to see which labels or spatial storage steps (encrypting slides, locking cabinet, posting poster) are missing, then replay!'
+          ? 'Review the handover notes for missing labels or handling steps: saving the slides in the encrypted folder, locking the paper record in the cabinet, or posting the public poster. Then try again.'
           : '查看交班紀錄確認哪些標示或空間保管動作（加密資料夾、公文櫃上鎖、1F 張貼）尚未完成，再挑戰一次完整結案！';
       } else {
         rank = 'S';
@@ -647,7 +647,7 @@
           : isCh5
           ? '▶ Continue to Chapter 4 "R&D Records Organization"'
           : isCh2
-          ? '▶ Continue to Chapter 3 "How to Label this Document?"'
+          ? '▶ Continue to Chapter 3 "How Should This Document Be Labeled?"'
           : '▶ Continue to Chapter 2 "Night Before Submission"')
       : (isCh3
           ? '▶ 重溫第一章「寄出之前」'
@@ -4398,7 +4398,7 @@
       const d = c.docs;
       const cu = c.custody || {};
       $('clues-title').textContent = isEn
-        ? '📋 Chapter 3 Notes — How to Label this Document?'
+        ? '📋 Chapter 3 Notes — How Should This Document Be Labeled?'
         : '📋 第三章筆記 — 這份文件要怎麼標？（SELECT）';
       $('clues-body').innerHTML = `
         <div class="section-card">
@@ -4691,7 +4691,7 @@
       badge_en: 'Protagonist',
       badgeClass: '',
       desc: '中央研究院 RCCI 智慧感知與前瞻運算實驗室研究助理。負責日常值班、實驗室安全規範落實、訪客接待及交接任務。在每一章面對不同情境的營業秘密與智財防護決策。',
-      desc_en: 'Research Assistant at the RCCI Lab. Responsible for daily duty, lab safety protocols, visitor management, and handover tasks. Guides the team through trade secret defense decisions across all chapters.',
+      desc_en: 'A research assistant at the RCCI Lab at Academia Sinica. Handles daily duty, lab security procedures, visitor reception, and handovers. Makes decisions about protecting trade secrets and intellectual property in each chapter.',
       keyPoint: '嚴格遵守保密守則，落實訪客 NDA 簽署、清除白板敏感公式、收拾未公開樣品、鎖定值班電腦螢幕，並在交接時核對資產與權限。',
       keyPoint_en: 'Strictly follow confidentiality rules: execute visitor NDAs, clear sensitive whiteboards, store prototypes, lock terminals, and verify handover clearances.'
     },
@@ -4707,9 +4707,9 @@
       badge_en: 'Researcher',
       badgeClass: 'colleague',
       desc: '實驗室的資深研發主力，技術能力強且工作投入。曾面臨論文截稿壓力欲攜出未公開數據、離職前夕整理研發成果與移轉清冊，代表研發人員在效率、學術發表與保密界線間的挑戰。',
-      desc_en: 'Senior core researcher at RCCI Lab. Dedicated and high-output, he experiences submission crunch deadlines and offboarding handovers, embodying the tension between research speed and IP protection.',
+      desc_en: 'A skilled, dedicated senior researcher at the RCCI Lab. Facing a submission deadline, he considered taking unpublished data off-site. Before leaving the lab, he inventories his research outputs and prepares them for handover.',
       keyPoint: '未公開的核心數據與演算法嚴禁以私人隨身碟或外部雲端攜出；離職前落實研發清單盤點、繳回設備並切斷系統存取權限。',
-      keyPoint_en: 'Never transfer unreleased core data/code via private USBs or clouds; verify complete IP inventory, return devices, and revoke access upon departure.'
+      keyPoint_en: 'Keep unpublished core data and algorithms off personal USB drives and cloud accounts. Before departure, inventory R&D records, return equipment, and revoke system access.'
     },
     {
       key: 'lead',
@@ -4723,7 +4723,7 @@
       badge_en: 'Lab Lead',
       badgeClass: 'lead',
       desc: 'RCCI 實驗室計畫主持人與法規守門人。負責統籌研發計畫、對外合作審查、保密措施制度化推動，以及產學合作合約與專利申請進度把關。',
-      desc_en: 'Principal Investigator and IP gatekeeper at RCCI Lab. Oversees research roadmaps, joint venture contracts, patent filing schedules, and compliance standards.',
+      desc_en: 'Principal investigator at the RCCI Lab. Oversees R&D projects, reviews external collaborations, establishes confidentiality procedures, and monitors industry–academia agreements and patent applications.',
       keyPoint: '研發成果發表前必須評估專利申請時程，避免「先公開後申請」喪失新穎性；產學合作時嚴格把關保密條款與授權界線。',
       keyPoint_en: 'Assess patent timing before publishing to protect novelty; strictly enforce NDAs and intellectual property licensing scopes in partnerships.'
     },
@@ -4732,16 +4732,16 @@
       name: '小晴',
       name_en: 'Xiao-Qing',
       title: '接手研究助理 · 成果盤點員',
-      title_en: 'Successor & Inventory Assistant',
+      title_en: 'Research Assistant Taking Over & Inventory Coordinator',
       chapter: '登場章節：第 3、4、5 章',
       chapter_en: 'Appears in Ch 3, 4, 5',
       badge: '交接盤點',
       badge_en: 'Handover Lead',
       badgeClass: '',
       desc: '細心負責的研究團隊成員，負責研發文件機密等級標示、成果清單盤點與離職人員業務接手。嚴格把關每一份研發紀錄的實質保護措施。',
-      desc_en: 'Meticulous research team member in charge of document sensitivity labeling, asset inventorying, and offboarding succession. Ensures rigorous protective measures for all lab assets.',
+      desc_en: 'A detail-oriented member of the research team who labels R&D documents, inventories research outputs, and takes over duties from departing staff. She checks that each R&D record is properly protected.',
       keyPoint: '落實「合理保密措施」，明確區分機密／內部／公開文件標示，確保離職交接清單與智財權利移轉文件完整簽署並歸檔。',
-      keyPoint_en: 'Enforce reasonable security measures: label docs by sensitivity tier (Secret/Internal/Public) and archive signed handover & IP transfer records.'
+      keyPoint_en: 'Apply reasonable confidentiality measures: label documents Confidential, Internal, or Public, and make sure the offboarding checklist and IP transfer documents are fully signed and archived.'
     },
     {
       key: 'visitor',
@@ -4757,7 +4757,7 @@
       desc: '受邀前來實驗室參觀並進行技術交流的外部訪客。對前瞻實驗器材與進行中的專案高度好奇，考驗實驗室接待流程中的保密界線與動線控管。',
       desc_en: 'External visiting scholar invited for academic exchange. Highly curious about active research setups and instruments, testing the lab\'s physical security and NDA protocols.',
       keyPoint: '外部人士進入核心研發場域前必須換證並簽署保密協定（NDA）；參訪全程專人陪同，管制拍照攝影與未經許可的接觸。',
-      keyPoint_en: 'External visitors must register and sign NDAs before entering labs; provide continuous escorts and prohibit unauthorized photo-taking.'
+      keyPoint_en: 'Before entering core R&D areas, visitors must obtain a visitor badge and sign a confidentiality agreement. Escort them throughout the visit and prevent unauthorized photography, filming, or contact with restricted materials.'
     },
     {
       key: 'su',
@@ -4874,11 +4874,11 @@
     if (result.chapter === 5) {
       const { banner, sections } = result;
       $('handover-title').textContent = isEn
-        ? '📑 Chapter 3 Handover Notes — How to Label this Document?'
+        ? '📑 Chapter 3 Handover Notes — How Should This Document Be Labeled?'
         : '📑 第三章交班紀錄 — 這份文件要怎麼標？';
       $('handover-body').innerHTML = `
         <div class="ending-banner">
-          <div class="ending-label">${isEn ? 'Chapter 3 "How to Label this Document?" Handover Notes' : '第三章「這份文件要怎麼標？」交班紀錄'}</div>
+          <div class="ending-label">${isEn ? 'Chapter 3 "How Should This Document Be Labeled?" Handover Notes' : '第三章「這份文件要怎麼標？」交班紀錄'}</div>
           <h2>${banner.icon} ${banner.title}</h2>
           <p>${banner.desc}</p>
         </div>

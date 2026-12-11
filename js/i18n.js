@@ -17,8 +17,8 @@
 
   const DICTIONARY = {
     zh: {
-      pageTitle: '寄出之前｜中研院RCCI實驗室營業秘密情境小遊戲',
-      kicker: '中研院 RCCI 實驗室 · 營業秘密情境 RPG',
+      pageTitle: '寄出之前｜營業秘密情境RPG',
+      kicker: '營業秘密情境RPG',
       gameTitle: '寄出之前',
       gameTitleSub: 'BEFORE SENDING',
       langChoiceTitle: '請選擇遊戲語言 / Please Select Language',
@@ -81,14 +81,14 @@
       kicker: 'Academia Sinica RCCI Lab · Trade Secret RPG',
       gameTitle: 'Before Sending',
       gameTitleSub: 'TRADE SECRET TRAINING RPG',
-      langChoiceTitle: 'Please Select Language / 請選擇語言',
-      langChoiceSub: 'Full Traditional Chinese & English bilingual support. You can switch languages anytime from the title screen.',
-      langBtnZh: '繁體中文 (Traditional Chinese)',
+      langChoiceTitle: 'Choose a Game Language',
+      langChoiceSub: 'You can switch between Traditional Chinese and English at any time from the title screen.',
+      langBtnZh: 'Traditional Chinese',
       langBtnEn: 'English',
-      langToggleText: 'Language: English (切換為繁體中文)',
+      langToggleText: 'Language: English',
       ch1Title: 'Chapter 1: Before Sending',
       ch2Title: 'Chapter 2: The Night Before Submission',
-      ch3Title: 'Chapter 3: How to Label This Document?',
+      ch3Title: 'Chapter 3: How Should This Document Be Labeled?',
       ch4Title: 'Chapter 4: R&D Records Organization',
       ch5Title: 'Chapter 5: A-Wen\'s Last Day',
       timeTag: 'Time',
@@ -134,7 +134,7 @@
       pauseMuteOff: '🔊 Sound: On (Press to Mute)',
       pauseRestart: '🔄 Restart Current Chapter',
       pauseReturnMenu: '🏠 Return to Title Menu',
-      pauseSwitchLang: '🌐 Switch to 繁體中文'
+      pauseSwitchLang: '🌐 Switch to Traditional Chinese'
     }
   };
 
@@ -393,7 +393,7 @@
   "總結來說：\\n「標示讓接手人知道怎麼處理，分享前仍要確認對象及權限。」": "In summary:\\n\"Marking guides the handler on proper custody; before sharing, always verify recipient and authorization.\"",
   "文件交接核對完成！你可以直接向我完成交班，或是回 2F 值班桌填寫交班紀錄簿！": "Document handover verified! You can complete handover directly with me, or return to 2F duty desk to log handover notes!",
   "三份文件我都按照標示妥善安排了！記得核心守則：「標示讓接手人知道怎麼處理，分享前仍要確認對象及權限。」隨時可完成交班喔！": "I have arranged all 3 documents per their labels! Remember: \"Marking guides the handler on proper custody; before sharing, always verify recipient and authorization.\" Handover anytime!",
-  "第三章「這份文件要怎麼標？」已經完成交班！要重新檢視交班紀錄，還是再挑戰一次呢？": "Chapter 3 \"How to Label This Document?\" Handover Complete! Review Handover Notes or try again?",
+  "第三章「這份文件要怎麼標？」已經完成交班！要重新檢視交班紀錄，還是再挑戰一次呢？": "Chapter 3 \"How Should This Document Be Labeled?\" Handover Complete! Review Handover Notes or try again?",
   "三份文件尚未完成標示喔！請先和 2F 的阿文或操作旁邊的 2F 值班電腦，逐份判定活動海報、調校簡報與紙本手稿的機密標示。": "The 3 documents are not fully labeled yet! Consult A-Wen or use the 2F PC to evaluate the poster, presentation slides, and paper log.",
   "三份文件的標示都完成了！請先找 2F 辦公區的接手同事小晴交接文件，確認保管方式與分享原則，即可完成交班。": "All 3 documents labeled! Hand them over to successor Xiao-Qing in 2F office to confirm custody and sharing principles, then complete handover.",
   "文件標示與版面預覽精準落實，小晴也已核對並清楚後續保管與分享規範！要現在完成第三章交班嗎？": "Document labeling & previews completed accurately; Xiao-Qing verified custody and sharing protocols! Complete Chapter 3 Handover now?"

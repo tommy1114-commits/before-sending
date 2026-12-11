@@ -3378,7 +3378,7 @@
             choices: [
               {
                 label: '先去完成空間歸位與小晴確認（推薦）',
-                label_en: 'Finish spatial storage & Xiao-Qing check first (Recommended)',
+                label_en: 'Put each item in its proper place and check with Xiao-Qing first (recommended)',
                 onSelect: () => {}
               },
               {
@@ -3409,7 +3409,7 @@
           speaker: '2F 值班桌（第三章交班）',
           portrait: 'desk',
           text: '日常文件標示與空間歸位保管精準落實，小晴也已核對並確認對外分享規範！要現在完成第三章交班嗎？',
-          text_en: 'Daily document labeling and spatial storage are accurately implemented, and Xiao-Qing has verified sharing protocols! Complete handover for Chapter 3 now?',
+          text_en: 'You labeled the documents and put each item in its proper place. Xiao-Qing has also confirmed the sharing rules. Complete the Chapter 3 handover now?',
           choices: [
             {
               label: '✍ 填寫第三章交班紀錄並完成本章',

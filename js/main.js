@@ -1123,6 +1123,21 @@
       el.dataset.zhAriaLabel ??= el.getAttribute("aria-label");
       el.setAttribute("aria-label", isEn ? label : el.dataset.zhAriaLabel);
     }
+    const titleLanguage = $('title-lang-label');
+    titleLanguage.textContent = isEn ? '🌐 Language:' : '🌐 語言 / Language:';
+    titleLanguage.title = isEn ? 'Open language selection' : '開啟語言選擇';
+    $('title-lang-bar').setAttribute('aria-label', isEn ? 'Game language' : '遊戲語言選擇');
+    const chineseButton = $('title-btn-lang-zh');
+    chineseButton.textContent = t('langBtnZh');
+    chineseButton.setAttribute('aria-label', t('langBtnZh'));
+    $('chapter-progress-pill').title = isEn ? 'View duty notes and task progress (SELECT)' : '點擊查看詳細筆記與清單 (SELECT)';
+
+    $('lang-badge').textContent = isEn ? 'LANGUAGE' : 'LANGUAGE / 語言';
+    $('lang-choice-title').innerHTML = isEn ? t('langChoiceTitle') : '請選擇遊戲語言<br><span class="lang-sub-title">Choose a Game Language</span>';
+    $('lang-choice-desc').innerHTML = isEn ? t('langChoiceSub') : '本遊戲支援繁體中文與英文雙語版本，日後可隨時於首頁切換。<br>You can switch between Traditional Chinese and English at any time from the title screen.';
+    $('btn-lang-zh').querySelector('.lang-btn-name').textContent = t('langBtnZh');
+    $('btn-lang-zh').querySelector('.lang-btn-sub').hidden = isEn;
+
     const kicker = document.querySelector('.title-kicker');
     if (kicker) kicker.textContent = t('kicker');
     const heading = $('title-heading');
@@ -1457,7 +1472,7 @@
     const isEn = window.BS && window.BS.I18n && window.BS.I18n.getLang() === 'en';
 
     if (isLangScreenVisible()) {
-      $('nearby-hint').textContent = '↑↓ 選擇語言 Select Language · 按 A / Enter 確認';
+      $('nearby-hint').textContent = isEn ? '↑↓ Choose a language · Press A / Enter to confirm' : '↑↓ 選擇語言 Select Language · 按 A / Enter 確認';
       return;
     }
 

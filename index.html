@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>寄出之前｜中研院RCCI實驗室營業秘密情境小遊戲</title>
+  <title>寄出之前｜營業秘密情境RPG</title>
   <link rel="stylesheet" href="css/style.css?v=3.8-pad-settings">
 </head>
 <body>
@@ -33,9 +33,9 @@
         <section class="overlay-screen lang-overlay hidden" id="lang-screen" role="dialog" aria-modal="true" aria-labelledby="lang-choice-title">
           <div class="lang-modal-box">
             <div class="lang-modal-header">
-              <div class="lang-badge">LANGUAGE / 語言</div>
+              <div class="lang-badge" id="lang-badge">LANGUAGE / 語言</div>
               <h2 id="lang-choice-title" class="lang-modal-title">請選擇遊戲語言<br><span class="lang-sub-title">Please Select Language</span></h2>
-              <p class="lang-modal-desc">本遊戲支援繁體中文與英文雙語版本，日後可隨時於首頁切換。<br>Full Traditional Chinese &amp; English support. You can switch anytime on the title screen.</p>
+              <p class="lang-modal-desc" id="lang-choice-desc">本遊戲支援繁體中文與英文雙語版本，日後可隨時於首頁切換。<br>Full Traditional Chinese &amp; English support. You can switch anytime on the title screen.</p>
             </div>
             <div class="lang-choice-list">
               <button type="button" class="lang-select-btn" id="btn-lang-zh" data-lang="zh">
@@ -56,14 +56,14 @@
           <img class="title-diorama" src="assets/inkstudio/rcci_lab_diorama.png" alt="">
           <div class="title-content">
             <div class="title-header-block">
-              <div class="title-kicker">中研院 RCCI 實驗室 · 營業秘密情境 RPG</div>
+              <div class="title-kicker">營業秘密情境RPG</div>
               <h1 id="title-heading" class="pixel-hero-title">寄出之前</h1>
               <div class="title-sub-en">BEFORE SENDING</div>
               <button type="button" class="gamepad-badge" id="title-gamepad-settings">🎮 手把設定</button>
             </div>
 
             <div class="title-menu-box" role="menu" aria-label="章節選單">
-              <div class="title-lang-bar" role="group" aria-label="遊戲語言選擇 / Game Language Selection">
+              <div class="title-lang-bar" id="title-lang-bar" role="group" aria-label="遊戲語言選擇 / Game Language Selection">
                 <div class="title-lang-label" id="title-lang-label" role="button" tabindex="0" title="點擊開啟語言選擇畫面 / Click to open language selection dialog">🌐 語言 / Language:</div>
                 <div class="title-lang-btn-group">
                   <button type="button" class="title-lang-btn active" id="title-btn-lang-zh" data-lang="zh" aria-label="繁體中文">繁體中文</button>
@@ -377,16 +377,16 @@
     </div>
   </div>
 
-  <script defer src="js/i18n.js?v=4.3-ch3-custody"></script>
+  <script defer src="js/i18n.js?v=4.3-ch3-custody-en-review"></script>
   <script defer src="js/audio.js?v=3.8-language-audio"></script>
   <script defer src="js/sprites.js?v=3.3"></script>
   <script defer src="js/map.js?v=4.4-release"></script>
   <script defer src="js/state.js?v=4.4-release"></script>
-  <script defer src="js/ui.js?v=4.4-release"></script>
-  <script defer src="js/story.js?v=4.4-release"></script>
+  <script defer src="js/ui.js?v=4.4-release-en-review"></script>
+  <script defer src="js/story.js?v=4.4-release-en-review"></script>
   <script defer src="js/analytics.js?v=3.3"></script>
   <script defer src="js/gamepad.js?v=3.8-pad-settings"></script>
-  <script defer src="js/main.js?v=3.8-tablet-gamepad"></script>
+  <script defer src="js/main.js?v=3.8-tablet-gamepad-en-review"></script>
 
   <!-- Cloudflare Web Analytics -->
   <script>
